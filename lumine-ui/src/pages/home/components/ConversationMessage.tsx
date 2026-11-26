@@ -14,7 +14,7 @@ type ConversationMessageProps = {
 
 export function ConversationMessage({ message, variant, showLabel, showTimestamp, isGroupStart, isGroupEnd }: ConversationMessageProps) {
   const isUser = message.role === "user";
-  const label = isUser ? "You" : message.role === "lumine" ? "Lumine" : "System";
+  const label = isUser ? "You" : message.role === "lumine" ? "Sayu" : "System";
   /* One formatter, the stage's. This row used to render `3:07` while the corner
      clock two feet away rendered `03:07`, and there is no way to read those as
      one clock; a string that arrives already formatted is passed through, because

@@ -7,7 +7,7 @@ import { Hint } from "../../../components/ui/hint";
  *
  * ## Why this is a button and not an automatic list
  *
- * The catalog is a list Lumine knows about. A model server is a list that server
+ * The catalog is a list Sayu knows about. A model server is a list that server
  * knows about, and the two are not the same list — someone with `qwen3:8b` pulled
  * has never heard of it, and a chooser that does not offer it is answering "no" to
  * a model that is sitting right there.
@@ -53,7 +53,7 @@ export function LocalModels({ baseUrl, onPick, selected }: LocalModelsProps) {
         latencyMs: 0,
         models: [],
         error: "desktop_unavailable",
-        detail: "Looking for local models needs the Lumine app, not a browser tab.",
+        detail: "Looking for local models needs the Sayu app, not a browser tab.",
       });
     } finally {
       setBusy(false);
@@ -65,8 +65,8 @@ export function LocalModels({ baseUrl, onPick, selected }: LocalModelsProps) {
       <div className="settings-block-head flex items-center gap-1.5">
         <h2>On this computer</h2>
         <Hint label="What this is">
-          A model server running on your own machine, reached over the same API shape as OpenAI. Lumine asks it
-          what it has rather than guessing, because the list of models you have pulled is not a list Lumine could
+          A model server running on your own machine, reached over the same API shape as OpenAI. Sayu asks it
+          what it has rather than guessing, because the list of models you have pulled is not a list Sayu could
           know in advance. Nothing you say to a local model leaves the computer.
         </Hint>
       </div>

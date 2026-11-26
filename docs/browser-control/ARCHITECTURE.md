@@ -46,16 +46,16 @@ Search results are included in the search tool's bounded report, so a follow-up
 can act on a title already present rather than repeat the search. Submitting the
 same query while its results URL is still open reuses that page. The isolated
 browser launches at 960×680 with a dark appearance and background media
-suspension disabled; these launch defaults apply when Lumine owns a new browser,
+suspension disabled; these launch defaults apply when Sayu owns a new browser,
 not when it joins an already-running Chromium process.
 
 The browser engine is selected in Settings → Browser (or with
 `LUMINE_BROWSER_ENGINE`): `auto` prefers an installed Brave and otherwise uses
 Playwright Chromium; `brave` and `chromium` explicitly select one.
-**Lumine's browser is fully isolated from the user's (2026-11-04, superseding
-the earlier design that shared the native Brave profile named `Lumine` and
+**Sayu's browser is fully isolated from the user's (2026-11-04, superseding
+the earlier design that shared the native Brave profile named `Sayu` and
 routed holds to a spare profile):** every engine launches into a user-data
-directory of Lumine's own — `browser-profile` for Playwright Chromium (the
+directory of Sayu's own — `browser-profile` for Playwright Chromium (the
 historical path, so an existing install keeps its profile) and
 `browser-profile-brave` beside it for Brave, named per engine for the same
 reason the endpoint files are per-engine — and the user's native Brave
@@ -65,7 +65,7 @@ whatever the user signed into, and sign-ins she is given (a WhatsApp QR scan)
 persist in her window. `LUMINE_BROWSER_PROFILE` overrides the selected
 engine's directory — one variable, one directory, whatever the engine.
 Because there is no shared directory there is no contention to route around:
-a held one can only be a browser *of Lumine's* (hers with a dead control
+a held one can only be a browser *of Sayu's* (hers with a dead control
 port, or one started by hand against her directory), so a hold with no live
 endpoint to join is `MSG_OWN_PROFILE_HELD` — a sentence about her own
 browser, never an instruction to close the user's windows. On Windows the
@@ -81,7 +81,7 @@ publishes its loopback DevTools endpoint so the worker joins the same
 process. A custom Brave executable may be supplied with
 `LUMINE_BRAVE_EXECUTABLE`. Switching engines applies on the next browser
 start.
-**Lumine launches her browser the way a person opens one, then attaches to it.**
+**Sayu launches her browser the way a person opens one, then attaches to it.**
 An ordinary detached process carries a command line Chromium would get by hand
 (window size, dark appearance, autoplay policy — `_window_args`), and Playwright
 is used only to *attach* over CDP. It deliberately does not go through
@@ -98,7 +98,7 @@ never `=0` — and `wait_for_devtools` polls the number the launcher owns,
 because Chromium writes no `DevToolsActivePort` for a port it did not choose
 (measured: endpoint live, file absent). None of Playwright's default switches
 are applied, so Brave runs with its own features and extensions untouched.
-Lumine has no custom ad filter or cosmetic ad-hiding code; Brave Shields
+Sayu has no custom ad filter or cosmetic ad-hiding code; Brave Shields
 handles ads. The route guard still checks public-network boundaries for every
 request. The shared DevTools endpoint is engine-specific
 (`browser-cdp.txt` for Playwright Chromium and `browser-cdp-brave.txt` for Brave)
@@ -120,10 +120,10 @@ This is a bounded preflight in the Playwright request guard and cannot change th
 browser's own resolver result or guarantee uninterrupted playback.
 
 The 2026-10-30 playback investigation in `TEST_PLAN.md` was run against a
-separate, Lumine-owned Brave profile that the product no longer uses. That
+separate, Sayu-owned Brave profile that the product no longer uses. That
 profile blocked YouTube's media segments and then received CDN 403 responses, and
 a normal Personal Brave window showed the same generic player error in that run.
-The shipped configuration now uses the personal Brave `Lumine` profile, where
+The shipped configuration now uses the personal Brave `Sayu` profile, where
 playback and ad blocking are reported working. The investigation is kept as a
 record of the measurements, not as a description of the current configuration.
 
@@ -235,7 +235,7 @@ the host browser.** `_close_remote(shared=True)` is the existing expression of i
   it when the failure is one a human resolves: a login wall, a CAPTCHA, a declined
   approval the user then grants, a download needing a destination choice. Holding
   is bounded by the same 60 s default the gate uses, and holding publishes a
-  `lumine.tool` step record so the UI can say what Lumine is waiting for.
+  `lumine.tool` step record so the UI can say what Sayu is waiting for.
 - **Resume detection.** Intervention release is a signal (an authenticated final
   transcript, the same channel approvals use), and the engine re-observes before
   resuming — never trusts the pre-hold snapshot.
@@ -303,7 +303,7 @@ standing in for must be rebuilt where the flag was.
 ### Safeguard A — downloads preserve the WhatsApp shared-browser guarantees
 
 The guarantee WhatsApp actually relies on is not the flag; it is **no file lands on
-this machine unless Lumine deliberately put it there.** The flag was one expression
+this machine unless Sayu deliberately put it there.** The flag was one expression
 of it. With `accept_downloads=True`, Playwright holds every download as a `Download`
 object in its own temp area; nothing reaches a user path until `save_as` is called,
 and the object can be discarded. So the guarantee is rebuilt as an interceptor:

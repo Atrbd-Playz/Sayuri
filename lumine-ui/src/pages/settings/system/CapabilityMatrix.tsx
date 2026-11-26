@@ -3,7 +3,7 @@ import type { CatalogModel, ProviderCatalog } from "../../../features/settings/a
 import { Icon } from "../../home/components/Icon";
 
 /**
- * What Lumine can hand each model, as a matrix.
+ * What Sayu can hand each model, as a matrix.
  *
  * ## Why a matrix and not a list of sentences
  *
@@ -80,7 +80,7 @@ export function CapabilityMatrix({ catalog }: { catalog: ProviderCatalog }) {
       <div className="capability-scroll">
         <table className="capability-matrix">
           <caption className="sr-only">
-            What Lumine can hand each model, by kind of input.
+            What Sayu can hand each model, by kind of input.
           </caption>
           <thead>
             <tr>

@@ -1,4 +1,4 @@
-"""Runner for Lumine's browser certification campaign.
+"""Runner for Sayu's browser certification campaign.
 
 The campaign is deliberately runnable in **groups**. A single 68-scenario run in
 a real, visible browser takes long enough that a failure near the end costs the
@@ -286,7 +286,7 @@ def _write_report(path: Path, summary: dict[str, Any]) -> None:
     """
     details = sorted(summary.get("details") or [], key=lambda item: item["id"])
     lines = [
-        "# Lumine browser certification — run summary",
+        "# Sayu browser certification — run summary",
         "",
         f"- Label: **{summary.get('label') or 'merged campaign'}**",
         f"- Generated: **{summary.get('generated_at') or 'n/a'}**",
@@ -410,7 +410,7 @@ def _fold_public_results(path: Path) -> list[dict[str, Any]]:
                 "description": f"Open and read {item.get('site')}",
                 "status": status,
                 "duration_ms": item.get("duration_ms") or 0.0,
-                "preconditions": ["Lumine's own persistent browser profile"],
+                "preconditions": ["Sayu's own persistent browser profile"],
                 "steps": [f"open {item.get('requested_url')}", "observe", "find the first heading"],
                 "expected_outcome": "The public page opens and its content is readable.",
                 "actual_outcome": item.get("evidence") or "",
@@ -465,7 +465,7 @@ def _merge(paths: list[Path]) -> dict[str, Any]:
     details = list(merged.values())
     counts = _status_counts(details)
     return {
-        "campaign": "Lumine browser control certification",
+        "campaign": "Sayu browser control certification",
         "merged_from": [str(path) for path in paths],
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
         "recorded_tests": len(details),
@@ -476,7 +476,7 @@ def _merge(paths: list[Path]) -> dict[str, Any]:
         "details": details,
         "public_results": public_rows,
         "environment": {
-            "profile": "Lumine's own persistent profile (LUMINE_CERT_PROFILE overrides)",
+            "profile": "Sayu's own persistent profile (LUMINE_CERT_PROFILE overrides)",
             "headless": False,
             "allow_local": os.getenv("LUMINE_BROWSER_ALLOW_LOCAL", ""),
             "python": sys.version.split()[0],
@@ -532,7 +532,7 @@ def main() -> int:
 
     counts = _status_counts(CERTIFICATION_RESULTS)
     summary = {
-        "campaign": "Lumine browser control certification",
+        "campaign": "Sayu browser control certification",
         "label": label,
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
         "tests_run": test_result.testsRun,
@@ -546,7 +546,7 @@ def main() -> int:
         "capability_matrix": _capability_matrix(CERTIFICATION_RESULTS),
         "scope_gaps": _scope_gaps(),
         "environment": {
-            "profile": "Lumine's own persistent profile (LUMINE_CERT_PROFILE overrides)",
+            "profile": "Sayu's own persistent profile (LUMINE_CERT_PROFILE overrides)",
             "headless": os.getenv("LUMINE_BROWSER_HEADLESS", ""),
             "allow_local": os.getenv("LUMINE_BROWSER_ALLOW_LOCAL", ""),
             "python": sys.version.split()[0],

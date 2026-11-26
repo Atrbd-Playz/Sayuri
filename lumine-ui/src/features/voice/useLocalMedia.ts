@@ -7,8 +7,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
  *
  * LiveKit uses *only the most recently published video track*. Two independently
  * toggleable sources therefore have a state that cannot work: both on, with the
- * camera published first, and Lumine is looking at the screen while the app
- * shows the user their own face with a badge that says "Shared with Lumine".
+ * camera published first, and Sayu is looking at the screen while the app
+ * shows the user their own face with a badge that says "Shared with Sayu".
  * The badge would be true of the track and false of the picture next to it.
  *
  * So there is one `active` source, and turning one on releases the other. What

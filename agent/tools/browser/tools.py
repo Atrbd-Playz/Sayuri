@@ -237,7 +237,7 @@ _SELECT_FAILURES = {
 def _where_am_i(data: dict) -> str:
     """One sentence saying which tab this is, and what else is open.
 
-    Appended to a read rather than asked for. The report was that Lumine did not
+    Appended to a read rather than asked for. The report was that Sayu did not
     know which tab she was on or how to get to another one, and the fix that
     works is not a better instruction to the model -- it is that the answer is
     already in every read she takes, so she cannot act on a tab without having
@@ -273,7 +273,7 @@ def _click_report(label: str, on_host: str, outcome: dict) -> str:
     video result on YouTube and landing on the home page was reported as a
     click, so the model carried on and answered from whatever text was left on
     screen. Two facts are now stated instead, because a person repeating them to
-    Lumine would say both:
+    Sayu would say both:
 
     * **where** the page went, when it went anywhere -- so "played the video" and
       "went to the home page" cannot be confused;
@@ -332,7 +332,7 @@ async def browse(
     text: str = "",
     key: str = "",
 ) -> str:
-    """Browse a page in Lumine's own isolated browser window.
+    """Browse a page in Sayu's own isolated browser window.
 
     One tool, eight actions:
     - open: go to a page (http/https only). With nothing named it opens the
@@ -348,7 +348,7 @@ async def browse(
       click it; ref and text to type into it, or -- on a dropdown -- to
       choose its option; ref and key to press Enter, Escape, or an arrow key
       on it. Submitting a form always asks the user first, whether by click
-      or by Enter. Password fields are refused -- Lumine never types
+      or by Enter. Password fields are refused -- Sayu never types
       passwords.
     - back / forward: one step through this tab's own history.
     - scroll: move the view -- text "down" (the default), "up", "top", or

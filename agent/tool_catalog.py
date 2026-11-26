@@ -1,4 +1,4 @@
-"""Print Lumine's tool registry as JSON, for the Tools page.
+"""Print Sayu's tool registry as JSON, for the Tools page.
 
 Mirrors ``provider_catalog.py``: a tiny CLI the desktop layer runs to read backend
 knowledge without importing Python into the app. The registry in
@@ -26,7 +26,7 @@ it.
 
 ``categories`` is the ordered tab list for the Tools page, published rather than
 hardcoded in the frontend for the same reason ``KeySlot`` descriptors come from
-``providers.py``: the vocabulary of what Lumine can do belongs to the worker, and
+``providers.py``: the vocabulary of what Sayu can do belongs to the worker, and
 a second copy in TypeScript is a second thing to forget to update. ``--check``
 rejects a card whose category is not declared there, because the page derives its
 tabs from this list and a tool in an undeclared category is a tool with nowhere to

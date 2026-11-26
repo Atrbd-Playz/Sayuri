@@ -2,6 +2,7 @@ import path from "path";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import { resolve } from "path";
 
 const host = process.env.TAURI_DEV_HOST;
 
@@ -10,6 +11,15 @@ export default defineConfig(async () => ({
     react(),
     tailwindcss(),
   ],
+
+  build: {
+    rollupOptions: {
+      input: {
+        dashboard: resolve(__dirname, "index.html"),
+        island: resolve(__dirname, "island.html"),
+      },
+    },
+  },
 
   resolve: {
     alias: {
@@ -53,7 +63,7 @@ export default defineConfig(async () => ({
     // webview's own start-up, and it does not make a cold disk warm; it removes
     // the part of the wait that is ours.
     warmup: {
-      clientFiles: ["./src/main.tsx", "./src/App.css", "./src/App.tsx", "./src/pages/Home.tsx"],
+      clientFiles: ["./src/main.tsx", "./src/App.css", "./src/App.tsx", "./src/pages/Home.tsx", "./src/island/main.tsx", "./src/island/Island.tsx"],
     },
   },
 }));

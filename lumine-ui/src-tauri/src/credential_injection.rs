@@ -204,17 +204,27 @@ mod tests {
     }
 
     impl CredentialStore for FakeStore {
-        fn set(&self, _: &str, _: Option<&str>, _: &str) -> Result<(), crate::credentials::CredentialError> {
+        fn set(
+            &self,
+            _: &str,
+            _: Option<&str>,
+            _: &str,
+        ) -> Result<(), crate::credentials::CredentialError> {
             unimplemented!("the injection path never writes")
         }
-        fn delete(&self, _: &str, _: Option<&str>) -> Result<(), crate::credentials::CredentialError> {
+        fn delete(
+            &self,
+            _: &str,
+            _: Option<&str>,
+        ) -> Result<(), crate::credentials::CredentialError> {
             unimplemented!("the injection path never deletes")
         }
         fn status(
             &self,
             _provider: &str,
             _slot: Option<&str>,
-        ) -> Result<crate::credentials::CredentialStatus, crate::credentials::CredentialError> {
+        ) -> Result<crate::credentials::CredentialStatus, crate::credentials::CredentialError>
+        {
             unimplemented!("the injection path never asks for status")
         }
         fn secret_for_worker(
@@ -250,11 +260,18 @@ mod tests {
     fn a_stored_key_lands_on_the_child_process() {
         let catalog = catalog_with(serde_json::json!(["CARTESIA_API_KEY"]), true);
         let mut command = Command::new("never-executed");
-        let injected = inject_credentials(&mut command, &catalog, &FakeStore::with("cartesia", "sk-secret"));
+        let injected = inject_credentials(
+            &mut command,
+            &catalog,
+            &FakeStore::with("cartesia", "sk-secret"),
+        );
 
         assert_eq!(injected, vec!["cartesia".to_string()]);
         let env = child_env(&command, &["CARTESIA_API_KEY"]);
-        assert_eq!(env.get("CARTESIA_API_KEY").map(String::as_str), Some("sk-secret"));
+        assert_eq!(
+            env.get("CARTESIA_API_KEY").map(String::as_str),
+            Some("sk-secret")
+        );
     }
 
     #[test]
@@ -272,7 +289,8 @@ mod tests {
         // A stored but empty value would blank out a working `agent/.env` entry.
         let catalog = catalog_with(serde_json::json!(["CARTESIA_API_KEY"]), true);
         let mut command = Command::new("never-executed");
-        let injected = inject_credentials(&mut command, &catalog, &FakeStore::with("cartesia", "   "));
+        let injected =
+            inject_credentials(&mut command, &catalog, &FakeStore::with("cartesia", "   "));
         assert!(injected.is_empty());
         assert!(child_env(&command, &["CARTESIA_API_KEY"]).is_empty());
     }
@@ -282,9 +300,16 @@ mod tests {
         // A pasted key usually carries a trailing newline, which providers reject.
         let catalog = catalog_with(serde_json::json!(["CARTESIA_API_KEY"]), true);
         let mut command = Command::new("never-executed");
-        inject_credentials(&mut command, &catalog, &FakeStore::with("cartesia", "sk-secret\n"));
+        inject_credentials(
+            &mut command,
+            &catalog,
+            &FakeStore::with("cartesia", "sk-secret\n"),
+        );
         let env = child_env(&command, &["CARTESIA_API_KEY"]);
-        assert_eq!(env.get("CARTESIA_API_KEY").map(String::as_str), Some("sk-secret"));
+        assert_eq!(
+            env.get("CARTESIA_API_KEY").map(String::as_str),
+            Some("sk-secret")
+        );
     }
 
     /// The regression test for the bug that stopped every voice session.
@@ -311,15 +336,27 @@ mod tests {
         ]);
 
         let mut command = Command::new("never-executed");
-        assert_eq!(inject_credentials(&mut command, &catalog, &store), vec!["livekit".to_string()]);
+        assert_eq!(
+            inject_credentials(&mut command, &catalog, &store),
+            vec!["livekit".to_string()]
+        );
 
         let env = child_env(
             &command,
             &["LIVEKIT_URL", "LIVEKIT_API_KEY", "LIVEKIT_API_SECRET"],
         );
-        assert_eq!(env.get("LIVEKIT_URL").map(String::as_str), Some("wss://acme.livekit.cloud"));
-        assert_eq!(env.get("LIVEKIT_API_KEY").map(String::as_str), Some("APIkeyAAA"));
-        assert_eq!(env.get("LIVEKIT_API_SECRET").map(String::as_str), Some("s3cr3tBBB"));
+        assert_eq!(
+            env.get("LIVEKIT_URL").map(String::as_str),
+            Some("wss://acme.livekit.cloud")
+        );
+        assert_eq!(
+            env.get("LIVEKIT_API_KEY").map(String::as_str),
+            Some("APIkeyAAA")
+        );
+        assert_eq!(
+            env.get("LIVEKIT_API_SECRET").map(String::as_str),
+            Some("s3cr3tBBB")
+        );
         assert_ne!(env.get("LIVEKIT_URL"), env.get("LIVEKIT_API_KEY"));
     }
 
@@ -344,8 +381,14 @@ mod tests {
             &command,
             &["LIVEKIT_URL", "LIVEKIT_API_KEY", "LIVEKIT_API_SECRET"],
         );
-        assert_eq!(env.get("LIVEKIT_API_KEY").map(String::as_str), Some("APIkeyAAA"));
-        assert!(!env.contains_key("LIVEKIT_URL"), "an untyped value must stay unset");
+        assert_eq!(
+            env.get("LIVEKIT_API_KEY").map(String::as_str),
+            Some("APIkeyAAA")
+        );
+        assert!(
+            !env.contains_key("LIVEKIT_URL"),
+            "an untyped value must stay unset"
+        );
         assert!(!env.contains_key("LIVEKIT_API_SECRET"));
     }
 
@@ -354,9 +397,16 @@ mod tests {
         // The rekey must be invisible to everyone whose keys already work.
         let catalog = catalog_with(serde_json::json!(["GROQ_API_KEY"]), true);
         let mut command = Command::new("never-executed");
-        inject_credentials(&mut command, &catalog, &FakeStore::with("cartesia", "gsk-legacy"));
+        inject_credentials(
+            &mut command,
+            &catalog,
+            &FakeStore::with("cartesia", "gsk-legacy"),
+        );
         let env = child_env(&command, &["GROQ_API_KEY"]);
-        assert_eq!(env.get("GROQ_API_KEY").map(String::as_str), Some("gsk-legacy"));
+        assert_eq!(
+            env.get("GROQ_API_KEY").map(String::as_str),
+            Some("gsk-legacy")
+        );
     }
 
     #[test]
@@ -365,25 +415,43 @@ mod tests {
         // its credentials simply stay in `agent/.env`.
         struct BrokenStore;
         impl CredentialStore for BrokenStore {
-            fn set(&self, _: &str, _: Option<&str>, _: &str) -> Result<(), crate::credentials::CredentialError> {
-                Err(crate::credentials::CredentialError::Failed("no secret service".into()))
+            fn set(
+                &self,
+                _: &str,
+                _: Option<&str>,
+                _: &str,
+            ) -> Result<(), crate::credentials::CredentialError> {
+                Err(crate::credentials::CredentialError::Failed(
+                    "no secret service".into(),
+                ))
             }
-            fn delete(&self, _: &str, _: Option<&str>) -> Result<(), crate::credentials::CredentialError> {
-                Err(crate::credentials::CredentialError::Failed("no secret service".into()))
+            fn delete(
+                &self,
+                _: &str,
+                _: Option<&str>,
+            ) -> Result<(), crate::credentials::CredentialError> {
+                Err(crate::credentials::CredentialError::Failed(
+                    "no secret service".into(),
+                ))
             }
             fn status(
                 &self,
                 _provider: &str,
                 _slot: Option<&str>,
-            ) -> Result<crate::credentials::CredentialStatus, crate::credentials::CredentialError> {
-                Err(crate::credentials::CredentialError::Failed("no secret service".into()))
+            ) -> Result<crate::credentials::CredentialStatus, crate::credentials::CredentialError>
+            {
+                Err(crate::credentials::CredentialError::Failed(
+                    "no secret service".into(),
+                ))
             }
             fn secret_for_worker(
                 &self,
                 _provider: &str,
                 _slot: Option<&str>,
             ) -> Result<String, crate::credentials::CredentialError> {
-                Err(crate::credentials::CredentialError::Failed("no secret service".into()))
+                Err(crate::credentials::CredentialError::Failed(
+                    "no secret service".into(),
+                ))
             }
         }
 

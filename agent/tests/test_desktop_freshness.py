@@ -3,7 +3,7 @@
 This is the module that makes the rest of `desktop_control` safe to have, and
 these tests are about the failure it prevents rather than about the happy path.
 
-The concrete catastrophe: Lumine observes a window, the list scrolls, and the
+The concrete catastrophe: Sayu observes a window, the list scrolls, and the
 model says "click 7" from an observation twenty seconds old. The click lands.
 Element 7 is now a different control -- usually one row further down a list
 whose rows include Send, Delete and Pay. Nothing errors. The user asked for a
@@ -266,7 +266,7 @@ class WindowSelectionTests(unittest.TestCase):
     """Which window "the screen" means when nobody named one.
 
     The bug: `observe` read the **foreground** window, and while you are
-    talking to Lumine the foreground window *is Lumine*. So a request to click
+    talking to Sayu the foreground window *is Sayu*. So a request to click
     a Save button read her own chrome. Worse, an always-on-top Rainmeter clock
     widget takes the foreground without the user doing anything, exposes zero
     controls, and produced "I can only see a blank page" with Notepad sitting
@@ -318,18 +318,18 @@ class WindowSelectionTests(unittest.TestCase):
 
         windows = [
             capture.windows_control.WindowInfo(handle=1, title="Notepad", pid=10),
-            capture.windows_control.WindowInfo(handle=2, title="Lumine", pid=999),
+            capture.windows_control.WindowInfo(handle=2, title="Sayu", pid=999),
         ]
         with mock.patch.object(
             capture.windows_control, "list_windows", return_value=windows
         ), mock.patch.object(uia, "foreground_window", return_value=2), mock.patch.object(
             uia, "is_our_own", side_effect=lambda h: h == 2
         ), mock.patch.object(
-            uia, "window_title", return_value="Lumine"
+            uia, "window_title", return_value="Sayu"
         ):
             titles = [title for _h, title in capture.candidate_windows()]
         self.assertIn("Notepad", titles)
-        self.assertNotIn("Lumine", titles)
+        self.assertNotIn("Sayu", titles)
 
     def test_the_desktop_shell_itself_is_never_a_candidate(self):
         # "Program Manager" is the desktop, not a document. Clicking a desktop

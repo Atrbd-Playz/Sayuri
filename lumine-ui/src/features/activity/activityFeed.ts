@@ -250,7 +250,11 @@ function classifyConfig(event: AgentRuntimeEvent): ActivityEntry {
       "Falling back to the environment";
     return {
       ...base,
-      tone: "bad",
+      // A warning, not a failure: the session is running, on a profile the user did
+      // not choose. `bad` is for the things that did not happen (a failed tool, a
+      // refused capture), and using it here made a degraded session look identical
+      // to a broken one.
+      tone: "warn",
       title: "Saved profile not used",
       detail: fellBackTo ? `${detail} — using ${fellBackTo} instead` : detail,
     };

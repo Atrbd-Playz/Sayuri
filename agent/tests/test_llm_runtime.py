@@ -189,10 +189,10 @@ class ToolPolicyTests(unittest.TestCase):
 class AgentInstructionsTests(unittest.TestCase):
     def test_lumine_agent_carries_the_policy(self):
         try:
-            from agent.agent import Lumine
+            from agent.agent import Sayu
         except Exception as exc:  # pragma: no cover - import-time environments
             self.skipTest(f"agent module unavailable: {exc}")
-        instructions = Lumine().instructions
+        instructions = Sayu().instructions
         self.assertIn("Tool use", instructions)
         self.assertIn("at most one tool per reply", instructions)
 
@@ -210,10 +210,10 @@ class VisionInstructionPushTests(IsolatedAsyncioTestCase):
     @staticmethod
     def _lumine(visual):
         try:
-            from agent.agent import Lumine
+            from agent.agent import Sayu
         except Exception as exc:  # pragma: no cover - import-time environments
             raise unittest.SkipTest(f"agent module unavailable: {exc}")
-        return Lumine(tools=[], visual=visual)
+        return Sayu(tools=[], visual=visual)
 
     @staticmethod
     def _visual():
@@ -288,10 +288,10 @@ class VisionInstructionPushTests(IsolatedAsyncioTestCase):
         # there is nothing to say -- and saying it would be a push whose only
         # content is that nothing is happening.
         try:
-            from agent.agent import Lumine
+            from agent.agent import Sayu
         except Exception as exc:  # pragma: no cover - import-time environments
             self.skipTest(f"agent module unavailable: {exc}")
-        agent = Lumine(tools=[], visual=None)
+        agent = Sayu(tools=[], visual=None)
 
         self.assertFalse(await agent.sync_vision_instructions())
         self.assertNotIn("[vision]", agent.instructions)

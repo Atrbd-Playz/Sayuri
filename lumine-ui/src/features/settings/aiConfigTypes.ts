@@ -1,5 +1,5 @@
 /**
- * TypeScript mirror of Lumine's AI configuration contract.
+ * TypeScript mirror of Sayu's AI configuration contract.
  *
  * These types describe the JSON that crosses three boundaries:
  *
@@ -109,7 +109,7 @@ export type CatalogOption = {
    */
   advanced: boolean;
   /**
-   * A value Lumine sends when the profile sets none.
+   * A value Sayu sends when the profile sets none.
    *
    * The provider's own default is not always expressible as an absent argument.
    * A local model server has no authentication at all, but the OpenAI client
@@ -149,7 +149,7 @@ export type CatalogModel = {
   /** The backend transcribes whole segments, so a VAD must delimit them. */
   requiresVad: boolean;
   /**
-   * What Lumine can hand this model, on the path it is reached by.
+   * What Sayu can hand this model, on the path it is reached by.
    *
    * Not the same as what the model could accept in principle: Google's Gemini 3
    * Flash takes images through the Generative API, but the LiveKit LLM stage
@@ -214,7 +214,7 @@ export type CatalogProvider = {
   notes: string;
   capabilities: Capability[];
   /**
-   * Capabilities this provider is Lumine's own default for. New stages are
+   * Capabilities this provider is Sayu's own default for. New stages are
    * seeded from these, so switching stack type lands on the stack the app
    * already runs rather than on whichever provider sorts first.
    */
@@ -411,13 +411,15 @@ export type ConfigDocument = {
    * a file and restarting a worker.
    *
    * `on` and `off` only. The worker reads an unrecognised value as `on`, because
-   * this key exists to *reduce* what Lumine can do and an instruction it did not
+   * this key exists to *reduce* what Sayu can do and an instruction it did not
    * understand is not one it should obey -- the opposite holds for
    * `messaging.whatsapp.mode`, which fails closed on purpose.
    */
   tools?: Record<string, "on" | "off">;
+  wake?: WakeSettings;
+  lifecycle?: LifecycleSettings;
   /**
-   * The music library: which one folder, and whether Lumine may play from it.
+   * The music library: which one folder, and whether Sayu may play from it.
    *
    * A document key rather than an environment variable, for the reason `tools` is
    * one — the folder is chosen by a native picker and has to be revokable from
@@ -432,11 +434,38 @@ export type ConfigDocument = {
   media?: MusicSettings;
 };
 
+export type WakeSettings = {
+  /** `on` | `off`. Off until the user explicitly enables microphone access. */
+  enabled?: "on" | "off";
+  /** Phrase list kept in step with the bundled keyword model. */
+  phrases?: string[];
+  /** Sherpa-ONNX keyword threshold, inclusive range 0–1. */
+  threshold?: number;
+  /** Minimum delay between accepted wake detections. */
+  cooldownMs?: number;
+  /** Exact input-device name, or empty to use the system default. */
+  inputDevice?: string;
+};
+
+export type LifecycleSettings = {
+  idleTimeoutSeconds?: number;
+  greeting?: "auto" | "always" | "never";
+  /**
+   * `on` | `off`. Off until the user asks for it.
+   *
+   * Sayu only hears her wake phrase while she is running, so an always-on
+   * companion has to be started by the system -- but a program that adds
+   * itself to the login list without being asked is a hijack, not a feature,
+   * and it must be undoable from the same switch that set it.
+   */
+  autostart?: "on" | "off";
+};
+
 /** The Music section, as the document stores it. */
 export type MusicSettings = {
   /** `on` | `off`. Ships `off`. */
   enabled?: "on" | "off";
-  /** The absolute path of the one folder Lumine may play from. */
+  /** The absolute path of the one folder Sayu may play from. */
   library?: string;
   /** Whether subfolders are searched. Default on, because a folder named `vocal`
    *  is nearly always inside another one. */

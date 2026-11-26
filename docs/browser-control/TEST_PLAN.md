@@ -45,7 +45,7 @@ is closed.
   products and still asserts that product/video cards, prices, and their grounded
   controls are observed.
 
-### Public-site smoke through Lumine's browser code
+### Public-site smoke through Sayu's browser code
 
 The smoke used the repository's `browse`/`session` Playwright implementation in a
 new tab, waited for each page to settle, and closed the test tab afterward. It
@@ -72,7 +72,7 @@ Brave discovery, clear refusal when explicitly selected Brave is unavailable,
 per-engine isolated directories (`profile_dir(engine)` — Chromium keeps the
 historical `browser-profile` path, Brave gets `browser-profile-brave` beside
 it, and `LUMINE_BROWSER_PROFILE` overrides either), and the
-full-isolation launch contract: **one attempt, one directory of Lumine's own,
+full-isolation launch contract: **one attempt, one directory of Sayu's own,
 no spare, no `--profile-directory` flag** — a held directory with no live
 endpoint to join refuses with `MSG_OWN_PROFILE_HELD`, a sentence about the
 browser *she* owns, before any launch happens. Endpoint files stay isolated
@@ -83,19 +83,19 @@ while Chromium keeps Playwright's default arguments. The media DNS test
 exercises two consecutive transient failures before recovery.
 The UI setting persists
 `desktop.browsers.personalEngine`; switching takes effect only after the existing
-Lumine browser is closed. Tab tests cover selecting and closing by page title or
+Sayu browser is closed. Tab tests cover selecting and closing by page title or
 site, asking when a name is ambiguous, and giving a useful not-found response.
 These are local tests: ad delivery and uninterrupted playback on YouTube are not
-asserted, and Brave Shields cannot guarantee either. Lumine no longer ships or
+asserted, and Brave Shields cannot guarantee either. Sayu no longer ships or
 applies a custom ad filter; Brave Shields handles ad blocking.
 
 **Isolated profile note.** The user's native Brave profiles are not used by
-any of it — the earlier shared-profile design (native `Lumine` profile with a
+any of it — the earlier shared-profile design (native `Sayu` profile with a
 spare fallback, `MSG_PROFILE_LOCKED`) is superseded, per the decision below.
 
 ## Background media acceptance — measured on a retired profile
 
-These runs were made against a separate, Lumine-owned Brave profile that the
+These runs were made against a separate, Sayu-owned Brave profile that the
 product no longer uses; after full isolation (2026-11-04) the browser tools
 run on her own persistent directory, which is the same shape this table was
 written for. Keep the table as
@@ -117,7 +117,7 @@ measured, and because a future profile change should be re-tested against it.
 | 10 | Persistent profile | Sign in in the dedicated profile, restart the browser, then verify the sign-in remains and the video plays for 10 minutes. |
 
 Run the foreground/minimized/occluded cases against personal Brave, the prior
-Lumine runtime when available, and the independent Lumine profile. Test an
+Sayu runtime when available, and the independent Sayu profile. Test an
 audio-focused YouTube session as well as a video session. On Windows, record
 Brave version, GPU/hardware-acceleration setting, codec shown by YouTube Stats
 for nerds, power mode, and any relevant Media Foundation/GPU errors. Keep the
@@ -128,7 +128,7 @@ verified**; the existing DNS and launch-argument unit tests are not evidence of
 
 ### Live playback investigation — 2026-10-30
 
-One foreground attempt was made in Lumine's independent Brave profile
+One foreground attempt was made in Sayu's independent Brave profile
 (Brave `156.0.8078.74`), not personal Brave. The public, audio-and-video
 `1 A.M Study Session` video loaded and advanced briefly (`readyState=4`,
 854×480), then failed within the first minute. The failure state was
@@ -234,7 +234,7 @@ Personal Brave's own Shields or extensions contributed.
 This is a **reproduced playback failure**, not a passing playback test. The
 10-minute foreground/minimized/occluded runs, tab-switch and CDP-reconnect
 scenarios, audio-only media, Personal Brave playback-time measurements, and the
-previous Lumine runtime remain untested. In particular, do not infer background
+previous Sayu runtime remain untested. In particular, do not infer background
 playback reliability from the initial few seconds of successful decoding or
 from a live process/CDP endpoint.
 
@@ -291,7 +291,7 @@ verification procedure (any future launch change should re-run it):
    error overlay; then `release()` and require the launched pid to be gone.
 3. Repeat once more with the **user's own Brave open** on their personal
    profile: the isolated launch must still succeed in one attempt against
-   Lumine's own directory — no lock, no fallback, no window of the user's
+   Sayu's own directory — no lock, no fallback, no window of the user's
    belonging to or being closed by this run — and then `release()` must close
    only the window she launched.
 

@@ -1,4 +1,4 @@
-"""Lumine's emotions, expressed in the voice and not only in the face.
+"""Sayu's emotions, expressed in the voice and not only in the face.
 
 The avatar already reacts to what the model says. This is the same signal, one
 stage earlier, handed to the synthesizer before it speaks the reply.
@@ -49,9 +49,9 @@ logger = logging.getLogger("lumine.emotion_voice")
 SUPPORTED_MODEL_PREFIX = "sonic-3"
 
 # Cartesia's own voice-control vocabulary — the same list the plugin spells
-# `TTSVoiceEmotion` — keyed by Lumine's canonical emotions.
+# `TTSVoiceEmotion` — keyed by Sayu's canonical emotions.
 #
-# Deliberately incomplete. Eight of Lumine's emotions have no honest counterpart
+# Deliberately incomplete. Eight of Sayu's emotions have no honest counterpart
 # in a vocabulary built for a different purpose, and they are absent rather than
 # answered with a plausible neighbour: `wink` is a face gesture with no vocal
 # meaning, and speaking `embarrassed` as `Insecure` is a claim about how she
@@ -61,7 +61,7 @@ SUPPORTED_MODEL_PREFIX = "sonic-3"
 #
 # Several emotions do share one target. That is not a shortcut: the two
 # vocabularies differ in size, and `Joking/Comedic` is how Cartesia says what
-# Lumine's `amused`, `playful` and `mischievous` all mean.
+# Sayu's `amused`, `playful` and `mischievous` all mean.
 EMOTION_TO_TTS: dict[str, str] = {
     "neutral": "Neutral",
     "idle": "Neutral",

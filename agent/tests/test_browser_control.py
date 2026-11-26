@@ -602,7 +602,7 @@ class YouTubeTitleScoringTests(unittest.TestCase):
     exact order I gave it". A user asks for *obosthan vocal song*; the video on the
     page is titled *Obosthan (অবস্থান) - Train Poka Album - HIGHWAY - Debut
     Track*. The old test was ``"obosthan vocal song" in result_title``, which is
-    False, so every genuine match was discarded and Lumine reported nothing while
+    False, so every genuine match was discarded and Sayu reported nothing while
     holding a page that plainly contained the song.
     """
 

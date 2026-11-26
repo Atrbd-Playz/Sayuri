@@ -146,7 +146,7 @@ class SharedBrowserTests(unittest.TestCase):
     def test_a_genuinely_held_lock_is_refused_and_a_stale_one_is_not(self):
         """The case sharing cannot help, and the two that look identical on disk.
 
-        Somebody's own Chromium, or a crashed Lumine holding a lock nobody will
+        Somebody's own Chromium, or a crashed Sayu holding a lock nobody will
         release -- there is no endpoint, so connecting is not an option. That has to
         be told apart from a **stale** lockfile left behind by a crash, which is the
         common case and must be cleaned up rather than refused forever.
@@ -258,7 +258,7 @@ class GuestTests(unittest.TestCase):
     def test_an_owner_cleans_up_its_engine_specific_endpoint(self):
         import asyncio
 
-        endpoint = Path("C:/Lumine/browser-cdp-brave.txt")
+        endpoint = Path("C:/Sayu/browser-cdp-brave.txt")
         context = mock.AsyncMock()
         playwright = mock.AsyncMock()
         with mock.patch.object(session, "_endpoint_alive", return_value=False), mock.patch.object(

@@ -1,4 +1,4 @@
-"""``play_media``: Lumine's music library, as seven verbs.
+"""``play_media``: Sayu's music library, as seven verbs.
 
     find   -- what matches this, without playing anything
     search -- the same, ranked, with *why* each result matched
@@ -30,7 +30,7 @@ library does not prompt for every track.
 **Deliberately not implemented: moving, renaming, deleting.** The brief asked for
 them to be gated rather than absent, and gating them is the right shape -- but a
 half-built delete is a delete that can be got wrong, and you cannot undo a file
-Lumine moved because she read a filename slightly wrong.
+Sayu moved because she read a filename slightly wrong.
 
 ## The refusal that matters most
 
@@ -134,7 +134,7 @@ MSG_NOTHING_MATCHED = "Nothing in your music folder matched that."
 MAX_REPORTED = 8
 
 #: The most tracks one call may launch. Not about the OS's ability to open 200
-#: files -- it is that a request with 200 items in it is a request Lumine
+#: files -- it is that a request with 200 items in it is a request Sayu
 #: misunderstood, and answering it is worse than asking.
 MAX_BULK = 60
 
@@ -590,7 +590,7 @@ async def _play_many(
     # file is the position to step from, because that is the last thing handed
     # over -- recording the first would make "next" replay a track the user has
     # already been given. With a queue this is the end of the queue, so "next" is
-    # genuinely the next one after everything Lumine handed over.
+    # genuinely the next one after everything Sayu handed over.
     remember(paths[-1])
 
     if len(started) == 1:

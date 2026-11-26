@@ -10,7 +10,7 @@ The vision requires an explicit lifecycle — `SLEEPING`, `WAKING`, `LISTENING`,
 scattered booleans like `isListening` / `isSpeaking` / `isAwake` / `isProcessing`.
 
 The reason is not tidiness. With independent booleans there is no answer to "what
-is Lumine doing right now", only an answer to a list of related questions whose
+is Sayu doing right now", only an answer to a list of related questions whose
 combinations include states nobody intended — `listening && speaking &&
 processing` is reachable, and each surface will pick a different one of the six
 flags to render. Three surfaces plus two state vocabularies is how a companion ends

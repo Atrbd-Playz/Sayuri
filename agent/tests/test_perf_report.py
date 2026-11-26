@@ -474,7 +474,7 @@ class MainTests(unittest.TestCase):
                 code = main([path])
 
         self.assertEqual(code, 0, err.getvalue())
-        self.assertIn("Lumine latency report", out.getvalue())
+        self.assertIn("Sayu latency report", out.getvalue())
         self.assertIn("1,500.0", out.getvalue())
         self.assertIn("4 line(s)", out.getvalue())
 

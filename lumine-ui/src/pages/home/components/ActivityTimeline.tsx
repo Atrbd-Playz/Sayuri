@@ -310,7 +310,7 @@ export function ActivityTimeline({ entries, onClear }: ActivityTimelineProps) {
       <div className="activity-page">
         <header className="workspace-header">
           <div>
-            <p className="eyebrow">Lumine workspace</p>
+            <p className="eyebrow">Sayu workspace</p>
             <h1 id="activity-title">Activity</h1>
             <p>What the worker actually reported, as it reported it.</p>
           </div>

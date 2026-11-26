@@ -100,7 +100,7 @@ WINDOW_VERBS: frozenset[str] = frozenset(
 #: Added because "switch to the other tab" contains `switch`, and `switch` is in
 #: `WINDOW_VERBS` -- so the request fell into the rule below and was routed to
 #: `manage_window` on the **desktop**, a tool that arranges application windows
-#: and has no notion of a tab at all. The user's report was that Lumine had no
+#: and has no notion of a tab at all. The user's report was that Sayu had no
 #: control over tabs, and this is where the control went: not to the browser,
 #: to a tool that cannot use it.
 #:
@@ -297,7 +297,7 @@ _STOPWORDS = frozenset({"the", "a", "an", "and", "or", "of", "in", "on", "with",
 #: Verbs that only make sense against a music library. `pause` and `skip` are in
 #: here even though the system player cannot do either, because a refusal belongs
 #: to the *tool* and a wrong route does not: routing "pause the song" to the
-#: desktop would send Lumine to click a player window with the mouse, which is
+#: desktop would send Sayu to click a player window with the mouse, which is
 #: both worse and more authority than the request needs.
 _MEDIA_VERB = re.compile(
     r"\b(play|pause|resume|skip|stop|unpause)\b", re.IGNORECASE
@@ -467,7 +467,7 @@ class MachineFacts:
     tested without a real desktop. ``installed`` is a set of normalized app
     names; ``running`` maps a normalized name to how many processes carry it;
     ``windows`` is the normalized titles currently open; ``browser_open`` says
-    whether Lumine's isolated browser has a page.
+    whether Sayu's isolated browser has a page.
     """
 
     installed: frozenset[str] = frozenset()
@@ -553,7 +553,7 @@ def _normalize_processes(running: Mapping[str, int] | None) -> dict[str, int]:
 #:
 #: It is also the better default on the merits. The browser is the only path that
 #: carries search, reads and history; the app is faster to launch but can do less.
-#: A user who wants the app says so once and Lumine learns it from the words,
+#: A user who wants the app says so once and Sayu learns it from the words,
 #: not from which entries somebody remembered to update.
 
 
@@ -766,7 +766,7 @@ def classify(
                 BROWSER,
                 url=site[1]["url"] if site else "",
                 tool="browse",
-                reason="asked for Lumine's own browser, which is switched off",
+                reason="asked for Sayu's own browser, which is switched off",
                 question="My browser tool is switched off. Open it in Chrome instead?",
                 ambiguous=True,
                 alternatives=(DESKTOP,),
@@ -776,7 +776,7 @@ def classify(
             target=site[0] if site else "",
             url=site[1]["url"] if site else "",
             tool="browse",
-            reason="asked for Lumine's own browser explicitly",
+            reason="asked for Sayu's own browser explicitly",
             alternatives=(DESKTOP,),
         )
 
@@ -975,7 +975,7 @@ def classify(
     #
     # Ahead of the verb-family fallback and *behind* every named target, which is
     # the whole of the ordering. `play` is in INTERACT_VERBS, so without this
-    # "play love is gone" reached step 5 and became `desktop_control` -- Lumine
+    # "play love is gone" reached step 5 and became `desktop_control` -- Sayu
     # reaching for the mouse to click a player, with more authority than the
     # request needs and no folder involved at all.
     #
@@ -1135,7 +1135,7 @@ def _preferred_open(facts: MachineFacts, usable: Callable[[str], bool]) -> "Rout
         return Route(
             BROWSER,
             tool="browse",
-            reason="no site named, and the settings say to use Lumine's own browser",
+            reason="no site named, and the settings say to use Sayu's own browser",
             notes={"preferred": "own_browser"},
         )
     if facts.default_browser and usable("open_app"):

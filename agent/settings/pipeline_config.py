@@ -1,4 +1,4 @@
-"""Environment-backed configuration for Lumine's selectable voice pipelines.
+"""Environment-backed configuration for Sayu's selectable voice pipelines.
 
 The Groq/Silero/Cartesia settings remain in :mod:`agent.settings.llm_config`; this module
 only describes the new Gemini Live profile and the small profile selector.
@@ -26,7 +26,7 @@ DEFAULT_GEMINI_MAX_TOOL_STEPS = 1
 # Override with CARTESIA_TTS_MODEL. The provider catalog marks deprecated and
 # retired models, and test_config_store fails if a runtime default lands on one.
 DEFAULT_CARTESIA_TTS_MODEL = "sonic-3"
-# Unchanged: this is the voice Lumine has always spoken with. A Cartesia voice id
+# Unchanged: this is the voice Sayu has always spoken with. A Cartesia voice id
 # is separate from a model id, so the same voice carries across Sonic models.
 DEFAULT_CARTESIA_VOICE = "002622d8-19d0-4567-a16a-f99c7397c062"
 DEFAULT_CARTESIA_LANGUAGE = "en"

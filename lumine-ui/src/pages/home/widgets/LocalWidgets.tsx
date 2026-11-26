@@ -9,7 +9,7 @@ import { folderNameOf, queueMusic } from "../../../features/settings/musicClient
  *
  * ## What it is now
  *
- * A widget like Weather and News: it says which folder Lumine has permission for
+ * A widget like Weather and News: it says which folder Sayu has permission for
  * and offers the one coarse action that does not need a list. There is **no track
  * list and no search box here, on purpose.** Both used to exist — as a settings
  * tab — and the reported complaint was *"there's so much loading in the music
@@ -130,7 +130,7 @@ export function MusicWidget({ onOpenPermissions }: { onOpenPermissions: () => vo
           type="button"
           className="widget-button widget-button--quiet"
           onClick={onOpenPermissions}
-          title="Choose the folder Lumine may play from"
+          title="Choose the folder Sayu may play from"
         >
           {library ? "Change folder" : "Choose folder"}
         </button>

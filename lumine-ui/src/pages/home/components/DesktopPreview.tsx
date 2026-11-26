@@ -25,7 +25,7 @@ import { Icon } from "./Icon";
  *
  * ## Why the DPI warning stays at full size
  *
- * `dpiAligned` is false when this system will not let Lumine read screen
+ * `dpiAligned` is false when this system will not let Sayu read screen
  * positions the same way she clicks them, and the consequence is that **every
  * click lands at the scale factor's distance from where it was aimed**. It is
  * rare, it is silent, and a user who has not been told will assume the feature
@@ -97,7 +97,7 @@ export function DesktopPreview({ state }: DesktopPreviewProps) {
   }
 
   return (
-    <aside className="vision-row vision-row--desktop" aria-label="The window Lumine is working in">
+    <aside className="vision-row vision-row--desktop" aria-label="The window Sayu is working in">
       <span className="vision-row-icon" aria-hidden="true">
         <Icon name="monitor" size={13} />
       </span>
@@ -105,14 +105,14 @@ export function DesktopPreview({ state }: DesktopPreviewProps) {
       {/*
         The claim, alone on its line and in the same shape the browser row
         uses: this is the one place the user is told which of the two surfaces
-        Lumine is currently working from.
+        Sayu is currently working from.
 
         It lost `· screen #N` deliberately — see the `meta` computation above.
         The claim and the generation together are 202px against a 146px track
         at the deck's floor, so sharing a line meant the *generation* was what
         the ellipsis ate, and that is the fact worth least to a reader.
       */}
-      <span className="vision-row-detail">Lumine is looking at it</span>
+      <span className="vision-row-detail">Sayu is looking at it</span>
       <span
         className={
           "vision-row-meta" + (stale || !state.addressable ? " is-warn" : "")
@@ -122,7 +122,7 @@ export function DesktopPreview({ state }: DesktopPreviewProps) {
       </span>
       {!state.dpiAligned ? (
         <p className="vision-row-warning">
-          This system would not let Lumine read screen positions the same way she clicks
+          This system would not let Sayu read screen positions the same way she clicks
           them, so clicks may land slightly off. Scaling the display to 100% usually fixes
           it.
         </p>

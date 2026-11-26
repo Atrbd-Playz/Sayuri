@@ -75,7 +75,7 @@ by the user in the Phase 0 review ("policy-bounded downloads, preserving WhatsAp
 shared-browser security guarantees").
 
 **Why, in one sentence:** the flag was an expression of "no file lands on this
-machine unless Lumine deliberately put it there", and the interceptor says the same
+machine unless Sayu deliberately put it there", and the interceptor says the same
 thing with a mechanism that can also *allow* a deliberate, allowlisted,
 destination-validated save — which the flag cannot, because it refuses all
 downloads including the ones the user explicitly asked for.

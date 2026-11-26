@@ -9,7 +9,7 @@
 //! ## Why this is one command and not three
 //!
 //! The onboarding screen has to answer a single question — "may I talk to
-//! Lumine yet?" — and the honest answer needs all three inputs. Asking the
+//! Sayu yet?" — and the honest answer needs all three inputs. Asking the
 //! webview to assemble it would mean shipping the provider catalog, the
 //! keyring status and the diagnostics to the frontend and reimplementing this
 //! reduction in TypeScript, where it could disagree with the worker.
@@ -223,7 +223,7 @@ fn missing_from_env(key_env: &[String]) -> Vec<String> {
         .collect()
 }
 
-/// Answer "may I talk to Lumine yet?" in one call.
+/// Answer "may I talk to Sayu yet?" in one call.
 ///
 /// Fails soft in one direction only. If the catalog cannot be read, this
 /// returns an error rather than an optimistic `ready: true`, because an
@@ -246,7 +246,9 @@ pub async fn get_setup_status() -> Result<SetupStatus, String> {
     let catalog = match crate::cached(crate::CATALOG_PROVIDER) {
         Some(cached) => cached,
         None => {
-            let resolved = crate::run_off_thread("Reading the provider catalog", crate::read_provider_catalog).await?;
+            let resolved =
+                crate::run_off_thread("Reading the provider catalog", crate::read_provider_catalog)
+                    .await?;
             crate::write_catalog_cache(crate::CATALOG_PROVIDER, resolved.clone())?;
             resolved
         }
@@ -255,11 +257,9 @@ pub async fn get_setup_status() -> Result<SetupStatus, String> {
     let config = match crate::cached(crate::CATALOG_CONFIG) {
         Some(cached) => cached,
         None => {
-            let resolved = crate::run_off_thread(
-                "Reading the effective configuration",
-                crate::read_config,
-            )
-            .await?;
+            let resolved =
+                crate::run_off_thread("Reading the effective configuration", crate::read_config)
+                    .await?;
             crate::write_catalog_cache(crate::CATALOG_CONFIG, resolved.clone())?;
             resolved
         }
@@ -272,7 +272,10 @@ pub async fn get_setup_status() -> Result<SetupStatus, String> {
 /// tested — without a Tauri app, a worker, or an interpreter.
 fn reduce(catalog: &Value, config: &Value) -> SetupStatus {
     let document = config.get("document").cloned().unwrap_or(Value::Null);
-    let source = config.get("source").and_then(Value::as_str).unwrap_or("env");
+    let source = config
+        .get("source")
+        .and_then(Value::as_str)
+        .unwrap_or("env");
 
     let mut required_ids: Vec<String> = providers_in_use(&document);
     // LiveKit is not a profile stage -- it is the room every stage meets in --
@@ -354,10 +357,7 @@ fn reduce(catalog: &Value, config: &Value) -> SetupStatus {
                     .collect()
             })
             .unwrap_or_default();
-        let local = entry
-            .get("local")
-            .and_then(Value::as_bool)
-            .unwrap_or(false);
+        let local = entry.get("local").and_then(Value::as_bool).unwrap_or(false);
         let needs_key = entry
             .get("requiresKey")
             .and_then(Value::as_bool)
@@ -402,9 +402,7 @@ fn reduce(catalog: &Value, config: &Value) -> SetupStatus {
         // Provider-level "any value at all", for a badge. Derived from the slots
         // so a provider with no declared slots still answers from `stored_slots`.
         let any_stored = !stored_slots.is_empty() || slots.iter().any(SlotStatus::is_satisfied);
-        let first_stored_last4 = slots
-            .iter()
-            .find_map(|slot| slot.stored_last4.clone());
+        let first_stored_last4 = slots.iter().find_map(|slot| slot.stored_last4.clone());
 
         let missing: Vec<String> = if local || !needs_key {
             Vec::new()
@@ -464,14 +462,21 @@ fn reduce(catalog: &Value, config: &Value) -> SetupStatus {
                 .get("message")
                 .and_then(Value::as_str)
                 .unwrap_or("The configuration is not valid.");
-            match entry.get("hint").and_then(Value::as_str).filter(|hint| !hint.is_empty()) {
+            match entry
+                .get("hint")
+                .and_then(Value::as_str)
+                .filter(|hint| !hint.is_empty())
+            {
                 Some(hint) => format!("{message} {hint}"),
                 None => message.to_string(),
             }
         })
         .collect();
 
-    let missing: Vec<&RequiredCredential> = required.iter().filter(|item| !item.is_satisfied()).collect();
+    let missing: Vec<&RequiredCredential> = required
+        .iter()
+        .filter(|item| !item.is_satisfied())
+        .collect();
     let ready = missing.is_empty() && blocking.is_empty();
 
     SetupStatus {
@@ -525,7 +530,11 @@ mod tests {
 
     fn groq(stored: bool, in_env: bool) -> RequiredCredential {
         let key_env = vec!["GROQ_API_KEY".to_string()];
-        let missing = if stored || in_env { vec![] } else { key_env.clone() };
+        let missing = if stored || in_env {
+            vec![]
+        } else {
+            key_env.clone()
+        };
         RequiredCredential {
             id: "groq".into(),
             label: "Groq".into(),
@@ -633,7 +642,10 @@ mod tests {
         );
         // And the wizard can say which two are still owed, by name.
         assert_eq!(item.missing.len(), 2);
-        assert!(item.slots[0].is_satisfied(), "the URL is the one that landed");
+        assert!(
+            item.slots[0].is_satisfied(),
+            "the URL is the one that landed"
+        );
         assert!(!item.slots[1].is_satisfied());
         assert!(!item.slots[2].is_satisfied());
     }

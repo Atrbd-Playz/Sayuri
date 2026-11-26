@@ -53,7 +53,7 @@ serves `/fixtures/*` from a path it validates.
 
 ## One browser, joined, not replaced
 
-The certification target is **Lumine's own browser**: the Brave engine, her
+The certification target is **Sayu's own browser**: the Brave engine, her
 persistent profile, a visible window. The first group process launches it; later
 groups attach over CDP to the same process. This is deliberate:
 
@@ -252,7 +252,7 @@ The normal suite is green at 2,488 tests (`OK (skipped=1)`).
   would need a second run.
 - The approval recorder substitutes the human gate, as described above.
 - Native dialogs are answered by the driver's default, so the harness can observe
-  the *page's* outcome only; it cannot observe what Lumine would have said.
+  the *page's* outcome only; it cannot observe what Sayu would have said.
 - Public-site results are time-dependent; markup, geolocation and anti-bot
   behaviour can change between runs. The public JSON records the date.
 - The cross-origin iframe fixture uses a second loopback port, which is a genuine

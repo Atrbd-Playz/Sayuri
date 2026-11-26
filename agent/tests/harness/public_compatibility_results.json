@@ -1,7 +1,7 @@
 {
   "scope": "Public unauthenticated GET navigation, observation, and semantic heading lookup only.",
   "non_destructive": true,
-  "browser": "Lumine's own persistent profile, visible window",
+  "browser": "Sayu's own persistent profile, visible window",
   "site_count": 15,
   "status_counts": {
     "PASS": 12,

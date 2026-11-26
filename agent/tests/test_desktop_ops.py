@@ -185,7 +185,7 @@ class CombineTests(unittest.TestCase):
         self.assertEqual(ops.classify("click", _Element("Cancel")), "act")
 
     def test_typing_into_a_submit_field_is_still_a_question(self):
-        # `type` runs by default -- the product decision is that Lumine has
+        # `type` runs by default -- the product decision is that Sayu has
         # hands -- but the field's own name can still raise it. That is the
         # difference between "typing is free" and "typing into *that* is not".
         self.assertEqual(ops.classify("type", _Element("Search")), "act")
@@ -219,7 +219,7 @@ class IntegratedWindowTests(unittest.TestCase):
     def test_a_webview_renderer_is_not_a_browser(self):
         # The bug this table shipped with: a prefix match on "msedge" also
         # matched "msedgewebview2", which is the renderer inside every Tauri
-        # and WinUI application -- so Lumine's own window, and every desktop
+        # and WinUI application -- so Sayu's own window, and every desktop
         # app built on a webview, was reported as a browser.
         for name in ("msedgewebview2.exe", "chrome_elf.exe", "WebKitNetworkProcess"):
             self.assertIsNone(ops.integration_for([name]), name)

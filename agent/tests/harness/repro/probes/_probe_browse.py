@@ -7,7 +7,7 @@ import time
 from types import SimpleNamespace
 from unittest import mock
 
-sys.path.insert(0, r"G:\Project\Lumine-AI_Assistant")
+sys.path.insert(0, r"G:\Project\Sayu-AI_Assistant")
 os.environ["LUMINE_BROWSER_HEADLESS"] = "0"
 os.environ["LUMINE_BROWSER_ALLOW_LOCAL"] = "1"
 os.environ.pop("LUMINE_BROWSER_PROFILE", None)

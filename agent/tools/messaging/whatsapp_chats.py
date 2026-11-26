@@ -120,7 +120,7 @@ async def _delete(context: Any, chat: str, target: str) -> str:
     """Delete one message for everyone, addressed by its handle.
 
     The handle comes from a read, and the read is what asked the user for consent
-    -- so by the time a delete is possible the user already knows Lumine can read
+    -- so by the time a delete is possible the user already knows Sayu can read
     these messages, and named the one they meant.
     """
     title = await _resolve(chat)

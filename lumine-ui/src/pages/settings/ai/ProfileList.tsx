@@ -64,7 +64,7 @@ export function ProfileList({
       <div className="settings-block-head flex items-center gap-1.5">
         <h2>Profile</h2>
         <Hint label="What a profile is">
-          A profile is one complete way for Lumine to listen, think, and speak — a stack of models plus the
+          A profile is one complete way for Sayu to listen, think, and speak — a stack of models plus the
           settings they take. The active profile is what the next voice session uses, so switching here
           changes the next conversation and not the one in progress.
         </Hint>

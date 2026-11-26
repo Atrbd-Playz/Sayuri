@@ -40,7 +40,7 @@ tool.** Its entire authority is transferred to the Phase 11 delegate run.
 
 ## Why not the alternative
 
-**Rejected: a model-callable `filesystem.write` tool.** It would make Lumine
+**Rejected: a model-callable `filesystem.write` tool.** It would make Sayu
 one prompt injection away from editing her own gate through a file on disk —
 the same structural hole the own-window refusal closes for the desktop, and
 the one `wrap_untrusted` exists to keep third-party text out of.

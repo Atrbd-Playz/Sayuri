@@ -6,18 +6,37 @@ import type { LumineEmotionIntent } from "../../components/avatar/avatarTypes";
 import { interruptionMetadata, type InterruptionMode } from "./interruption";
 import { AudioLevelMonitor } from "./audioLevel";
 
+/**
+ * The voice connection's own vocabulary: is there a room, and what is it doing.
+ *
+ * Two members were retired here, both for the same reason: nothing ever wrote
+ * them, so every reader of them was reading a state the manager cannot be in.
+ *
+ * - `"idle"` was a synonym for `"disconnected"`. `fb46e6c` (2026-09-23)
+ *   renamed every *write* of it and left the reads behind, which is how
+ *   `isActive` came to answer `true` forever. The name survives as a
+ *   **connection** state (below), where `disconnected` actually maps to it.
+ * - `"disconnecting"` was a synonym for `"ending"`, and its three guards were
+ *   therefore no-ops. `stop()` nulls `activeSession` synchronously *before*
+ *   teardown, so `!session` is the check that was always doing the work.
+ *
+ * `"thinking"` is kept deliberately even though nothing produces it yet. It is
+ * a real companion state (ADR-0005) and the surfaces that draw it -- presence,
+ * island, transcript header -- are already wired for it. What it must *not* get
+ * is a producer inside this class: ADR-0005 #1 says the webview never infers
+ * the companion state from room events, and its producer is the runtime's
+ * `lifecycle_state` (plan W3.6). Declared here, supplied there.
+ */
 export type LumineVoiceStatus =
   | "disconnected"
   | "connecting"
   | "connected"
   | "ending"
   | "error"
-  | "idle"
   | "initializing"
   | "listening"
   | "thinking"
-  | "speaking"
-  | "disconnecting";
+  | "speaking";
 
 export type VoiceMessage = {
   role: "user" | "lumine";
@@ -98,16 +117,16 @@ export type VoiceToolEvent = {
 };
 
 /**
- * A picture of the page Lumine is driving, sent so the user can watch.
+ * A picture of the page Sayu is driving, sent so the user can watch.
  *
- * This is a *preview*, and the distinction is the whole contract. Lumine may not
+ * This is a *preview*, and the distinction is the whole contract. Sayu may not
  * have looked at the frame at all — the model only receives an image when it
  * explicitly asks (`web_control screenshot for_model=true`), because a picture in
  * its context is re-billed on every later turn for the rest of the conversation.
- * So the honest rendering is "what Lumine can see", not "what Lumine sees".
+ * So the honest rendering is "what Sayu can see", not "what Sayu sees".
  *
  * `ageMs` exists for the same reason it does on the camera side
- * (`visual_state`): a preview with no timestamp reads as live, and Lumine is
+ * (`visual_state`): a preview with no timestamp reads as live, and Sayu is
  * holding a photograph.
  */
 export type VoiceBrowserPreview = {
@@ -130,7 +149,7 @@ export type VoiceBrowserPreview = {
  * accessibility tree rather than capturing pixels, so this names the window and
  * counts its clickable controls instead of shipping a JPEG. That is the honest
  * shape of the data, not an omission — and it means the panel can list what
- * Lumine is about to be able to click, which a screenshot could not.
+ * Sayu is about to be able to click, which a screenshot could not.
  *
  * `generation` is the worker's own token, carried through unchanged so the
  * panel can show the same number the model is reasoning about. A user watching
@@ -186,7 +205,7 @@ export type VoicePermissionRequest = {
   /** One line for a person, saying in full what will happen. */
   summary: string;
   /**
-   * The exact question Lumine is speaking right now.
+   * The exact question Sayu is speaking right now.
    *
    * Rendered rather than re-derived. The card and the spoken question come from
    * one function on the worker, and a UI that phrased the action in its own words
@@ -235,7 +254,7 @@ type SessionContext = {
   publishedVideo?: LocalVideoTrack;
   publishedVideoSource?: "camera" | "screen";
   /**
-   * Lumine's loudness, for the presence layer.
+   * Sayu's loudness, for the presence layer.
    *
    * Manager-scoped, not per session. See `subscribeAudioLevel` for why, and
    * `AudioLevelMonitor.attach` for how one context is re-pointed across calls
@@ -288,7 +307,7 @@ const TOPIC_PERMISSION = "lumine.permission";
 const TOPIC_BROWSER = "lumine.browser";
 
 /**
- * What Lumine can see of the user's screen, when `desktop_control` observes it.
+ * What Sayu can see of the user's screen, when `desktop_control` observes it.
  *
  * Its own topic for the same reason the browser preview has one: this is a
  * *state* the user is entitled to watch, not transient status text. A person
@@ -451,7 +470,7 @@ function parseScreenState(payload: unknown, sessionId: string): VoiceScreenState
 }
 
 /**
- * `browser_preview` — a screenshot of the page Lumine is driving.
+ * `browser_preview` — a screenshot of the page Sayu is driving.
  *
  * Separate from `lumine.tool` because it is a different surface: that topic is
  * transient status text the app renders as a toast, and this is a picture. It
@@ -459,7 +478,7 @@ function parseScreenState(payload: unknown, sessionId: string): VoiceScreenState
  * tool status.
  *
  * `age_ms` is carried rather than recomputed here. The picture is a photograph,
- * not a live view, and a preview shown without its age reads as though Lumine is
+ * not a live view, and a preview shown without its age reads as though Sayu is
  * still looking at that exact frame — which is the same trap `visual_state` exists
  * to avoid on the camera side.
  *
@@ -702,14 +721,27 @@ export class LumineVoiceManager {
       muted: this.muted,
       error: this.error,
       startedAt: this.startedAt,
-      isActive: this.state !== "idle" && this.state !== "error",
+      // A session, not a status.
+      //
+      // This read `state !== "idle" && state !== "error"`, and `"idle"` is a
+      // status this class never assigns -- every path out of a call writes
+      // `"disconnected"`. So the answer was "true" from construction and stayed
+      // true after every call ended, while `sessionId` beside it read `null`:
+      // a snapshot that claimed a live room and named no room. That is how the
+      // island came to drop every `wake` event (it guards on this flag), the
+      // call bar to read "End the call" over a screen with no call, and
+      // `useLocalMedia({ enabled })` to never release the camera.
+      //
+      // `activeSession` is the same source `sessionId` and `roomName` already
+      // draw from, so the three can no longer disagree.
+      isActive: this.activeSession !== null,
       sessionId: this.activeSession?.id ?? null,
       roomName: this.activeSession?.roomName ?? null,
     };
   }
 
   /**
-   * Subscribe to Lumine's loudness. Returns an unsubscribe.
+   * Subscribe to Sayu's loudness. Returns an unsubscribe.
    *
    * Manager-scoped rather than session-scoped, and that is the whole reason the
    * monitor lives on the manager. A per-session monitor means a subscription
@@ -732,7 +764,44 @@ export class LumineVoiceManager {
   private setState(nextState: LumineVoiceStatus, nextError?: string | null) {
     this.state = nextState;
     this.error = nextError ?? this.error;
+    this.syncWakeSuppression();
     this.publish();
+  }
+
+  /**
+   * Mute the wake detector for as long as a room exists — and say why.
+   *
+   * The rule used to be `speaking || thinking`, and that was too narrow in the
+   * one direction that matters: during `listening` a wake still reached
+   * `Island.tsx`, which called `start()` and opened a **second** LiveKit
+   * session — two rooms, two captures of one microphone, and the first room's
+   * callbacks still live. Suppression therefore follows the session, not the
+   * turn.
+   *
+   * This is ADR-0009's own trade extended rather than a new one: the decision
+   * already accepts "not heard while answering" for synthesis, and a listener
+   * that stays live for the rest of the turn would break it for no benefit.
+   * Barge-in (Phase 4) is what makes it interruptible; weakening suppression
+   * here is explicitly not.
+   *
+   * `reason` travels with the flag because ADR-0009 #4 requires the
+   * `suppression` record to carry it — a wake that did not happen has to be
+   * explainable from the log rather than read as a dead microphone.
+   */
+  private syncWakeSuppression() {
+    const suppressed = this.activeSession !== null;
+    void invoke("set_wake_suppression", {
+      suppressed,
+      reason: suppressed ? "voice session active" : "session_ended",
+    }).catch(() => {});
+  }
+
+  /** Resume the detector with a reason, for the paths that clear the session
+   *  directly rather than through `setState`. */
+  private resumeWakeDetection(reason: string) {
+    void invoke("set_wake_suppression", { suppressed: false, reason }).catch((cause) => {
+      console.warn("[Voice] Could not resume wake detection after session cleanup", cause);
+    });
   }
 
   private isCurrentSession(session: SessionContext) {
@@ -787,6 +856,12 @@ export class LumineVoiceManager {
     } catch (error) {
       console.warn("[Voice] Cleanup warning", error);
     }
+
+    // `session_ended` rather than an implicit `false`: the detector is resumed
+    // here while `activeSession` may still point at this session (it is cleared
+    // below), so deriving the flag from the session at this instant would read
+    // "still active" and leave wake muted for good.
+    this.resumeWakeDetection("session_ended");
 
     try {
       await invoke("delete_livekit_room", { room: session.roomName }).catch((cause) => {
@@ -855,15 +930,15 @@ export class LumineVoiceManager {
         .map((item) => item.id);
       throw new Error(
         setup.blocking.length > 0
-          ? `Lumine's configuration is not valid: ${setup.blocking[0]}`
+          ? `Sayu's configuration is not valid: ${setup.blocking[0]}`
           : missing.length > 0
-            ? `Lumine needs ${missing.join(" and ")} before it can listen. Add the key in Settings, then try again.`
-            : "Lumine is not configured yet. Open Settings to finish setup.",
+            ? `Sayu needs ${missing.join(" and ")} before it can listen. Add the key in Settings, then try again.`
+            : "Sayu is not configured yet. Open Settings to finish setup.",
       );
     }
 
     try {
-      await withTimeout(invoke("start_agent"), WORKER_START_TIMEOUT_MS, "Couldn't start Lumine's voice worker.");
+      await withTimeout(invoke("start_agent"), WORKER_START_TIMEOUT_MS, "Couldn't start Sayu's voice worker.");
       markLatency("worker_started", { sessionId });
     } catch (error) {
       console.warn("[Voice] start_agent failed; a worker may already be running elsewhere", {
@@ -874,7 +949,7 @@ export class LumineVoiceManager {
     }
 
     try {
-      await withTimeout(invoke("wait_for_agent_worker"), WORKER_READY_TIMEOUT_MS, "Lumine's voice worker did not become ready.");
+      await withTimeout(invoke("wait_for_agent_worker"), WORKER_READY_TIMEOUT_MS, "Sayu's voice worker did not become ready.");
       markLatency("worker_ready", { sessionId });
     } catch (error) {
       console.warn("[Voice] Worker readiness timed out; continuing to dispatch", {
@@ -884,7 +959,7 @@ export class LumineVoiceManager {
     }
   }
 
-  async start(interruptionMode: InterruptionMode = "barge_in"): Promise<void> {
+  async start(interruptionMode: InterruptionMode = "barge_in", firstTurnUtterance?: string): Promise<void> {
     if (this.operationLock && this.activeSession) {
       // A second click while the first connect is still in flight. Legitimate, and
       // the right thing to ignore -- but silently, because a stuck lock is
@@ -993,7 +1068,7 @@ export class LumineVoiceManager {
       void element.play().catch(() => {
         logMediaEvent("play_rejected");
         if (ownsSession()) {
-          void this.handleFailure("Lumine connected, but audio playback was blocked.");
+          void this.handleFailure("Sayu connected, but audio playback was blocked.");
         }
       });
 
@@ -1073,10 +1148,28 @@ export class LumineVoiceManager {
       }
     };
 
+    /**
+     * The room is gone, and so is the session that owned it.
+     *
+     * This used to only set the status, which left `activeSession` pointing at
+     * a room that no longer exists — so `isActive` stayed `true`, the island
+     * dropped every later `wake` event, `useLocalMedia` never released the
+     * camera, and `syncWakeSuppression` kept the detector muted **forever**:
+     * it derives suppression from `activeSession`, and only `cleanupSession`
+     * ever resumes it. One dropped room would have silenced the wake word with
+     * nothing on screen to say why, which is precisely the failure ADR-0009 #4
+     * exists to make legible.
+     *
+     * Safe to run here rather than only from `stop()`: intentional teardown
+     * calls `removeAllListeners()` *before* `disconnectRoom()`, so this handler
+     * cannot fire during a session we are already ending. It firing at all
+     * means LiveKit gave up — `Reconnecting` is the recoverable state, and
+     * that has its own handler.
+     */
     const handleDisconnected = () => {
       if (ownsSession()) {
         console.info("[Voice] Room disconnected", { sessionId: session.id, room: roomName });
-        this.setState("disconnected");
+        void this.cleanupSession(session, "room disconnected");
       }
     };
 
@@ -1087,7 +1180,7 @@ export class LumineVoiceManager {
     };
 
     /**
-     * Lumine's spoken words, as text.
+     * Sayu's spoken words, as text.
      *
      * ## Why this is still on the deprecated `TranscriptionReceived`
      *
@@ -1275,10 +1368,10 @@ export class LumineVoiceManager {
           return;
         }
 
-        void this.handleFailure("Lumine's voice service did not join the session.");
+        void this.handleFailure("Sayu's voice service did not join the session.");
       }, AGENT_TIMEOUT_MS);
 
-      await withTimeout(invoke<string>("dispatch_agent", { room: roomName, metadata: interruptionMetadata(interruptionMode) }), DISPATCH_TIMEOUT_MS, "Lumine's voice service could not be dispatched.");
+      await withTimeout(invoke<string>("dispatch_agent", { room: roomName, metadata: interruptionMetadata(interruptionMode, firstTurnUtterance) }), DISPATCH_TIMEOUT_MS, "Sayu's voice service could not be dispatched.");
       markLatency("agent_dispatched", { interruptionMode });
       if (!ownsSession()) {
         return;
@@ -1287,7 +1380,7 @@ export class LumineVoiceManager {
       console.info("[Voice] Agent dispatched", { sessionId, room: roomName, agent: "lumine" });
       this.setState("connecting");
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Lumine voice session failed.";
+      const message = error instanceof Error ? error.message : "Sayu voice session failed.";
       if (ownsSession()) {
         await this.handleFailure(message);
       }
@@ -1328,7 +1421,7 @@ export class LumineVoiceManager {
 
   async setMuted(muted: boolean): Promise<void> {
     const session = this.activeSession;
-    if (!session || session.disposed || this.state === "disconnecting") {
+    if (!session || session.disposed) {
       return;
     }
 
@@ -1339,7 +1432,7 @@ export class LumineVoiceManager {
   }
 
   /**
-   * Whether a typed message can reach Lumine right now.
+   * Whether a typed message can reach Sayu right now.
    *
    * A getter rather than a value the UI keeps in step, because the two drift: a
    * `canSendText` boolean held in state is a second copy of a fact the manager
@@ -1348,11 +1441,11 @@ export class LumineVoiceManager {
    */
   get canSendText(): boolean {
     const session = this.activeSession;
-    return Boolean(session && !session.disposed && this.state !== "disconnecting" && this.state !== "ending" && session.agentConnected);
+    return Boolean(session && !session.disposed && this.state !== "ending" && session.agentConnected);
   }
 
   /**
-   * Say something to Lumine in text.
+   * Say something to Sayu in text.
    *
    * This is a real turn, not a local note. `lk.chat` is the topic `RoomIO`
    * registers on the agent side unconditionally, so the text arrives as a
@@ -1395,9 +1488,9 @@ export class LumineVoiceManager {
     } catch (error) {
       // Reported rather than swallowed. A typed message that fails to send is the
       // one failure where the user has no other way to find out — they pressed
-      // Enter, the draft cleared, and Lumine said nothing.
+      // Enter, the draft cleared, and Sayu said nothing.
       console.warn("[Voice] Text send failed", error);
-      this.error = "That message did not reach Lumine.";
+      this.error = "That message did not reach Sayu.";
       this.callbacks.onError(this.error);
       this.publish();
       return false;
@@ -1442,7 +1535,7 @@ export class LumineVoiceManager {
       return true;
     } catch (error) {
       console.warn("[Voice] Permission answer failed", error);
-      this.error = "That answer did not reach Lumine.";
+      this.error = "That answer did not reach Sayu.";
       this.callbacks.onError(this.error);
       this.publish();
       return false;
@@ -1499,7 +1592,7 @@ export class LumineVoiceManager {
    */
   async publishVideo(source: "camera" | "screen", stream: MediaStream): Promise<boolean> {
     const session = this.activeSession;
-    if (!session || session.disposed || this.state === "disconnecting") {
+    if (!session || session.disposed) {
       return false;
     }
     // Nothing to publish if the capture produced no video track. A `MediaStream`
@@ -1527,7 +1620,7 @@ export class LumineVoiceManager {
       // reached when the room rejected the track rather than when the capture
       // failed -- and the capture's own failures are reported by
       // `useLocalMedia`, which is the only thing that can tell them apart.
-      this.error = "The capture could not be shared with Lumine.";
+      this.error = "The capture could not be shared with Sayu.";
       this.callbacks.onError(this.error);
       this.publish();
       return false;

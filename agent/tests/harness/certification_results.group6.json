@@ -1,5 +1,5 @@
 {
-  "campaign": "Lumine browser control certification",
+  "campaign": "Sayu browser control certification",
   "label": "group 6 (phases 16-17)",
   "generated_at": "2026-11-06T13:02:54",
   "tests_run": 11,
@@ -174,7 +174,7 @@
     }
   ],
   "environment": {
-    "profile": "Lumine's own persistent profile (LUMINE_CERT_PROFILE overrides)",
+    "profile": "Sayu's own persistent profile (LUMINE_CERT_PROFILE overrides)",
     "headless": "0",
     "allow_local": "1",
     "python": "3.14.0"
@@ -188,7 +188,7 @@
       "status": "PASS",
       "duration_ms": 1.14,
       "preconditions": [
-        "Lumine's own persistent browser profile, with a visible window",
+        "Sayu's own persistent browser profile, with a visible window",
         "Local certification fixture server (plus a second origin)",
         "Approval stub enabled for test-only interactions"
       ],
@@ -210,7 +210,7 @@
       "status": "PASS",
       "duration_ms": 0.42,
       "preconditions": [
-        "Lumine's own persistent browser profile, with a visible window",
+        "Sayu's own persistent browser profile, with a visible window",
         "Local certification fixture server (plus a second origin)",
         "Approval stub enabled for test-only interactions"
       ],
@@ -232,7 +232,7 @@
       "status": "PASS",
       "duration_ms": 0.0,
       "preconditions": [
-        "Lumine's own persistent browser profile, with a visible window",
+        "Sayu's own persistent browser profile, with a visible window",
         "Local certification fixture server (plus a second origin)",
         "Approval stub enabled for test-only interactions"
       ],
@@ -254,7 +254,7 @@
       "status": "FAIL",
       "duration_ms": 603.18,
       "preconditions": [
-        "Lumine's own persistent browser profile, with a visible window",
+        "Sayu's own persistent browser profile, with a visible window",
         "Local certification fixture server (plus a second origin)",
         "Approval stub enabled for test-only interactions"
       ],
@@ -276,7 +276,7 @@
       "status": "PASS",
       "duration_ms": 0.18,
       "preconditions": [
-        "Lumine's own persistent browser profile, with a visible window",
+        "Sayu's own persistent browser profile, with a visible window",
         "Local certification fixture server (plus a second origin)",
         "Approval stub enabled for test-only interactions"
       ],
@@ -298,7 +298,7 @@
       "status": "PASS",
       "duration_ms": 416.5,
       "preconditions": [
-        "Lumine's own persistent browser profile, with a visible window",
+        "Sayu's own persistent browser profile, with a visible window",
         "Local certification fixture server (plus a second origin)",
         "Approval stub enabled for test-only interactions"
       ],
@@ -320,7 +320,7 @@
       "status": "PASS",
       "duration_ms": 238.86,
       "preconditions": [
-        "Lumine's own persistent browser profile, with a visible window",
+        "Sayu's own persistent browser profile, with a visible window",
         "Local certification fixture server (plus a second origin)",
         "Approval stub enabled for test-only interactions"
       ],
@@ -342,7 +342,7 @@
       "status": "UNRELIABLE",
       "duration_ms": 26281.21,
       "preconditions": [
-        "Lumine's own persistent browser profile, with a visible window",
+        "Sayu's own persistent browser profile, with a visible window",
         "Local certification fixture server (plus a second origin)",
         "Approval stub enabled for test-only interactions"
       ],
@@ -364,7 +364,7 @@
       "status": "FAIL",
       "duration_ms": 138.55,
       "preconditions": [
-        "Lumine's own persistent browser profile, with a visible window",
+        "Sayu's own persistent browser profile, with a visible window",
         "Local certification fixture server (plus a second origin)",
         "Approval stub enabled for test-only interactions"
       ],
@@ -386,7 +386,7 @@
       "status": "PASS",
       "duration_ms": 404.99,
       "preconditions": [
-        "Lumine's own persistent browser profile, with a visible window",
+        "Sayu's own persistent browser profile, with a visible window",
         "Local certification fixture server (plus a second origin)",
         "Approval stub enabled for test-only interactions"
       ],
@@ -408,7 +408,7 @@
       "status": "PASS",
       "duration_ms": 726.16,
       "preconditions": [
-        "Lumine's own persistent browser profile, with a visible window",
+        "Sayu's own persistent browser profile, with a visible window",
         "Local certification fixture server (plus a second origin)",
         "Approval stub enabled for test-only interactions"
       ],

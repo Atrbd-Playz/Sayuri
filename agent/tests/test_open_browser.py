@@ -108,7 +108,7 @@ class OpenBrowserCommandTests(unittest.TestCase):
                     mock.patch.object(session, "profile_in_use", return_value=True), \
                     mock.patch.object(open_browser, "_launch_detached") as launch:
                 with self.assertRaisesRegex(
-                    RuntimeError, "Lumine's own browser directory"
+                    RuntimeError, "Sayu's own browser directory"
                 ):
                     open_browser.open_browser()
 

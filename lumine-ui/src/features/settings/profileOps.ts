@@ -32,7 +32,7 @@ export function defaultModelRef(
   capability: Capability,
 ): ModelRef | undefined {
   const capable = providersFor(catalog, capability);
-  // The catalog names the provider Lumine actually runs for each capability.
+  // The catalog names the provider Sayu actually runs for each capability.
   // Without that, seeding would follow catalog order and quietly move the
   // conversation to whichever vendor happens to sort first.
   const preferred = capable.filter((provider) => provider.preferredFor.includes(capability));

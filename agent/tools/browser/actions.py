@@ -39,7 +39,7 @@ page-presented fact *lowers* a class:
   contact form all still ask, because none of them carries one.
 - What it moves is one class on one form. A hostile page gains what an ordinary
   click already gives it (``act``); it does not gain anybody's keystrokes,
-  because Lumine only types what the user dictated, a password field is refused
+  because Sayu only types what the user dictated, a password field is refused
   before the gate is reached (:func:`fill_deny_reason`), and every other
   submission is still ``sensitive``.
 - It never reaches ``read``. A search does put the query on the wire, so it is
@@ -355,7 +355,7 @@ def fill_deny_reason(*, tag: object, type_: object) -> str | None:
     cannot receive a keystroke in a password field.
     """
     if str(tag or "").casefold() == "input" and str(type_ or "").casefold() == "password":
-        return "that is a password field, and Lumine never types passwords"
+        return "that is a password field, and Sayu never types passwords"
     return None
 
 

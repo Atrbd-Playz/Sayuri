@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Lumine",
+  "productName": "Sayu",
   "version": "0.1.0",
   "identifier": "com.art.lumine",
   "build": {
@@ -10,15 +10,7 @@
     "frontendDist": "../dist"
   },
   "app": {
-    "windows": [
-      {
-        "title": "Lumine",
-        "width": 1280,
-        "height": 820,
-        "minWidth": 940,
-        "minHeight": 600
-      }
-    ],
+    "windows": [],
     "security": {
       "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' ipc: http://ipc.localhost wss: https:; worker-src 'self' blob:; frame-src https://www.youtube.com https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'none'"
     }
@@ -27,9 +19,9 @@
     "active": false,
     "targets": "all",
     "publisher": "Abdur Rahman Toha",
-    "copyright": "Copyright (c) 2026 Abdur Rahman Toha. Lumine is his app. All rights reserved.",
-    "shortDescription": "Lumine - a local-first AI companion",
-    "longDescription": "Lumine is a local-first AI companion by Abdur Rahman Toha. Voice, memory and tools run on your own machine.",
+    "copyright": "Copyright (c) 2026 Abdur Rahman Toha. Sayu is his app. All rights reserved.",
+    "shortDescription": "Sayu - a local-first AI companion",
+    "longDescription": "Sayu is a local-first AI companion by Abdur Rahman Toha. Voice, memory and tools run on your own machine.",
     "category": "Productivity",
     "icon": [
       "icons/32x32.png",

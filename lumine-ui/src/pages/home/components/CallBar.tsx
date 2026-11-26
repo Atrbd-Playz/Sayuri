@@ -30,7 +30,7 @@ import type { LumineVoiceConnectionState } from "../../../features/voice/useLumi
  * want back. It now belongs to `SessionDock`'s header, next to the controls and the
  * transcript they belong to, and `MainSpace` owns the single interval. A call's
  * length is a fact about the *call*, and it was sitting in a component that also
- * renders the idle "call Lumine" button — a component with two unrelated jobs.
+ * renders the idle "call Sayu" button — a component with two unrelated jobs.
  */
 export type CallBarProps = {
   status: LumineVoiceConnectionState;
@@ -117,12 +117,12 @@ export function CallBar({
     const reason = blocked && blockedReason ? blockedReason : undefined;
     const unavailable = connecting || ending || blocked;
     const label = reason
-      ? `Call Lumine — ${reason}`
+      ? `Call Sayu — ${reason}`
       : connecting
-        ? "Connecting to Lumine"
+        ? "Connecting to Sayu"
         : ending
           ? "Ending the call"
-          : "Call Lumine";
+          : "Call Sayu";
 
     return (
       <footer className="call-bar call-bar--idle">

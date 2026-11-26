@@ -34,13 +34,13 @@
 
 use std::fmt;
 
-/// Service name used for every Lumine credential in the OS store.
+/// Service name used for every Sayu credential in the OS store.
 const SERVICE: &str = "com.art.lumine";
 
 /// The service name earlier builds wrote to.
 ///
 /// The app identifier moved from `com.art.lumine-ui` to `com.art.lumine` when
-/// Lumine took on its own name and ownership. That identifier is what the OS
+/// Sayu took on its own name and ownership. That identifier is what the OS
 /// keyring namespaces entries by, so renaming it would silently orphan every
 /// stored key: the app would report "not configured" and ask for four API keys
 /// the user had already entered.
@@ -115,10 +115,19 @@ impl std::error::Error for CredentialError {}
 /// Implemented once per backend so the worker plumbing does not care whether
 /// secrets live in the OS keyring or, later, in a Stronghold vault.
 pub trait CredentialStore {
-    fn set(&self, provider_id: &str, slot: Option<&str>, secret: &str) -> Result<(), CredentialError>;
+    fn set(
+        &self,
+        provider_id: &str,
+        slot: Option<&str>,
+        secret: &str,
+    ) -> Result<(), CredentialError>;
     fn delete(&self, provider_id: &str, slot: Option<&str>) -> Result<(), CredentialError>;
     /// Redacted status only. Implementations must not expose the value.
-    fn status(&self, provider_id: &str, slot: Option<&str>) -> Result<CredentialStatus, CredentialError>;
+    fn status(
+        &self,
+        provider_id: &str,
+        slot: Option<&str>,
+    ) -> Result<CredentialStatus, CredentialError>;
     /// For worker spawn and provider tests. Callers must not pass the result to
     /// the webview.
     fn secret_for_worker(
@@ -132,11 +141,7 @@ pub trait CredentialStore {
     /// spawn, a credential probe, a voice preview. Reading only the first is the
     /// mistake this module exists to prevent, so the multi-value read is a named
     /// operation rather than a loop each caller writes for itself.
-    fn secrets_for_worker(
-        &self,
-        provider_id: &str,
-        slots: &[String],
-    ) -> Vec<(String, String)> {
+    fn secrets_for_worker(&self, provider_id: &str, slots: &[String]) -> Vec<(String, String)> {
         slots
             .iter()
             .filter_map(|name| {
@@ -184,7 +189,12 @@ fn map_get_error(who: &str, err: keyring::Error) -> CredentialError {
 }
 
 impl CredentialStore for OsCredentialStore {
-    fn set(&self, provider_id: &str, slot: Option<&str>, secret: &str) -> Result<(), CredentialError> {
+    fn set(
+        &self,
+        provider_id: &str,
+        slot: Option<&str>,
+        secret: &str,
+    ) -> Result<(), CredentialError> {
         if secret.is_empty() {
             // Storing an empty secret would shadow a real key with a blank one.
             return self.delete(provider_id, slot);
@@ -276,7 +286,10 @@ mod tests {
     fn a_single_value_provider_keeps_the_bare_provider_id_as_its_account() {
         // The whole point: a key stored by an earlier build is still found.
         assert_eq!(account_name("groq", None), "groq");
-        assert_eq!(account_name("groq", Some("GROQ_API_KEY")), "groq:GROQ_API_KEY");
+        assert_eq!(
+            account_name("groq", Some("GROQ_API_KEY")),
+            "groq:GROQ_API_KEY"
+        );
     }
 
     #[test]
@@ -356,7 +369,10 @@ mod tests {
         let (_guard, _cleanup) = fresh(&[(&id, None)]);
         let secret = "sk-spike-not-a-real-key-9f3a";
 
-        assert!(!store.status(&id, None).expect("status").present, "probe must start empty");
+        assert!(
+            !store.status(&id, None).expect("status").present,
+            "probe must start empty"
+        );
 
         store.set(&id, None, secret).expect("set should succeed");
         assert_eq!(store.secret_for_worker(&id, None).expect("get"), secret);
@@ -375,7 +391,9 @@ mod tests {
     fn deleting_an_absent_credential_is_not_an_error() {
         let id = probe("absent");
         let (_guard, _cleanup) = fresh(&[(&id, None)]);
-        OsCredentialStore.delete(&id, None).expect("deleting nothing should succeed");
+        OsCredentialStore
+            .delete(&id, None)
+            .expect("deleting nothing should succeed");
     }
 
     #[test]
@@ -408,8 +426,14 @@ mod tests {
         let (_guard, _cleanup) = fresh(&[(&id, None)]);
         store.set(&id, None, "first-value").expect("first set");
         store.set(&id, None, "second-value").expect("second set");
-        assert_eq!(store.secret_for_worker(&id, None).expect("get"), "second-value");
-        assert_eq!(store.status(&id, None).expect("status").last4.as_deref(), Some("alue"));
+        assert_eq!(
+            store.secret_for_worker(&id, None).expect("get"),
+            "second-value"
+        );
+        assert_eq!(
+            store.status(&id, None).expect("status").last4.as_deref(),
+            Some("alue")
+        );
     }
 
     /// The regression test for the bug this module was rekeyed to fix.
@@ -417,16 +441,15 @@ mod tests {
     fn three_slots_hold_three_different_values() {
         let store = OsCredentialStore;
         let id = probe("livekit-shape");
-        let slots = [
-            "LIVEKIT_URL",
-            "LIVEKIT_API_KEY",
-            "LIVEKIT_API_SECRET",
-        ];
+        let slots = ["LIVEKIT_URL", "LIVEKIT_API_KEY", "LIVEKIT_API_SECRET"];
         let owned: Vec<Option<String>> = slots.iter().map(|s| Some(s.to_string())).collect();
-        let refs: Vec<(&str, Option<&str>)> = slots.iter().map(|s| (id.as_str(), Some(*s))).collect();
+        let refs: Vec<(&str, Option<&str>)> =
+            slots.iter().map(|s| (id.as_str(), Some(*s))).collect();
         let (_guard, _cleanup) = fresh(&refs);
 
-        store.set(&id, Some(slots[0]), "wss://example.livekit.cloud").unwrap();
+        store
+            .set(&id, Some(slots[0]), "wss://example.livekit.cloud")
+            .unwrap();
         store.set(&id, Some(slots[1]), "APIkeyone").unwrap();
         store.set(&id, Some(slots[2]), "secretvalue").unwrap();
 
@@ -435,13 +458,19 @@ mod tests {
             store.secret_for_worker(&id, Some(slots[0])).unwrap(),
             "wss://example.livekit.cloud"
         );
-        assert_eq!(store.secret_for_worker(&id, Some(slots[1])).unwrap(), "APIkeyone");
+        assert_eq!(
+            store.secret_for_worker(&id, Some(slots[1])).unwrap(),
+            "APIkeyone"
+        );
         assert_eq!(
             store.secret_for_worker(&id, Some(slots[2])).unwrap(),
             "secretvalue"
         );
 
-        let resolved = store.secrets_for_worker(&id, &slots.iter().map(|s| s.to_string()).collect::<Vec<_>>());
+        let resolved = store.secrets_for_worker(
+            &id,
+            &slots.iter().map(|s| s.to_string()).collect::<Vec<_>>(),
+        );
         assert_eq!(resolved.len(), 3);
         assert_eq!(resolved[0].1, "wss://example.livekit.cloud");
         assert_eq!(resolved[1].1, "APIkeyone");
@@ -463,8 +492,14 @@ mod tests {
         let (_guard, _cleanup) = fresh(&entries);
 
         store.set(&id, None, "the-one-pasted-value").unwrap();
-        let resolved = store.secrets_for_worker(&id, &slots.iter().map(|s| s.to_string()).collect::<Vec<_>>());
-        assert!(resolved.is_empty(), "legacy entry must not stand in for {slots:?}");
+        let resolved = store.secrets_for_worker(
+            &id,
+            &slots.iter().map(|s| s.to_string()).collect::<Vec<_>>(),
+        );
+        assert!(
+            resolved.is_empty(),
+            "legacy entry must not stand in for {slots:?}"
+        );
     }
 
     #[test]
@@ -477,7 +512,10 @@ mod tests {
 
         store.set(&id, None, "gsk-legacy").unwrap();
         let resolved = store.secrets_for_worker(&id, &["GROQ_API_KEY".to_string()]);
-        assert_eq!(resolved, vec![("GROQ_API_KEY".to_string(), "gsk-legacy".to_string())]);
+        assert_eq!(
+            resolved,
+            vec![("GROQ_API_KEY".to_string(), "gsk-legacy".to_string())]
+        );
     }
 
     /// The rekey regression test.
@@ -501,7 +539,9 @@ mod tests {
 
         // The read path the app actually uses has to find it.
         assert_eq!(
-            store.secret_for_worker(&id, None).expect("read should fall back"),
+            store
+                .secret_for_worker(&id, None)
+                .expect("read should fall back"),
             "legacy-secret-value"
         );
         assert!(
@@ -530,7 +570,9 @@ mod tests {
             .set_password("should-be-gone")
             .expect("write legacy");
 
-        store.delete(&id, None).expect("delete should clear both names");
+        store
+            .delete(&id, None)
+            .expect("delete should clear both names");
 
         assert!(
             keyring::Entry::new(LEGACY_SERVICE, &account_name(&id, None))

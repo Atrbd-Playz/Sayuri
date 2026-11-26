@@ -273,7 +273,7 @@ def _send(payload: _INPUT) -> None:
     inject into an elevated one. That returns zero with no exception, so an
     unchecked call reports a click that never happened -- the same category of
     lie this codebase refuses everywhere else. The common case is a genuine
-    block and the actionable advice is to not run Lumine as administrator.
+    block and the actionable advice is to not run Sayu as administrator.
     """
     sent = user32.SendInput(1, ctypes.byref(payload), ctypes.sizeof(_INPUT))
     if sent != 1:

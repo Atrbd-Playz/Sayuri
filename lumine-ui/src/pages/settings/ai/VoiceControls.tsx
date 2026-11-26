@@ -19,7 +19,7 @@ import { Disclosure } from "../../../components/ui/disclosure";
 import { Switch } from "../../../components/ui/switch";
 
 /**
- * How Lumine sounds: which voice, how fast, how coloured, how loud.
+ * How Sayu sounds: which voice, how fast, how coloured, how loud.
  *
  * ## Why this is its own section
  *
@@ -27,7 +27,7 @@ import { Switch } from "../../../components/ui/switch";
  * provider and a model id. Everything after it — the voice, the pace, the
  * delivery — was not on the page at all, because the pipeline screen renders
  * `ModelOptions` for the language model and nothing for speech. A user who wanted
- * Lumine to speak faster had no way to say so except an environment variable.
+ * Sayu to speak faster had no way to say so except an environment variable.
  *
  * ## Nothing here names a provider
  *
@@ -639,7 +639,7 @@ function SavedVoices({
       </ul>
       <p className="field-hint text-faint text-[11.5px] leading-[1.5]">
         Kept with your settings, so an id you pasted once is there next time. Removing it does not change the
-        voice Lumine is using right now.
+        voice Sayu is using right now.
       </p>
     </div>
   );
@@ -738,7 +738,7 @@ function PreviewBar({ stage }: { stage: ModelRef & { voice?: string } }) {
         )}
         {/*
           A line of your own. It is the only way to hear how a *name* sounds — "how
-          do you pronounce Lumine" is a question the fixed sample cannot answer, and
+          do you pronounce Sayu" is a question the fixed sample cannot answer, and
           it costs the user nothing to type.
         */}
         <input

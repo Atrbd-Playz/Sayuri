@@ -5,7 +5,7 @@ import type { LumineAvatarEngine } from "./emotionEngine";
 import type { LumineState } from "../../pages/home/types";
 
 /**
- * The idle montage: Lumine moving on her own, with nobody asking.
+ * The idle montage: Sayu moving on her own, with nobody asking.
  *
  * ## Why this is a driver and not a `play()` call
  *

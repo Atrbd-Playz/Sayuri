@@ -95,7 +95,7 @@ class RuntimeEventPublisher:
 
 
 class ToolEventBridge:
-    """Normalize LiveKit tool events into the Lumine tool-status contract."""
+    """Normalize LiveKit tool events into the Sayu tool-status contract."""
 
     def __init__(self, publisher: RuntimeEventPublisher, latency: Any = None) -> None:
         self.publisher = publisher

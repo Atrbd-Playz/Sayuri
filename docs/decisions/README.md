@@ -25,7 +25,7 @@ file. "We tried the other thing" is the most useful sentence in this directory.
 | [0012](0012-process-vs-companion-state.md) | Process state and companion state are different types | Accepted |
 | [0013](0013-greeting-conditional.md) | Greeting is conditional on having nothing to do | Accepted |
 | [0014](0014-canonical-capability-namespace.md) | Canonical capability ids do not split the model-facing tools | Accepted |
-| [0015](0015-coding-delegate.md) | Lumine delegates engineering work to external coding agents | **Proposed — not accepted** (bound to runtime Phase 11) |
+| [0015](0015-coding-delegate.md) | Sayu delegates engineering work to external coding agents | **Proposed — not accepted** (bound to runtime Phase 11) |
 | [0016](0016-filesystem-write-scoped-worktrees.md) | `filesystem.write` is scoped to Phase 11 worktrees, and nowhere else | **Proposed — not accepted** (bound to runtime Phase 11) |
 
 Also see [`../../VISION.md`](../../VISION.md) for the decision rule these records

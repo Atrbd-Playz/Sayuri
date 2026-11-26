@@ -3,7 +3,7 @@ import { Icon } from "./Icon";
 import { visionShareText, type VisionPhase } from "../../../lib/visualState";
 
 /**
- * The user's own picture, and the one place that says whether Lumine is getting it.
+ * The user's own picture, and the one place that says whether Sayu is getting it.
  *
  * ## Why the statement is a header on the picture and not a second surface
  *
@@ -23,8 +23,8 @@ import { visionShareText, type VisionPhase } from "../../../lib/visualState";
  * *same sentence* on purpose -- "so the corner and the strip can never
  * disagree" -- which is one fact paid for twice on every screen that shows it,
  * and, on the two states where the fallbacks differed, one fact stated two
- * *different* ways. `visionShareText` gave the strip "Lumine can see this
- * screen" and the badge "Shared with Lumine" for the same publish, so the two
+ * *different* ways. `visionShareText` gave the strip "Sayu can see this
+ * screen" and the badge "Shared with Sayu" for the same publish, so the two
  * surfaces that were supposed to be each other's check could be read against
  * each other and disagreed.
  *
@@ -36,8 +36,8 @@ import { visionShareText, type VisionPhase } from "../../../lib/visualState";
  *
  * ## Why there is no source label next to it
  *
- * The sentence carries the source in the two states that matter ("Lumine can
- * see this screen", "Lumine can see you"), the icon carries it in the others,
+ * The sentence carries the source in the two states that matter ("Sayu can
+ * see this screen", "Sayu can see you"), the icon carries it in the others,
  * and a `SCREEN` caption beside it cost 43px of a card that is 176px wide at
  * the window this app opens at -- enough to ellipsise the sentence, which is
  * the payload. It is still spoken: the visually-hidden prefix names the source
@@ -84,7 +84,7 @@ export function SelfView({ stream, source, isPublished, phase }: SelfViewProps) 
   }, [stream]);
 
   const sourceName = source === "camera" ? "Camera" : "Screen";
-  const state = visionShareText(phase, isPublished, source) ?? (isPublished ? "Shared with Lumine" : "Only you can see this");
+  const state = visionShareText(phase, isPublished, source) ?? (isPublished ? "Shared with Sayu" : "Only you can see this");
 
   return (
     <figure className={`self-view self-view--${source}`}>

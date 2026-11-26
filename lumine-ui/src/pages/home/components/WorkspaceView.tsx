@@ -30,8 +30,8 @@ import { Icon } from "./Icon";
 type WorkspaceKind = WorkspaceNavId;
 
 const CONTENT: Record<WorkspaceKind, { eyebrow: string; title: string; detail: string; icon: "tools" | "memory" }> = {
-  tools: { eyebrow: "Lumine workspace", title: "Tools", detail: "What Lumine can reach on her own.", icon: "tools" },
-  memory: { eyebrow: "Lumine workspace", title: "Memory", detail: "What carries over between calls.", icon: "memory" },
+  tools: { eyebrow: "Sayu workspace", title: "Tools", detail: "What Sayu can reach on her own.", icon: "tools" },
+  memory: { eyebrow: "Sayu workspace", title: "Memory", detail: "What carries over between calls.", icon: "memory" },
 };
 
 type ToolState =
@@ -73,7 +73,7 @@ export function WorkspaceView({ kind, onSettings }: { kind: WorkspaceKind; onSet
 }
 
 /**
- * What Lumine can do, split the way the settings screens split.
+ * What Sayu can do, split the way the settings screens split.
  *
  * ## Why tabs rather than stacked sections
  *
@@ -203,7 +203,7 @@ function ToolsPage() {
 
     return {
       tabs: [
-        { id: ALL, label: "All", count: state.tools.length, help: "Every tool Lumine has, whatever kind." },
+        { id: ALL, label: "All", count: state.tools.length, help: "Every tool Sayu has, whatever kind." },
         ...ordered
           .filter((id) => (counts.get(id) ?? 0) > 0)
           .map<TabStripItem>((id) => {
@@ -256,7 +256,7 @@ function ToolsPage() {
           {off > 0 && <span className="tools-status-off">{off} switched off</span>}
         </p>
         <p className="tools-status-hint">
-          Takes effect from your next call &mdash; Lumine builds her toolset when a call joins, so
+          Takes effect from your next call &mdash; Sayu builds her toolset when a call joins, so
           nothing needs restarting.
         </p>
       </div>
@@ -400,7 +400,7 @@ function ToolCard({
           <Switch
             hideLabel
             disabled={busy}
-            label={`Let Lumine use ${tool.label}`}
+            label={`Let Sayu use ${tool.label}`}
             value={tool.enabled ? "true" : "false"}
             onChange={(next) => onToggle(next === "true")}
             help={
@@ -539,7 +539,7 @@ function ToolCard({
  * so a call ends and the context ends with it. The previous version of this page
  * said "Memory is not available yet", which is true and useless: it names the
  * absence without saying what the absence *means*, so a person who wanted to check
- * whether Lumine remembered something still has no idea what to conclude.
+ * whether Sayu remembered something still has no idea what to conclude.
  *
  * So this page states the fact, states the consequence in the terms someone would
  * actually use ("start a new call and she will not know you"), and then names the
@@ -548,7 +548,7 @@ function ToolCard({
  *
  * That one thing is the persona. It is not a memory feature and it is not
  * presented as one — it is a file, loaded into every session, and it is the reason
- * Lumine says "Master" to someone she has never met. Being precise about that
+ * Sayu says "Master" to someone she has never met. Being precise about that
  * difference is the point: "she remembers" would be a promise this build cannot
  * keep, and the whole point of this page is that it does not make promises.
  */

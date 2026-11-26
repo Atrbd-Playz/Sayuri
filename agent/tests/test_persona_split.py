@@ -109,7 +109,7 @@ class PersonaRecallTests(unittest.TestCase):
 
 
 class PersonaSightTests(unittest.TestCase):
-    """Lumine can now see, and the persona has to know it.
+    """Sayu can now see, and the persona has to know it.
 
     The feature is worthless if the model still says "I can't see anything". That
     is not a hypothetical: the core used to say she "never pretends to have a

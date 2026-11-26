@@ -23,7 +23,7 @@ the classified errors of (1); the activity panel (6) renders what (1)–(5) emit
 - `locators.py` and `engine.py` ground semantic targets to those observed card
   titles; actions still use fresh refs and report the observed post-action state.
 - Verification: 498 browser tests passed; `agent/tool_catalog.py --check` passed.
-  Public YouTube and Amazon journeys through Lumine's browser code are recorded
+  Public YouTube and Amazon journeys through Sayu's browser code are recorded
   in `TEST_PLAN.md`.
 - `AUDIT.md` remains the measured baseline for the earlier clean tree; its counts
   are historical, not the current suite size.

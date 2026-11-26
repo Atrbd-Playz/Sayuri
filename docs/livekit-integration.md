@@ -1,4 +1,4 @@
-# Lumine LiveKit integration
+# Sayu LiveKit integration
 
 ## Flow
 

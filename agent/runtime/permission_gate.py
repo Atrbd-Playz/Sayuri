@@ -133,11 +133,11 @@ HANDLING_OFF = "off"
 PERMISSIONS_VAR = "LUMINE_PERMISSIONS"
 PERMISSION_TIMEOUT_VAR = "LUMINE_PERMISSION_TIMEOUT"
 
-#: Whether Lumine *speaks* the question as well as showing the card.
+#: Whether Sayu *speaks* the question as well as showing the card.
 #:
 #: On by default, and the reasoning is short: this is a voice conversation, and a
 #: question that only exists as a rectangle in the corner of a window is a question
-#: a person talking to Lumine will not notice. The card stays -- it is what carries
+#: a person talking to Sayu will not notice. The card stays -- it is what carries
 #: the exact recipient and wording, which a sentence cannot -- and the spoken part
 #: carries only the question.
 #:
@@ -794,7 +794,7 @@ class PermissionGate:
         differently from the spoken question would let a user answer "yes" to one
         and believe they had agreed to the other -- which is the failure this
         product cannot afford on the one screen where the user is deciding whether
-        Lumine may act in their name.
+        Sayu may act in their name.
         """
         return {
             "type": "permission_request",
@@ -987,7 +987,7 @@ class PermissionGate:
 
     @staticmethod
     def spoken_question(request: PermissionRequest) -> str:
-        """The sentence Lumine says.
+        """The sentence Sayu says.
 
         One short question naming the action and its consequence, ending so that a
         bare "yes" or "no" is a complete answer. The detail the card shows -- the

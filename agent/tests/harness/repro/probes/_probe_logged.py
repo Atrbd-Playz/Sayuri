@@ -3,13 +3,13 @@ import logging
 import sys
 import unittest
 
-sys.path.insert(0, r"G:\Project\Lumine-AI_Assistant")
+sys.path.insert(0, r"G:\Project\Sayu-AI_Assistant")
 logging.basicConfig(
     level=logging.DEBUG,
     format="%(asctime)s %(levelname)s %(name)s %(message)s",
     handlers=[
         logging.FileHandler(
-            r"G:\Project\Lumine-AI_Assistant\agent\tests\harness\evidence\browser_debug.log",
+            r"G:\Project\Sayu-AI_Assistant\agent\tests\harness\evidence\browser_debug.log",
             mode="w",
             encoding="utf-8",
         )

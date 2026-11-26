@@ -1,4 +1,4 @@
-name: Release Lumine
+name: Release Sayu
 
 on:
   push:
@@ -55,10 +55,10 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tagName: ${{ github.ref_name }}
-          releaseName: Lumine ${{ github.ref_name }}
+          releaseName: Sayu ${{ github.ref_name }}
           releaseBody: |
-            Windows x64 installer for Lumine. The UI, Python worker, required
+            Windows x64 installer for Sayu. The UI, Python worker, required
             Python packages, and Playwright Chromium are bundled in the installer.
-            Provider credentials are not included; configure them in Lumine.
+            Provider credentials are not included; configure them in Sayu.
           releaseDraft: false
           prerelease: false

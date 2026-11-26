@@ -1,8 +1,4 @@
-"""Resolves Lumine's effective AI configuration from the environment.
-
-Phase 1 establishes the *precedence rule* and the *shape* of a saved
-configuration, without changing how a session is built. Nothing here is wired
-into ``agent.py`` yet, so the running voice path is untouched.
+"""Resolve Sayu's effective configuration document and voice profile.
 
 Precedence, highest first::
 
@@ -11,9 +7,9 @@ Precedence, highest first::
     the built-in defaults in pipeline_config.py / llm_config.py
 
 The important property is the first one: **when no document exists, resolution
-falls through to the environment and behaves exactly as it did before this
-module existed.** A user who never opens the settings screen gets today's
-behaviour, not a new one.
+falls through to the environment and preserves the existing runtime defaults.**
+The worker uses the effective document for profile selection and lifecycle
+greeting policy; native wake settings are read by the Rust resident service.
 
 :func:`env_document` synthesizes a read-only configuration document from the
 resolved environment. That is what the desktop layer will show as the "managed
@@ -56,7 +52,7 @@ CONFIG_PATH_ENV = "LUMINE_CONFIG_PATH"
 #: The Tauri application identifier. This has to match ``tauri.conf.json``, because
 #: the desktop app is what writes the file and this module is what reads it.
 #:
-#: The app was renamed from ``lumine-ui`` to ``Lumine`` and the identifier with it,
+#: The app was renamed from ``lumine-ui`` to ``Sayu`` and the identifier with it,
 #: so this is no longer the old ``com.art.lumine-ui``. It matters more than it looks:
 #: the two names are two different directories under ``%LOCALAPPDATA%``, and a
 #: mismatch does not fail — the old one still exists, so the worker finds a stale

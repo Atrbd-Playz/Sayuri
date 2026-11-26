@@ -5,7 +5,7 @@ directly so no permission gate or player is involved at all. The point is to loo
 at *rankings*, which a unit test cannot check because they depend on what the files
 are actually called.
 
-    python agent/media_rank.py "C:\\Users\\you\\Music\\Lumine Media Folder"
+    python agent/media_rank.py "C:\\Users\\you\\Music\\Sayu Media Folder"
 """
 
 from __future__ import annotations

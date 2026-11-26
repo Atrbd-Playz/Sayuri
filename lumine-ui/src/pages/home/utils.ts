@@ -8,7 +8,7 @@ const DARK_FOREGROUND_LUMINANCE = 0.0185; // #252525, sRGB -> linear
  * all — it is a guess, and it guessed wrong for anything in the middle. White
  * stops reaching 4.5:1 once the background passes luminance 0.183, and #252525
  * does not reach it until 0.258, so the old threshold picked white for the whole
- * band between: Lumine's own default accent (#e86f3d, luminance 0.289) got white
+ * band between: Sayu's own default accent (#e86f3d, luminance 0.289) got white
  * at 3.1:1 where dark would have given 4.9:1, and a stage colour of #8b8882 got
  * white at 3.4:1 where dark would have given 4.5:1. Both are the app telling a
  * user their text is fine when it is not.

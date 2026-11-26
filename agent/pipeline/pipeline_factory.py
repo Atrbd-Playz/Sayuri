@@ -1,4 +1,4 @@
-"""Factories for Lumine's voice pipelines.
+"""Factories for Sayu's voice pipelines.
 
 Stages are built from a :class:`~agent.settings.config_store.ResolvedProfile` rather than
 being hardcoded, so STT, LLM, TTS, and VAD can be selected independently and

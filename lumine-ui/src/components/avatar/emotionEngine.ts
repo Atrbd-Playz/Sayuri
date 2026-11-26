@@ -105,7 +105,7 @@ export class LumineAvatarEngine {
   private intensity = 1;
 
   /**
-   * Lumine's real voice amplitude, 0..1, from the analyser in the voice layer.
+   * Sayu's real voice amplitude, 0..1, from the analyser in the voice layer.
    *
    * This is the single change that makes the avatar a readout rather than a
    * decoration. Everything else in this file runs on a clock, so the face was
@@ -181,7 +181,7 @@ export class LumineAvatarEngine {
   }
 
   /**
-   * Lumine's real voice amplitude, 0..1. Anything outside is clamped.
+   * Sayu's real voice amplitude, 0..1. Anything outside is clamped.
    *
    * Clamped rather than trusted because the caller is an RMS measured off a
    * remote WebRTC track, and a level that reached `render` unbounded would lift

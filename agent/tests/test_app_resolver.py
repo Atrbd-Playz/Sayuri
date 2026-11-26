@@ -1,7 +1,7 @@
 """Resolving a spoken name to one target, and checking that a launch worked.
 
 The reported desktop bugs were: two Krita windows from one request, "open Krita"
-opening nothing, Chrome opening *and* Lumine's browser, and Instagram not being
+opening nothing, Chrome opening *and* Sayu's browser, and Instagram not being
 recognised as installed. All four are decisions this module makes, so all four are
 tested here -- against fixtures rather than a desktop, with the window reader,
 the process reader and the app finder injected.
@@ -90,7 +90,7 @@ class BrowserIdentityTests(unittest.TestCase):
     def test_a_pwa_window_is_classified_as_the_app_not_the_browser(self):
         # The reported Instagram bug in its window form. A PWA is *hosted by* a
         # browser, so the honest facts are both true; what must not happen is the
-        # app being reported as the browser, which is what makes Lumine open a
+        # app being reported as the browser, which is what makes Sayu open a
         # second window instead of focusing the one already there.
         self.assertTrue(app_resolver.looks_like_browser_window("Instagram", "chrome.exe"))
         self.assertEqual(app_resolver.classify_window("Instagram", "chrome.exe"), "web_app")

@@ -31,7 +31,7 @@ wake detector — not after it.**
 
 Minimum viable set, in order:
 
-1. **Suppression during synthesis.** While Lumine is speaking, the detector is
+1. **Suppression during synthesis.** While Sayu is speaking, the detector is
    muted. Not "less sensitive" — muted. This is what prevents the direct loop.
 2. **A cooldown after speech ends.** The room is still loud, and the tail of her
    own voice plus the room's ringing must not re-arm detection instantly.
@@ -53,7 +53,7 @@ gets blamed on "AI".
 
 Rejected: rely on AEC alone. AEC is a solution to a narrower problem than
 suppression, is harder to get right across devices and sample rates, and does
-nothing about a false trigger from a television or a colleague saying Lumine's
+nothing about a false trigger from a television or a colleague saying Sayu's
 name.
 
 ## Consequences
@@ -62,7 +62,7 @@ name.
   "she is speaking" from the lifecycle machine — which is another reason
   [0005](0005-single-lifecycle-authority.md) exists before the island does.
 - There is an unavoidable trade-off in the first slice: suppression during synthesis
-  means a user who says "Lumine" *while she is answering* is not heard. That is the
+  means a user who says "Sayu" *while she is answering* is not heard. That is the
   correct trade for a first slice, it must be *documented* rather than discovered,
   and it is a barge-in problem for Phase 4 — not something to solve by weakening
   suppression.

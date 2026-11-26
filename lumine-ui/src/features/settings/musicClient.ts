@@ -11,7 +11,7 @@
  * asking for the same folder's contents a second time with an empty query.
  *
  * Two requests to render a settings screen, for data nobody asked to see, is the
- * wrong shape for this product. Lumine is a voice assistant: the library is
+ * wrong shape for this product. Sayu is a voice assistant: the library is
  * something she *searches*, not something a person scrolls. So nothing here
  * fetches a track list, and nothing on the music path draws one.
  *
@@ -22,7 +22,7 @@
  * ## The count is still real, and still costs a subprocess
  *
  * `inspectMusicFolder` remains, because a mistargeted folder is silent — point
- * Lumine at `D:\Music` when the music is in `D:\Music\Library` and every request
+ * Sayu at `D:\Music` when the music is in `D:\Music\Library` and every request
  * answers "I couldn't find that". The count is the only place that mistake is
  * visible, and it is paid **once, on the screen where the folder is chosen**,
  * never on the home page.
@@ -165,7 +165,7 @@ export function describeLibrary(
   if (!library) {
     return {
       tone: "off",
-      text: "Lumine cannot see any music folder yet. Pick one and she will.",
+      text: "Sayu cannot see any music folder yet. Pick one and she will.",
     };
   }
 
@@ -179,7 +179,7 @@ export function describeLibrary(
   const on = settings?.enabled !== "off";
   if (!folder) {
     return on
-      ? { tone: "ready", text: `Lumine will play from ${folderNameOf(library)}.` }
+      ? { tone: "ready", text: `Sayu will play from ${folderNameOf(library)}.` }
       : { tone: "off", text: `${folderNameOf(library)} is chosen, but music is switched off.` };
   }
 
@@ -191,7 +191,7 @@ export function describeLibrary(
   if (folder.trackCount === 0) {
     return {
       tone: on ? "empty" : "off",
-      text: `Nothing playable in ${folder.name}. Lumine looks for ${folder.allowed.join(", ")}.${offNote}`,
+      text: `Nothing playable in ${folder.name}. Sayu looks for ${folder.allowed.join(", ")}.${offNote}`,
     };
   }
 
@@ -211,7 +211,7 @@ export function describeLibrary(
  * The folder's own name, from a path string alone.
  *
  * **No subprocess, and that is the point.** The Music widget needs to say which
- * folder Lumine has permission for, and it needs to say it the instant the home
+ * folder Sayu has permission for, and it needs to say it the instant the home
  * page appears. Asking the worker for that name costs a Python interpreter on
  * every mount, which is the loading this file was rewritten to remove — and the
  * last path segment is already in the string the document gave us.

@@ -1,6 +1,6 @@
-# Lumine browser-control certification
+# Sayu browser-control certification
 
-**Campaign:** `browse` and `web_control` against Lumine's own running browser.
+**Campaign:** `browse` and `web_control` against Sayu's own running browser.
 **Date:** 2026-11-06 / 2026-11-07 (Asia/Dhaka).
 **Evidence commit:** `e36860a` on `beta`, plus the uncommitted harness additions
 described in [03-harness-architecture.md](03-harness-architecture.md).

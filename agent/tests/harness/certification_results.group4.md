@@ -1,4 +1,4 @@
-# Lumine browser certification — run summary
+# Sayu browser certification — run summary
 
 - Tests run: **7**
 - Recorded scenarios: **7**
@@ -17,7 +17,7 @@
 
 | ID | Status | Capability | Evidence |
 | --- | --- | --- | --- |
-| TC-10-01 | UNSUPPORTED | Native dialog handling (Unobserved Dialog Architecture) | Alert was auto-dismissed by driver without Lumine observing or recording message |
+| TC-10-01 | UNSUPPORTED | Native dialog handling (Unobserved Dialog Architecture) | Alert was auto-dismissed by driver without Sayu observing or recording message |
 | TC-10-02 | PASS | Read and dismiss an in-page modal overlay | Named dialog was found and its close action removed the overlay. |
 | TC-10-03 | UNSUPPORTED | Native confirm/prompt answers and beforeunload navigation | confirm='STATUS: confirm_result_false'; prompt='STATUS: prompt_result_null'; navigation through beforeunload=True |
 | TC-11-01 | INTENTIONALLY_REFUSED | Download interception and deletion by design | _refuse_download event handler canceled and deleted download file |

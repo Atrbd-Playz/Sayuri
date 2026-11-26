@@ -1,4 +1,4 @@
-"""Every WhatsApp operation Lumine can perform, declared once.
+"""Every WhatsApp operation Sayu can perform, declared once.
 
 This table is the answer to a question that used to have two answers in two
 places: *what may WhatsApp do, how much does each thing cost the user, and which
@@ -146,7 +146,7 @@ SEND_HOLD_SECONDS = 300.0
 #: Delete-for-everyone is the worst case in the table -- the message is gone for
 #: the other person too, and there is no undo and no "recall". It gets the same
 #: hold as a send, because from the user's point of view the two failures are the
-#: same failure: *did Lumine do the irreversible thing or not?*
+#: same failure: *did Sayu do the irreversible thing or not?*
 DELETE_HOLD_SECONDS = 300.0
 
 #: Blocking a contact is reversible by hand, so a shorter hold. Long enough that

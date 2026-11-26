@@ -13,7 +13,7 @@ authority. A new abstraction nothing reads is a failed phase, not progress.
 ## 1. Goal
 
 Establish `agent/tools/capabilities.py` as the **canonical vocabulary of what
-Lumine can do**, and make every existing metadata source a *view* over it —
+Sayu can do**, and make every existing metadata source a *view* over it —
 without changing anything a user or the model can observe.
 
 ```text
@@ -123,7 +123,7 @@ already use `verb`, `action_class`, `element_dependent`, `verify`,
 ```python
 @dataclass(frozen=True)
 class Capability:
-    """One thing Lumine can do, identified canonically."""
+    """One thing Sayu can do, identified canonically."""
 
     id: str                    # "computer.click"
     surface: str               # "desktop_control"

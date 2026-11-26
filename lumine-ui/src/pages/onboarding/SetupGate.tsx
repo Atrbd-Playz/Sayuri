@@ -18,7 +18,7 @@ import {
 import { useNotify } from "../../features/toast/useNotify";
 
 /**
- * What has to be true before Lumine can hear anything.
+ * What has to be true before Sayu can hear anything.
  *
  * ## Why this is a screen and not a dialog
  *
@@ -53,7 +53,7 @@ export function SetupGate({ setup, onOpenProviders, onOpenDiagnostics }: SetupGa
   if (loading && !status) {
     return (
       <div className="flex h-full items-center justify-center">
-        <p className="text-[13px] text-faint">Checking what Lumine needs…</p>
+        <p className="text-[13px] text-faint">Checking what Sayu needs…</p>
       </div>
     );
   }
@@ -69,7 +69,7 @@ export function SetupGate({ setup, onOpenProviders, onOpenDiagnostics }: SetupGa
     return (
       <div className="mx-auto flex h-full w-full max-w-2xl flex-col gap-3">
         <div className="rounded-lg bg-surface p-4 shadow-elev-2">
-          <h2 className="text-[14.5px] font-medium text-foreground">Lumine could not check its own setup</h2>
+          <h2 className="text-[14.5px] font-medium text-foreground">Sayu could not check its own setup</h2>
           <p className="mt-1.5 text-[13px] leading-relaxed text-soft">{error}</p>
           <p className="mt-1.5 text-[12px] leading-relaxed text-faint">
             This is about the local install, not your keys. Diagnostics will say which piece is missing.
@@ -167,7 +167,7 @@ export function SetupGate({ setup, onOpenProviders, onOpenDiagnostics }: SetupGa
           <div className="flex items-start gap-2">
             <h2 className="text-[13.5px] font-medium text-danger">The configuration itself needs a change</h2>
             <Hint label="Why this is separate from missing keys">
-              Missing keys are something you can paste. These are Lumine's own opinions about the selected models —
+              Missing keys are something you can paste. These are Sayu's own opinions about the selected models —
               a retired model, a stage that needs something it was not given. Editing them is in Voice &amp; Models.
             </Hint>
           </div>

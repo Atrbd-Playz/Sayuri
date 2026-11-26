@@ -29,7 +29,7 @@ import type { ConversationBubbleVariant } from "../types";
  * stricter about three things and all three survived this move:
  *
  * - **`onSubmit` actually sends.** The original panel's composer wrote into local
- *   state and stopped — a note to yourself shaped like a message to Lumine. This
+ *   state and stopped — a note to yourself shaped like a message to Sayu. This
  *   one is wired in `Home.tsx` to the voice layer's `sendText`, so the text
  *   reaches the room and she answers out loud.
  * - **It says why it is disabled.** `submitHint` explains the disabled composer
@@ -51,7 +51,7 @@ import type { ConversationBubbleVariant } from "../types";
 
 const STATUS_COPY: Record<ConversationAgentStatus, string> = {
   idle: "Ready when you are",
-  connecting: "Reaching Lumine",
+  connecting: "Reaching Sayu",
   listening: "Listening",
   thinking: "Thinking",
   speaking: "Speaking",
@@ -449,7 +449,7 @@ export function ConversationPanel({
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={onKeyDown}
           rows={1}
-          aria-label="Send a message to Lumine"
+          aria-label="Send a message to Sayu"
           aria-describedby="conversation-composer-hint"
           placeholder={canSubmit ? "Leave a note — Enter sends, Shift+Enter breaks the line" : submitHint}
           disabled={!canSubmit}
@@ -460,14 +460,14 @@ export function ConversationPanel({
           onClick={submit}
           disabled={!canSubmit || !draft.trim() || pending}
           className={draft.trim() && canSubmit ? "is-ready" : ""}
-          aria-label="Send to Lumine"
+          aria-label="Send to Sayu"
         >
           <Icon name="send" size={15} />
         </button>
       </div>
       <p id="conversation-composer-hint" className="sr-only">
         {canSubmit
-          ? "Press Enter to send, Shift plus Enter for a new line. Your message reaches Lumine as text, and she answers out loud."
+          ? "Press Enter to send, Shift plus Enter for a new line. Your message reaches Sayu as text, and she answers out loud."
           : submitHint}
       </p>
     </aside>

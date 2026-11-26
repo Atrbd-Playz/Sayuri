@@ -1,6 +1,6 @@
 # Browser certification harness
 
-Certification evidence for `browse` and `web_control` against Lumine's own
+Certification evidence for `browse` and `web_control` against Sayu's own
 browser. The report lives in [`../../../docs/browser-certification/`](../../../docs/browser-certification/README.md);
 this file describes how to run the harness.
 

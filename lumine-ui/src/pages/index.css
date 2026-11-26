@@ -1,13 +1,13 @@
 @layer components {
 /* ==========================================================================
-   Lumine UI â€” design tokens
+   Sayu UI â€” design tokens
    Keep component styles below these variables. Add new colors here first.
 
    This file is the single source of truth for the palette. Tailwind is
    imported once, from App.css, which also loads this file -- so there is one
    stylesheet, one import, and one cascade order to reason about.
 
-   `--color-*` is Lumine's own vocabulary. The unprefixed tokens at the bottom
+   `--color-*` is Sayu's own vocabulary. The unprefixed tokens at the bottom
    of each block are the bridge Tailwind's semantic utilities read through
    (`--background` -> `bg-background`). They are aliases, not a second palette,
    so a theme change needs to be written once and both systems follow it.
@@ -990,7 +990,7 @@ input {
  * Waiting on the worker.
  *
  * Six seconds of grey cards with nothing in them read as an empty page, which is
- * the one thing this page must never look like: the list exists to prove Lumine
+ * the one thing this page must never look like: the list exists to prove Sayu
  * can do things, and "nothing here" is a claim it cannot make. So the wait says
  * what it is waiting for, and a small mark turns while it does.
  */
@@ -1488,7 +1488,7 @@ input {
 }
 
 /*
- * The question is what Lumine is saying *right now*, so it is the largest thing
+ * The question is what Sayu is saying *right now*, so it is the largest thing
  * on the card and the only thing in the assertive live region. It is deliberately
  * not a heading: the sentence is the message, and a heading above it would make
  * the eye read the class label as the subject.
@@ -2181,7 +2181,7 @@ input {
  * do not change to make room for it — which is the point of it being an overlay.
  *
  * It used to be a third grid row, which meant the stage had to be shrunk to make
- * room for it. Someone who has not set Lumine up yet is exactly the person who
+ * room for it. Someone who has not set Sayu up yet is exactly the person who
  * should already be able to see her, so nothing is displaced, and the call strip
  * below stays reachable while the gate is up.
  */
@@ -2816,7 +2816,7 @@ input {
    row -- which is what the appearance setting actually changes, so the rules
    there follow the setting instead of duplicating it. */
 
-/* Keep the generated shadcn slots inside Lumine's independent conversation theme. */
+/* Keep the generated shadcn slots inside Sayu's independent conversation theme. */
 .conversation-message > [data-slot="bubble-content"] {
   box-sizing: border-box;
   min-width: 0;
@@ -3130,7 +3130,7 @@ input {
   letter-spacing: -0.03em;
 }
 
-/* `.top-status` and `.online-dot` are gone. The header reports Lumine's state
+/* `.top-status` and `.online-dot` are gone. The header reports Sayu's state
    through the presence layer now, and the only dot left in the app is the one in
    the Avatar Lab's live-preview label, which is `.signal-dot`. Two ways to say
    "she is online" is one too many, and they disagreed. */
@@ -3333,7 +3333,7 @@ input {
 }
 
 /* ==========================================================================
-   The stage ledger: what Lumine is doing, beside her face
+   The stage ledger: what Sayu is doing, beside her face
    ========================================================================== */
 
 /*
@@ -3352,7 +3352,7 @@ input {
  * `.vision-deck` is the mirror on the other side: absolutely positioned in
  * the same stage, the same `--stage-gutter`, the same 76px top (below the
  * header) and the same floor above the corner clock. Two corners, two
- * questions: "what is Lumine looking at" (right) and "what is Lumine doing"
+ * questions: "what is Sayu looking at" (right) and "what is Sayu doing"
  * (left). When both are empty the stage is the avatar and the greeting, which
  * is the common case — the component renders null.
  *
@@ -3612,7 +3612,7 @@ input {
 }
 
 /* ==========================================================================
-   Lumine presence / avatar
+   Sayu presence / avatar
    ========================================================================== */
 
 /* The avatar is the size of the Avatar Lab's, and the ceiling is where that
@@ -4313,7 +4313,7 @@ input {
 
 /* A filter or a search that matched nothing — which is *not* an empty timeline.
    An empty timeline is a state of the worker; this is a state of the filter, and
-   the two must not look alike, or a mistyped search reads as "Lumine reported
+   the two must not look alike, or a mistyped search reads as "Sayu reported
    nothing". */
 .activity-none {
   margin: 18px 0 0;
@@ -4990,7 +4990,7 @@ input {
 /* ---- Vision deck ---------------------------------------------------------- */
 
 /*
- * Everything Lumine is looking at, in one column at the top-right of the stage.
+ * Everything Sayu is looking at, in one column at the top-right of the stage.
  *
  * ## What replaced what
  *
@@ -5109,7 +5109,7 @@ input {
  *
  * Mirrored, because a preview of yourself that is not mirrored is a preview of
  * a stranger. The sentence is not decoration: the frames may not be reaching
- * Lumine, and a live picture in the corner with no statement of that reads as
+ * Sayu, and a live picture in the corner with no statement of that reads as
  * a video call with one participant who cannot see you.
  *
  * In the deck's flow rather than anchored to the stage. It used to be
@@ -5133,8 +5133,8 @@ input {
  * under the stage's header and this card's own badge, rendered the *same
  * sentence* on purpose — "so the corner and the strip can never disagree" — which
  * is one fact paid for twice, and on the two states where the fallbacks differed
- * (`visionShareText` gave the strip "Lumine can see this screen" and the badge
- * "Shared with Lumine" for the same publish) one fact stated two *different* ways.
+ * (`visionShareText` gave the strip "Sayu can see this screen" and the badge
+ * "Shared with Sayu" for the same publish) one fact stated two *different* ways.
  *
  * The pip is static on purpose. The truth is the sentence beside it, and a dot
  * that beat would be one more animation for `prefers-reduced-motion` to answer
@@ -5252,7 +5252,7 @@ input {
  * the deck's 184px floor — and up to ~246px at its 264px ceiling, so they do
  * not fit on one line at *any* width this deck can have. Without `wrap` flex
  * shrank both instead, and the badge measured 92px against the 145px it needs:
- * "Lumine can see this" is the sentence this whole card exists to say (its own
+ * "Sayu can see this" is the sentence this whole card exists to say (its own
  * docstring: the page is something the user cannot see), and it was the thing
  * being ellipsised while the host — visible in the screenshot above it — kept
  * its space.
@@ -5295,7 +5295,7 @@ input {
 /*
  * The claim, and the accent, on the browser card.
  *
- * It states what the picture is: something Lumine *can* see. It does not say
+ * It states what the picture is: something Sayu *can* see. It does not say
  * she is reading it, because a screenshot reaches her context only when the
  * model explicitly asks — the picture here is evidence about the browser, not
  * a claim about the model.
@@ -5331,7 +5331,7 @@ input {
    after the title spans, so they all start at the same x whether or not the
    title ellipsised.
 
-   Neutral, deliberately. Every row says "Lumine is looking at this", and
+   Neutral, deliberately. Every row says "Sayu is looking at this", and
    painting four of them in the accent would make the accent mean "a row" —
    which is the same failure the Tools page had when its accent fired on every
    card that could act at all. The accent belongs to the one surface that is
@@ -5993,7 +5993,7 @@ input {
   border-radius: var(--ap-radius);
 }
 
-/* Lumine's ring, drawn as a glowing disc because that is what the avatar
+/* Sayu's ring, drawn as a glowing disc because that is what the avatar
    component does with this colour. */
 .ap-proof-halo {
   width: var(--ap-halo);
@@ -6209,7 +6209,7 @@ input {
 }
 
 /* Two lines, in a box two lines tall, rather than one line and an ellipsis.
-   At the window's 940px minimum a swatch is 97px wide, and "Lumine's bubbles"
+   At the window's 940px minimum a swatch is 97px wide, and "Sayu's bubbles"
    overflowed that by about three pixels — so it either lost its name or the hex
    below it was the only readable thing left. Fixing the height keeps every
    hex in the row on the same baseline whether its label wrapped or not. */

@@ -6,7 +6,7 @@ import type { VoicePermissionRequest } from "../../../features/voice/voice-manag
  *
  * ## Why a card and not only a sentence
  *
- * Lumine now *speaks* the question, so this is no longer the only way to answer
+ * Sayu now *speaks* the question, so this is no longer the only way to answer
  * it. The card remains because of what it can carry and a sentence cannot: the
  * exact recipient, the exact wording, and the countdown. "Send a message to Afia"
  * spoken aloud is a paraphrase the user has to trust; "to Afia Rahman / I'll be
@@ -160,7 +160,7 @@ export function PermissionCard({ requests, onAnswer }: PermissionCardProps) {
                 message being sent. */}
             <p className="permission-title m-0">{headline(request)}</p>
 
-            {/* The question Lumine is speaking, word for word. */}
+            {/* The question Sayu is speaking, word for word. */}
             <p className="permission-question m-0">{request.question}</p>
 
             {/* What it acts on, set apart from the sentence above so it reads as

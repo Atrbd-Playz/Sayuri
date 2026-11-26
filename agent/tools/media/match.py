@@ -619,7 +619,7 @@ def score(query: str, track: Track) -> Hit | None:
         # Last resort: the *folder* is the playlist and the user named it.
         #
         # Matched by **word**, not by substring, and that is not a detail. The
-        # library on the developer's machine is called "Lumine Media Folder", so
+        # library on the developer's machine is called "Sayu Media Folder", so
         # `"a" in "lumine media folder"` is true -- and a raw-substring folder
         # check made the one-character query "play a" match all nine files, which
         # the tool then had to turn into an ambiguity question. A folder is named

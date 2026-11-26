@@ -2,7 +2,7 @@
   "name": "lumine",
   "private": true,
   "version": "0.1.0",
-  "description": "Lumine - a local-first AI companion, by Abdur Rahman Toha",
+  "description": "Sayu - a local-first AI companion, by Abdur Rahman Toha",
   "author": "Abdur Rahman Toha",
   "license": "UNLICENSED",
   "type": "module",
@@ -16,7 +16,8 @@
     "check:tool-toast": "node --experimental-strip-types --no-warnings scripts/verify-tool-toast.mts",
     "check:command-surface": "node --experimental-strip-types --no-warnings scripts/verify-command-surface.mts",
     "check:voice-contract": "node --experimental-strip-types --no-warnings scripts/verify-voice-contract.mts",
-    "check": "npm run check:profile-ops && npm run check:conversion && npm run check:tool-toast && npm run check:command-surface && npm run check:voice-contract"
+    "check:island-boundary": "node --experimental-strip-types --no-warnings scripts/verify-island-boundary.mts",
+    "check": "npm run check:profile-ops && npm run check:conversion && npm run check:tool-toast && npm run check:command-surface && npm run check:voice-contract && npm run check:island-boundary"
   },
   "dependencies": {
     "@base-ui/react": "^1.8.0",

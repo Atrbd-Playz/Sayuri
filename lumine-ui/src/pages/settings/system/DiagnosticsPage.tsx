@@ -18,12 +18,8 @@ const STATE_COPY: Record<string, string> = {
   sleeping: "The worker is not running. Start a voice session and Tauri will launch it.",
   booting: "The worker is starting and registering with LiveKit.",
   ready: "The worker is registered and waiting for a room.",
-  listening: "A voice session is live.",
-  thinking: "Lumine is composing a reply.",
-  speaking: "Lumine is speaking.",
   error: "The worker reported an error.",
   shutting_down: "The worker is stopping.",
-  stopped: "The worker has stopped.",
 };
 
 /**
@@ -97,7 +93,7 @@ export function DiagnosticsPage({ catalog, isEnvironmentBacked, validating, diag
             <p className={agent.connected ? "validation is-ok" : "validation is-pending"}>
               <Icon name={agent.connected ? "check" : "clock"} size={14} />
               {agent.connected
-                ? "Registered with LiveKit. A room dispatched to Lumine will reach her."
+                ? "Registered with LiveKit. A room dispatched to Sayu will reach her."
                 : "Not registered with LiveKit. Starting a call will launch the worker first."}
             </p>
             {agent.pid && <small className="field-hint text-faint text-[11.5px] leading-[1.5]">Process {agent.pid}</small>}
@@ -126,7 +122,7 @@ export function DiagnosticsPage({ catalog, isEnvironmentBacked, validating, diag
         <div className="settings-block-head flex items-center gap-1.5">
           <h2>What each model can do</h2>
           <Hint label="How to read this">
-            A dot means Lumine can hand that model that kind of input on the path it
+            A dot means Sayu can hand that model that kind of input on the path it
             is reached by — not that the model could accept it in principle. The
             language stage sends a chat history of strings, so a camera turned on
             beside a pipeline stage delivers frames to nobody; the Live models are

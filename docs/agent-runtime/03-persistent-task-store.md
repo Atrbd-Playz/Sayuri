@@ -16,7 +16,7 @@
 
 So a worker restart loses an in-flight task, and the user is told **nothing** —
 which is the most expensive failure mode in the product, because it looks
-exactly like Lumine ignored the request.
+exactly like Sayu ignored the request.
 
 - The 90-second `TASK_BUDGET_SECONDS` makes long tasks *nearly* safe, but a crash
   at second 40 is a total loss.
@@ -52,7 +52,7 @@ cancelled — or resumed deliberately, never silently.
 ## 4. `interrupted` is not `failed`
 
 A task killed by a restart is **`interrupted`**, not `failed`. A crash is not a
-failure of the task's goal, and reporting it as one teaches users that Lumine's
+failure of the task's goal, and reporting it as one teaches users that Sayu's
 reports are unreliable.
 
 `runtime/verification.py`'s `timed_out` is the same instinct applied to one step:

@@ -225,7 +225,7 @@ class DiscoveryTests(unittest.TestCase):
         self.assertIn("403", payload["error"])
 
     def test_reports_the_address_it_asked(self):
-        # So a person can see that Lumine looked where they thought it looked.
+        # So a person can see that Sayu looked where they thought it looked.
         fake = FakeHttpx({"/api/tags": FakeResponse(200, {"models": [{"name": "a"}]})})
         payload = self._run(fake, "http://127.0.0.1:11434/v1")
         self.assertEqual(payload["baseUrl"], "http://127.0.0.1:11434/v1")

@@ -5,7 +5,7 @@ to start, no login -- and it is still tried first for sending. It cannot do
 anything else, though, and the reason is structural rather than a matter of
 effort: every operation on the desktop path is a geometry heuristic against a
 WebView2 accessibility tree, and twenty more of them is twenty more ways for
-WhatsApp to ship a layout change and have Lumine confidently do the wrong thing to
+WhatsApp to ship a layout change and have Sayu confidently do the wrong thing to
 somebody's chat. So the division is not "both paths, partially": the desktop
 adapter keeps the two operations it is genuinely good at (search a contact, type
 and send), and this module carries the rest.
@@ -232,7 +232,7 @@ MENU_ICONS: dict[str, tuple[str, ...]] = {
 # ---------------------------------------------------------------------------
 
 MSG_NOT_READY = (
-    "WhatsApp Web is not signed in yet. Scan the QR code in Lumine's WhatsApp "
+    "WhatsApp Web is not signed in yet. Scan the QR code in Sayu's WhatsApp "
     "window once, then ask me again. Nothing was sent."
 )
 MSG_NOT_OPEN = "WhatsApp is not open on this machine. Nothing was sent."
@@ -2353,7 +2353,7 @@ async def _search_then_click(page: Any, wanted: str, *, attempts: int = 8, delay
         if await _focus(page, "search_box") is None:
             return False
         # Only type when the box does not already hold the name. This is not a
-        # micro-optimisation: the visible symptom was Lumine typing the same name
+        # micro-optimisation: the visible symptom was Sayu typing the same name
         # into the search bar over and over, because every retry of a send re-ran
         # the search and the keystrokes are what the user watches. When the name is
         # already there -- an interrupted search, or the filter the resolve step
@@ -2411,7 +2411,7 @@ async def open_chat(title: str, *, timeout: float = 4.0) -> bool:
       somebody who never agreed to receive it.
     - **The header cannot be read at all** -- a selector WhatsApp renamed, a chat
       that has not rendered yet. The press landed; WhatsApp opened *something*.
-      Refusing here turns a WhatsApp layout change into "Lumine cannot pick
+      Refusing here turns a WhatsApp layout change into "Sayu cannot pick
       contacts", which is a capability the user needs and which no layout change
       justifies removing.
 

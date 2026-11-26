@@ -15,7 +15,8 @@ import { useAgentRuntime } from "../lib/agentRuntime";
 import { categorizeError } from "../lib/errors";
 import { SETTINGS_SECTIONS, type SettingsSection } from "./settings/SettingsNav";
 import { useConversation } from "./home/conversation/useConversation";
-import { CONVERSATION_STATUS_BY_PRESENCE, PRESENCE_STATE_BY_STATUS } from "./home/presenceState";
+import { CONVERSATION_STATUS_BY_PRESENCE, LUMINE_STATE_BY_COMPANION, PRESENCE_STATE_BY_STATUS } from "./home/presenceState";
+import { useCompanionLifecycle } from "./home/hooks/useCompanionLifecycle";
 import { CommandPalette } from "../components/command/CommandPalette";
 import { useCommandHotkeys, describeBinding } from "../components/command/useCommandHotkeys";
 import { buildCommands, type Command } from "../components/command/commands";
@@ -26,6 +27,7 @@ import { useLocalMedia } from "../features/voice/useLocalMedia";
 import { useApprovalNotifications } from "../features/voice/approvalNotifications";
 import { DEFAULT_INTERRUPTION_MODE } from "../features/voice/interruption";
 import { CONFIG_VERSION } from "../features/settings/aiConfigTypes";
+import { applyWakeSettings } from "../features/settings/aiConfigClient";
 import { useAiConfig } from "../features/settings/useAiConfig";
 import { useSetupStatus } from "../features/settings/useSetupStatus";
 import { SetupGate } from "./onboarding/SetupGate";
@@ -88,6 +90,7 @@ import { ModelsPage } from "./settings/ai/ModelsPage";
 import { DiagnosticsPage } from "./settings/system/DiagnosticsPage";
 import { AboutPage } from "./settings/system/AboutPage";
 import { BrowserPage } from "./settings/system/BrowserPage";
+import { WakePage } from "./settings/system/WakePage";
 
 /**
  * What is on screen while a deferred page is being fetched.
@@ -102,7 +105,7 @@ function PageFallback({ title, detail }: { title: string; detail: string }) {
     <main className="workspace-view" aria-busy="true" aria-label={title}>
       <header className="workspace-header">
         <div>
-          <p className="eyebrow">Lumine workspace</p>
+          <p className="eyebrow">Sayu workspace</p>
           <h1>{title}</h1>
           <p>{detail}</p>
         </div>
@@ -118,7 +121,7 @@ function PageFallback({ title, detail }: { title: string; detail: string }) {
 /** The page a destination shows while its module is still arriving. */
 const PAGE_FALLBACKS: Record<Exclude<NavId, "home">, { title: string; detail: string }> = {
   avatar: { title: "Avatar Lab", detail: "Emotion, activity and animation, tried out one at a time." },
-  tools: { title: "Tools", detail: "What Lumine can reach on her own." },
+  tools: { title: "Tools", detail: "What Sayu can reach on her own." },
   memory: { title: "Memory", detail: "What carries over between calls." },
   activity: { title: "Activity", detail: "What the worker actually reported, as it reported it." },
 };
@@ -188,12 +191,12 @@ export default function Home() {
     setBrowserOpening(true);
     try {
       await openLumineBrowser();
-      notify({ tone: "success", message: "Lumine’s browser is open." });
+      notify({ tone: "success", message: "Sayu’s browser is open." });
     } catch (cause) {
       notify({
         tone: "error",
         title: "Browser didn’t open",
-        message: cause instanceof Error ? cause.message : "Lumine couldn’t open the browser. Try again.",
+        message: cause instanceof Error ? cause.message : "Sayu couldn’t open the browser. Try again.",
       });
     } finally {
       browserOpeningRef.current = false;
@@ -208,8 +211,8 @@ export default function Home() {
   const setup = useSetupStatus();
   const voiceBlockedReason = setup.status && !setup.status.ready
     ? setup.status.blocking.length > 0
-      ? "Lumine cannot start until the configuration is fixed. Open Voice & Models."
-      : "Lumine cannot start until its keys are set. Add them in the setup panel."
+      ? "Sayu cannot start until the configuration is fixed. Open Voice & Models."
+      : "Sayu cannot start until its keys are set. Add them in the setup panel."
     : null;
   // The active voice profile is authoritative once one is saved; until then the
   // environment default is what the worker will use, so the UI mirrors that.
@@ -266,7 +269,7 @@ export default function Home() {
    *
    * Titled and toned differently on purpose. A rate limit is a wait, and a failed
    * turn is a problem; showing both as a red error would train the user to ignore
-   * the one that matters. The message is Lumine's own words, already written for
+   * the one that matters. The message is Sayu's own words, already written for
    * a person -- the provider's raw error stays in the log.
    *
    * Deduplicated by kind, because a circuit that stays open would otherwise emit
@@ -297,7 +300,7 @@ export default function Home() {
    * re-arm is a new id anyway.
    */
   /**
-   * The last screenshot of the page Lumine is driving.
+   * The last screenshot of the page Sayu is driving.
    *
    * One picture at a time, replaced by the next. A history of them would be
    * megabytes of base64 in React state for a panel that shows one image, and the
@@ -472,8 +475,8 @@ export default function Home() {
    * The voice worker, followed rather than asked.
    *
    * A worker that dies between two status reads used to be invisible, because
-   * the only thing watching it was a poll. It is the difference between "Lumine
-   * did not answer" and "Lumine's process exited", and the second one is
+   * the only thing watching it was a poll. It is the difference between "Sayu
+   * did not answer" and "Sayu's process exited", and the second one is
    * something that can be acted on.
    */
   useAgentRuntime({
@@ -552,7 +555,29 @@ export default function Home() {
     return () => window.removeEventListener("popstate", syncFromHistory);
   }, []);
 
-  const sessionState = PRESENCE_STATE_BY_STATUS[session.status];
+  /**
+   * What the avatar is doing, and which of two truths answers it.
+   *
+   * The lifecycle is the authority **only** while it has something to say that
+   * this window does not: a conversation happening in the island, or a companion
+   * awake elsewhere. Two guards keep it from ever touching the voice path:
+   *
+   * - **This window's own session wins whenever it is not at rest.** If the
+   *   dashboard is connecting, online, listening, thinking, speaking or failed,
+   *   that is the more precise answer about the dashboard, and the lifecycle
+   *   must not overwrite it. The resting face (`idle`) carries no information,
+   *   which is why it is the only voice state the lifecycle is allowed to
+   *   replace.
+   * - **`SLEEPING` and `null` both fall back.** A dashboard session leaves the
+   *   lifecycle `SLEEPING` by construction — it never raises `Wake` — so the
+   *   common case is byte-for-byte today's behaviour.
+   */
+  const companionState = useCompanionLifecycle();
+  const voiceState = PRESENCE_STATE_BY_STATUS[session.status];
+  const sessionState =
+    voiceState !== "idle" || companionState === null || companionState === "SLEEPING"
+      ? voiceState
+      : LUMINE_STATE_BY_COMPANION[companionState];
   const conversationStatus = CONVERSATION_STATUS_BY_PRESENCE[sessionState];
 
   const customColors = Object.fromEntries(
@@ -683,7 +708,7 @@ export default function Home() {
     return Boolean(model?.inputModalities.includes("image"));
   }, [aiConfig.activeProfile, aiConfig.catalog]);
 
-  // Capture is local; publication is what Lumine sees. The model is the gate,
+  // Capture is local; publication is what Sayu sees. The model is the gate,
   // because LiveKit silently discards frames from a model that cannot read them
   // -- no error, and a recording indicator that is lit for nothing.
   const [isPublished, setIsPublished] = useState(false);
@@ -734,7 +759,7 @@ export default function Home() {
         // has a fix the user can perform.
         //
         // Only when *nothing* is being captured. A second source refusing while
-        // the first still streams changes nothing about what Lumine can see, and
+        // the first still streams changes nothing about what Sayu can see, and
         // `denied` outranks sharing in her phase ladder, so reporting it would
         // say that a working share is blocked.
         if (result.message && !media.active) {
@@ -768,7 +793,7 @@ export default function Home() {
    * Typed text, as a real turn.
    *
    * This is what the composer's `onAddMessage` used to do: append to local state
-   * and stop. The user typed a message, it appeared in the transcript, and Lumine
+   * and stop. The user typed a message, it appeared in the transcript, and Sayu
    * was never told. `sendText` publishes it on the room's `lk.chat` topic, which
    * the agent's `AgentSession` consumes as a chat message and answers out loud.
    *
@@ -782,7 +807,7 @@ export default function Home() {
         notify({
           tone: "warning",
           title: "No call to send to",
-          message: "Start a call first — Lumine answers text over a live room, not on her own.",
+          message: "Start a call first — Sayu answers text over a live room, not on her own.",
           timeout: 5000,
         });
         return false;
@@ -845,7 +870,7 @@ export default function Home() {
     },
     {
       id: "call.toggle",
-      label: session.isActive ? "End the call" : "Call Lumine",
+      label: session.isActive ? "End the call" : "Call Sayu",
       hint: session.isActive ? "Hang up" : "Open a room and say hello",
       group: "Call",
       icon: session.isActive ? "phone-down" : "phone",
@@ -893,7 +918,7 @@ export default function Home() {
     {
       id: "nav.tools",
       label: "Go to tools",
-      hint: "What Lumine can reach on her own",
+      hint: "What Sayu can reach on her own",
       group: "Navigate",
       icon: "tools",
       keys: ["mod+2"],
@@ -1075,7 +1100,7 @@ export default function Home() {
       // A new call no longer erases the last one.
       //
       // It used to: `onConnect` called `clearMessages()` before joining, so every
-      // call to Lumine began by destroying the record of the previous call. On a
+      // call to Sayu began by destroying the record of the previous call. On a
       // voice app that is the whole history, and it is the one thing a person
       // cannot reconstruct afterwards. Sessions are separated by a divider now
       // instead — see `beginSession` in the voice layer — so the transcript reads
@@ -1099,7 +1124,7 @@ export default function Home() {
       conversationStatus={conversationStatus}
       bubbleVariant={appearance.chatBubbleVariant}
       canSendText={session.canSendText}
-      sendTextHint="Start a call to send Lumine a message."
+      sendTextHint="Start a call to send Sayu a message."
       onSendText={sendText}
       onClearConversation={conversation.clearMessages}
       onResetConversation={conversation.resetMessages}
@@ -1159,7 +1184,7 @@ export default function Home() {
           return <AppearanceDialog mode={mode} setMode={setMode} cursorGaze={cursorGaze} setCursorGaze={setCursorGaze} appearance={appearance} setAppearance={setAppearance} presets={presets} savePreset={savePreset} importPresets={importPresets} deletePreset={deletePreset} onResetPalette={resetAppearance} onReset={resetAllAppearance} onClose={() => setSettingsOpen(false)} />;
         }
         // Ahead of the catalog gate below, with Appearance and About: choosing a
-        // music folder has nothing to do with which models Lumine speaks through,
+        // music folder has nothing to do with which models Sayu speaks through,
         // so a machine whose provider catalog failed to load must still be able
         // to use this screen. Behind it, the page would report "the catalog is
         // unavailable" — which is true and not what anybody came here to read.
@@ -1188,7 +1213,7 @@ export default function Home() {
               <div className="settings-empty">
                 <p className="validation is-error">{aiConfig.error ?? "The provider catalog is unavailable."}</p>
                 <p className="field-hint text-faint text-[11.5px] leading-[1.5]">
-                  Lumine needs the desktop app to read its configuration. Start it with{" "}
+                  Sayu needs the desktop app to read its configuration. Start it with{" "}
                   <code>npm run tauri dev</code>, then reopen this screen.
                 </p>
               </div>
@@ -1206,6 +1231,39 @@ export default function Home() {
         // says "the catalog is unavailable" would be a strange first impression.
         if (section === "about") {
           return <AboutPage />;
+        }
+        if (section === "wake") {
+          const saveWakeSettings = async () => {
+            const saved = await aiConfig.save();
+            if (!saved) {
+              notify({ tone: "error", message: "Could not save wake settings." });
+              return;
+            }
+            try {
+              await applyWakeSettings();
+              notify({ tone: "success", message: "Wake settings saved and applied." });
+            } catch (cause) {
+              notify({
+                tone: "error",
+                message: cause instanceof Error
+                  ? `Settings were saved, but wake could not start: ${cause.message}`
+                  : "Settings were saved, but wake could not start.",
+              });
+            }
+          };
+          return (
+            <WakePage
+              document={aiConfig.draft ?? { version: CONFIG_VERSION, activeProfileId: "", providers: {}, profiles: [] }}
+              isEnvironmentBacked={aiConfig.isEnvironmentBacked}
+              onChange={(next) => aiConfig.mutateDocument(() => next)}
+              onSave={() => { void saveWakeSettings(); }}
+              onDiscard={aiConfig.discard}
+              canSave={aiConfig.canSave}
+              saving={aiConfig.saving}
+              hasUnsavedChanges={aiConfig.hasUnsavedChanges}
+              saveError={aiConfig.saveError}
+            />
+          );
         }
         if (!aiConfig.activeProfile) {
           return <div className="settings-page"><p className="validation is-error">No active profile. Check Diagnostics.</p></div>;

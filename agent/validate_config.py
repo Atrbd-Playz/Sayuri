@@ -1,4 +1,4 @@
-"""The configuration CLI for Lumine: describe and validate a configuration.
+"""The configuration CLI for Sayu: describe and validate a configuration.
 
 The settings UI needs two answers it cannot compute itself, and it cannot import
 Python. This mirrors ``provider_catalog.py``: a tiny CLI the desktop layer runs,

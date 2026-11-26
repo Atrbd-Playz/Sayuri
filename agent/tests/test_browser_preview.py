@@ -97,7 +97,7 @@ class RecordTests(unittest.TestCase):
 
     def test_a_picture_with_no_timestamp_is_marked_rather_than_assumed_fresh(self):
         # This is the `visual_state` rule applied to a screenshot: a preview with
-        # no age reads as live, and Lumine is holding a photograph.
+        # no age reads as live, and Sayu is holding a photograph.
         record = preview.preview_record(jpeg())
         self.assertNotIn("age_ms", record)
 

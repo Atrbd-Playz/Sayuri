@@ -16,7 +16,7 @@ and not get.
 | Same-origin iframe discovery | TC-08-02 | The iframe's controls are absent from the top-level read | Embedded forms, editors and widget panels cannot be read | None |
 | Same-origin iframe action | TC-08-03 | The frame is resolved, but the semantic preflight finds nothing and refuses | A named frame control cannot be clicked or filled | None |
 | Cross-origin iframe content | TC-08-04 | Parent and child are isolated; the child action does not act | Embedded third-party content (payments, maps, video, support widgets) is unreachable | None |
-| Native `alert` observation | TC-10-01 | The driver auto-dismisses it; Lumine never sees the message | A page can show a message the user is told nothing about | None |
+| Native `alert` observation | TC-10-01 | The driver auto-dismisses it; Sayu never sees the message | A page can show a message the user is told nothing about | None |
 | Native `confirm` / `prompt` / `beforeunload` | TC-10-03 | The driver answers `false` / `null` and navigation proceeds | A page's "are you sure?" is answered for the user, not by them | None |
 | File upload | TC-11-02 | No verb can set a file input | "Upload this file" is impossible | None |
 

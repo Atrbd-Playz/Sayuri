@@ -4,7 +4,7 @@ Run from the repository root, with the project's virtual environment:
 
     .\\.venv\\Scripts\\python.exe docs\\browser-certification\\repro\\reproduce_defects.py
 
-It drives **Lumine's own persistent browser** (the configuration being
+It drives **Sayu's own persistent browser** (the configuration being
 certified), opens nothing but a work tab of its own, and closes only the tabs it
 created. It does not touch any page the user already had open.
 

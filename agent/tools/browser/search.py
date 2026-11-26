@@ -15,7 +15,7 @@ suggestions and the same ranking.
 ## Why typing and submitting are one step
 
 They were two, once. The second could be lost, skipped by a re-plan, or never
-planned -- so Lumine typed a search into YouTube and stopped, which the user
+planned -- so Sayu typed a search into YouTube and stopped, which the user
 experiences as "she cannot search". A single :func:`run_search` types, commits,
 submits and checks, in that order.
 

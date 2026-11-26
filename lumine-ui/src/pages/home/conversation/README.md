@@ -9,7 +9,7 @@ useConversation (state/actions)
         |
 ConversationService (data boundary)
         |
-Lumine backend adapter (future)
+Sayu backend adapter (future)
         |
 LiveKit / Python agent
 ```

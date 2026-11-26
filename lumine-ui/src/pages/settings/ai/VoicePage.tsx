@@ -13,7 +13,7 @@ import { ProfileList } from "./ProfileList";
  * This screen used to be the whole speech configuration: the stack type, all four
  * stages, every model setting, interruption, the checks, and the save button. It
  * was one column longer than anyone reads, and the parts of it that answer a
- * question about *how Lumine sounds* — which profile, which voice, what happens
+ * question about *how Sayu sounds* — which profile, which voice, what happens
  * if you talk over her — were separated by the parts that answer a question about
  * *which engines are installed*.
  *
@@ -62,7 +62,7 @@ export function VoicePage({
         <input
           value={profile.name}
           onChange={(event) => onChange({ ...profile, name: event.target.value })}
-          placeholder="Lumine Default"
+          placeholder="Sayu Default"
           spellCheck={false}
         />
       </Field>

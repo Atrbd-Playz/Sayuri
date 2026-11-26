@@ -10,7 +10,7 @@
   one: [`10-consistency-audit.md`](10-consistency-audit.md).
 - **The proposal's own governing sentence**, adopted verbatim as this document's test:
 
-> *Don't make Lumine more autonomous by simply giving her more tools. Make her better at knowing what to do, when to do it, whether it worked, and when to stop.*
+> *Don't make Sayu more autonomous by simply giving her more tools. Make her better at knowing what to do, when to do it, whether it worked, and when to stop.*
 
 And its second, equally load-bearing rule:
 
@@ -48,7 +48,7 @@ nine layers **without adopting a second diagram**:
 
 | Proposal layer | ARCHITECTURE layer |
 | --- | --- |
-| Lumine Intelligence (conversation · router · planner · memory) | 4 Voice Agent + 8 Memory/Context |
+| Sayu Intelligence (conversation · router · planner · memory) | 4 Voice Agent + 8 Memory/Context |
 | Execution Runtime (context · gateway · tasks · cancellation) | 5 Tool/Action + 7 Task/Planner |
 | Safety Layer (authority · approval · audit) | 6 Permission System |
 | Reliability Layer (verification · recovery · replay) | 7 Task/Planner + the verification ladder + Phase 4 |

@@ -1,8 +1,8 @@
-# Lumine voice architecture
+# Sayu voice architecture
 
 ## Process model
 
-Lumine keeps the desktop shell and the Python LiveKit worker as separate processes during development.
+Sayu keeps the desktop shell and the Python LiveKit worker as separate processes during development.
 
 - Tauri / React owns the desktop UI and session orchestration.
 - Python `agent/agent.py` runs as a persistent LiveKit `AgentServer`.

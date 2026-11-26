@@ -9,7 +9,7 @@ import {
 import { Icon } from "./Icon";
 
 /**
- * The left of the avatar is where "Lumine is working" belongs to live.
+ * The left of the avatar is where "Sayu is working" belongs to live.
  *
  * Tool activity used to arrive as toasts, in the same stack as errors and
  * permission warnings. That stack is bottom-left and *persistent*: a toast sits
@@ -133,7 +133,7 @@ export function StageLedger() {
   if (!activity.task && activity.tools.length === 0) return null;
 
   return (
-    <aside className="stage-ledger" aria-label="What Lumine is doing">
+    <aside className="stage-ledger" aria-label="What Sayu is doing">
       {activity.task ? <TaskBlock task={activity.task} /> : null}
       {activity.tools.length > 0 ? (
         <ul className="ledger-tools">

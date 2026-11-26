@@ -19,13 +19,13 @@ import { APP } from "../../../features/branding";
 export function AboutPage() {
   return (
     <div className="settings-page">
-      <SettingsPageHeader section="about" actions={<img className="about-mark about-mark-sm" src="/lumine-logo-512.png" width={40} height={40} alt="" aria-hidden="true" />} />
+      <SettingsPageHeader section="about" actions={<img className="about-mark about-mark-sm" src="/sayu-logo-512.png" width={40} height={40} alt="" aria-hidden="true" />} />
 
       <div className="settings-section">
         <div className="about-identity flex items-center gap-5">
           <img
             className="about-mark"
-            src="/lumine-logo-512.png"
+            src="/sayu-logo-512.png"
             width={96}
             height={96}
             alt=""
@@ -58,7 +58,7 @@ export function AboutPage() {
       </div>
 
       <div className="settings-section">
-        <h2 className="settings-section-title">What Lumine is</h2>
+        <h2 className="settings-section-title">What Sayu is</h2>
         <p className="field-hint text-faint text-[11.5px] leading-[1.5]">{APP.description}</p>
       </div>
     </div>

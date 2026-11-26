@@ -1,7 +1,7 @@
-/** Shared data shapes for the Lumine home experience. */
+/** Shared data shapes for the Sayu home experience. */
 
 /**
- * What Lumine is doing, as the presence layer tells it.
+ * What Sayu is doing, as the presence layer tells it.
  *
  * This used to be four states, and the four states were the problem: everything
  * that was not `speaking`, `listening` or `thinking` was reported as one of those
@@ -19,6 +19,36 @@
  * line of copy.
  */
 export type LumineState = "idle" | "connecting" | "online" | "listening" | "thinking" | "speaking" | "error";
+
+/**
+ * The companion lifecycle, as `lifecycle.rs::CompanionState` emits it.
+ *
+ * This is *not* the room's state and *not* the worker's process state. Three
+ * vocabularies are easy to conflate and only one of them is the companion's
+ * (ADR-0012): `AgentState::Sleeping` means "there is no worker process", while
+ * `SLEEPING` here means "Sayu is not present", which is the opposite. Keeping
+ * the names distinct — UPPERCASE, no shared identifier with `LumineVoiceStatus`
+ * — is what stops a component from reading one and believing it read the other.
+ *
+ * A total union so `Record<CompanionState, LumineState>` in `presenceState.ts`
+ * fails to compile the moment a state is added without an answer.
+ */
+export type CompanionState =
+  | "SLEEPING"
+  | "WAKING"
+  | "LISTENING"
+  | "THINKING"
+  | "EXECUTING"
+  | "SPEAKING"
+  | "IDLE"
+  | "ERROR";
+
+/** One row of `lifecycle_state`, as `resident::publish_transition` emits it. */
+export type LifecycleTransition = {
+  from: CompanionState;
+  to: CompanionState;
+  cause: string;
+};
 export type EntryKind = "note" | "action" | "message";
 export type ThemeMode = "light" | "dark";
 export type InterfaceFont = "Manrope" | "Newsreader" | "Space Grotesk" | "DM Mono" | "Roboto" | "Ubuntu";

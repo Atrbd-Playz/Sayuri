@@ -2,7 +2,7 @@ import { useCallback, useState } from "react";
 import { useAgentRuntime, type AgentRuntimeEvent } from "./agentRuntime";
 
 /**
- * Whether Lumine is actually receiving a picture, as the worker reports it.
+ * Whether Sayu is actually receiving a picture, as the worker reports it.
  *
  * ## Two halves, and neither can see the other's
  *
@@ -23,7 +23,7 @@ import { useAgentRuntime, type AgentRuntimeEvent } from "./agentRuntime";
  *   this side of the pipe.
  *
  * The worker's own `visual_state.phase()` is the authority, and it is the same
- * value it pushes into the model's instructions, so the badge and what Lumine
+ * value it pushes into the model's instructions, so the badge and what Sayu
  * believes cannot disagree — one field, two readers.
  *
  * ## What is deliberately absent: every number
@@ -177,11 +177,11 @@ export function useVisualState(): VisualSnapshot | null {
 }
 
 /**
- * The one line a share shows about whether Lumine is *actually* receiving.
+ * The one line a share shows about whether Sayu is *actually* receiving.
  *
  * Returns `null` whenever the caller's own wording is the true one, so the
- * existing strings — "Only you can see this", "Shared with Lumine",
- * "Lumine can see this screen" — are the fallback rather than being rewritten
+ * existing strings — "Only you can see this", "Shared with Sayu",
+ * "Sayu can see this screen" — are the fallback rather than being rewritten
  * here. Only three phases say something `isPublished` cannot, and they are the
  * whole reason this exists:
  *
@@ -204,7 +204,7 @@ export function visionShareText(
   source: "camera" | "screen",
 ): string | null {
   if (!isPublished) return null;
-  if (phase === "vision_ready") return source === "camera" ? "Lumine can see you" : "Lumine can see this screen";
+  if (phase === "vision_ready") return source === "camera" ? "Sayu can see you" : "Sayu can see this screen";
   if (phase === "vision_degraded") return "Frames have stopped arriving";
   if (phase === "unavailable") return "This model cannot read frames";
   return null;

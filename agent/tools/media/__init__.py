@@ -1,4 +1,4 @@
-"""The music library: find a track Lumine was told about, and play it.
+"""The music library: find a track Sayu was told about, and play it.
 
 Four modules, each with one job, because the three things that go wrong here are
 independent and fixing one of them should not mean touching the others:

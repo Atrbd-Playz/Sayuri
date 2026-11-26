@@ -199,7 +199,7 @@ class BackgroundWindowRegressionTests(unittest.IsolatedAsyncioTestCase):
 
     def test_the_window_is_told_not_to_declare_itself_occluded(self):
         # Chromium asks the window server whether this window is completely
-        # covered, and answers yes for a window behind the Lumine app. An occluded
+        # covered, and answers yes for a window behind the Sayu app. An occluded
         # window gets throttling the timer flags do not cover, which is where
         # media left playing in a background tab stalls.
         flags = S._window_args()

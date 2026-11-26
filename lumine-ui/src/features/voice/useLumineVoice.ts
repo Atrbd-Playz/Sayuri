@@ -42,7 +42,24 @@ function toFinishedStatus(event: VoiceToolEvent): "completed" | "failed" {
   return event.status === "failed" ? "failed" : "completed";
 }
 
-export type LumineVoiceConnectionState = LumineVoiceStatus | "online" | "waiting" | "reconnecting";
+/**
+ * What the UI draws, which is one step wider than what the manager is.
+ *
+ * The five extras are states the connection is *shown in* but never *is*:
+ * `online` (joined, nobody spoken yet), `waiting`, `reconnecting`, and the two
+ * teardown words `idle` and `disconnecting`. Keeping them here rather than as
+ * statuses is what lets `LumineVoiceStatus` drop members that were never
+ * written without orphaning the surfaces that legitimately render them --
+ * `CallBar` still reads `status === "disconnecting"`, and it still gets an
+ * answer, from `ending`.
+ */
+export type LumineVoiceConnectionState =
+  | LumineVoiceStatus
+  | "idle"
+  | "disconnecting"
+  | "online"
+  | "waiting"
+  | "reconnecting";
 
 /**
  * The statuses in which a typed message can actually arrive.
@@ -74,7 +91,6 @@ const TEXT_SENDABLE_STATES: ReadonlySet<LumineVoiceConnectionState> = new Set<Lu
  */
 const CONNECTION_STATE_BY_VOICE_STATUS: Record<LumineVoiceStatus, LumineVoiceConnectionState> = {
   disconnected: "idle",
-  idle: "idle",
   connecting: "connecting",
   // The room is joined and the agent is present but has not spoken yet. `online`
   // is the honest word; it is what the label and the active styling both mean.
@@ -83,7 +99,9 @@ const CONNECTION_STATE_BY_VOICE_STATUS: Record<LumineVoiceStatus, LumineVoiceCon
   listening: "listening",
   thinking: "thinking",
   speaking: "speaking",
-  disconnecting: "disconnecting",
+  // `ending` is the status; `disconnecting` is the word the call bar and the
+  // island already render it as. The mapping, not a second status, is what
+  // produces that state.
   ending: "disconnecting",
   error: "error",
 };
@@ -198,8 +216,11 @@ export function useLumineVoice({ onMessage, onUpdateMessage, onEmotion, onToolEv
   useEffect(() => {
     interruptionModeRef.current = interruptionMode;
   }, [interruptionMode]);
+  // The manager's own construction state, not an idealised one. It used to
+  // seed `"idle"` -- a status the manager never writes -- so the first render
+  // disagreed with the `getSnapshot()` this effect installs one line below.
   const [snapshot, setSnapshot] = useState({
-    state: "idle" as LumineVoiceStatus,
+    state: "disconnected" as LumineVoiceStatus,
     muted: false,
     error: null as string | null,
     startedAt: null as number | null,
@@ -280,11 +301,15 @@ export function useLumineVoice({ onMessage, onUpdateMessage, onEmotion, onToolEv
     };
   }, []);
 
+  // No session, no emotion. Keyed off `isActive` rather than off a status name:
+  // the old test was `state === "idle" || state === "error"`, and `"idle"` is
+  // never written, so a call that ended normally (state `"disconnected"`) left
+  // the avatar holding its last expression indefinitely.
   useEffect(() => {
-    if (snapshot.state === "idle" || snapshot.state === "error") {
+    if (!snapshot.isActive) {
       setEmotion(null);
     }
-  }, [snapshot.state]);
+  }, [snapshot.isActive]);
 
   const status: LumineVoiceConnectionState = CONNECTION_STATE_BY_VOICE_STATUS[snapshot.state];
 
@@ -304,7 +329,7 @@ export function useLumineVoice({ onMessage, onUpdateMessage, onEmotion, onToolEv
   const unpublishVideo = useCallback(() => managerRef.current!.unpublishVideo(), []);
 
   /**
-   * Lumine's loudness, 0..1, pushed rather than polled.
+   * Sayu's loudness, 0..1, pushed rather than polled.
    *
    * A callback and not a number, and the reason is the render cost: an RMS
    * updates about 60 times a second, so exposing it as state would re-render
@@ -323,7 +348,7 @@ export function useLumineVoice({ onMessage, onUpdateMessage, onEmotion, onToolEv
   );
 
   /**
-   * Say something to Lumine in text. Resolves to whether it was delivered.
+   * Say something to Sayu in text. Resolves to whether it was delivered.
    *
    * A boolean rather than a throw, because the caller is a composer and a
    * rejected promise inside a submit handler is an unhandled rejection. `false`
@@ -332,6 +357,12 @@ export function useLumineVoice({ onMessage, onUpdateMessage, onEmotion, onToolEv
    * Stable by identity so it can be a dependency of a memo without churning.
    */
   const sendText = useCallback((text: string) => managerRef.current!.sendText(text), []);
+  const start = useCallback(
+    (firstTurnUtterance?: string) =>
+      managerRef.current!.start(interruptionModeRef.current, firstTurnUtterance),
+    [],
+  );
+  const stop = useCallback(() => managerRef.current!.stop(), []);
 
   /**
    * Answer a pending approval. Resolves to whether the answer was delivered.
@@ -360,7 +391,7 @@ export function useLumineVoice({ onMessage, onUpdateMessage, onEmotion, onToolEv
   );
 
   /**
-   * Whether a typed message can reach Lumine.
+   * Whether a typed message can reach Sayu.
    *
    * Derived from the snapshot rather than held as its own state, because it is
    * the same fact as the connection and a second copy would be wrong for exactly
@@ -389,11 +420,11 @@ export function useLumineVoice({ onMessage, onUpdateMessage, onEmotion, onToolEv
     respondPermission,
     sendVisionState,
     canSendText,
-    session: snapshot.sessionId ? { sessionId: snapshot.sessionId, roomName: snapshot.roomName ?? "", participantIdentity: "", agentIdentity: "Lumine" } : null,
+    session: snapshot.sessionId ? { sessionId: snapshot.sessionId, roomName: snapshot.roomName ?? "", participantIdentity: "", agentIdentity: "Sayu" } : null,
     connect: () => managerRef.current!.start(interruptionModeRef.current),
     disconnect: () => managerRef.current!.stop(),
-    start: () => managerRef.current!.start(interruptionModeRef.current),
-    stop: () => managerRef.current!.stop(),
+    start,
+    stop,
     setMuted: (muted: boolean) => managerRef.current!.setMuted(muted),
     toggleMute: () => managerRef.current!.setMuted(!snapshot.muted),
     /**
@@ -407,8 +438,12 @@ export function useLumineVoice({ onMessage, onUpdateMessage, onEmotion, onToolEv
      */
     publishVideo,
     unpublishVideo,
-    isListening: snapshot.state === "listening",
-    isSpeaking: snapshot.state === "speaking",
-    isThinking: snapshot.state === "thinking",
+    // `isListening` / `isSpeaking` / `isThinking` used to be returned here and
+    // were read by nothing. `isThinking` was worse than unused: `"thinking"` has
+    // no producer in this class, so it was a constant `false` dressed as an
+    // answer. ADR-0005 names this exact shape -- "scattered booleans like
+    // `isListening` / `isSpeaking`" -- as the thing the single lifecycle machine
+    // exists to replace, so they are gone rather than repaired. Surfaces that
+    // need to know ask `state` / `status`.
   };
 }

@@ -24,7 +24,7 @@ pub const CONFIG_PATH_ENV: &str = "LUMINE_CONFIG_PATH";
 pub const CONFIG_FILENAME: &str = "lumine.config.json";
 pub const CONFIG_VERSION: i64 = 1;
 
-/// The app data directory name used before Lumine took its own name.
+/// The app data directory name used before Sayu took its own name.
 ///
 /// `app_local_data_dir()` is named after the Tauri identifier, so moving the
 /// identifier from `com.art.lumine-ui` to `com.art.lumine` moved this file
@@ -49,10 +49,15 @@ impl std::fmt::Display for ConfigError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             ConfigError::Io(detail) => write!(f, "Could not access the configuration: {detail}"),
-            ConfigError::Malformed(detail) => write!(f, "The configuration is not valid JSON: {detail}"),
+            ConfigError::Malformed(detail) => {
+                write!(f, "The configuration is not valid JSON: {detail}")
+            }
             ConfigError::TooLarge => write!(f, "The configuration file is unexpectedly large."),
             ConfigError::UnsupportedVersion(version) => {
-                write!(f, "Configuration version {version} is not supported by this build.")
+                write!(
+                    f,
+                    "Configuration version {version} is not supported by this build."
+                )
             }
         }
     }
@@ -175,8 +180,8 @@ pub fn save(path: &Path, document: &Value) -> Result<(), ConfigError> {
         fs::create_dir_all(parent).map_err(|err| ConfigError::Io(err.to_string()))?;
     }
 
-    let serialized =
-        serde_json::to_string_pretty(document).map_err(|err| ConfigError::Malformed(err.to_string()))?;
+    let serialized = serde_json::to_string_pretty(document)
+        .map_err(|err| ConfigError::Malformed(err.to_string()))?;
 
     let temp = path.with_extension("json.tmp");
     fs::write(&temp, serialized.as_bytes()).map_err(|err| ConfigError::Io(err.to_string()))?;
@@ -208,7 +213,8 @@ mod tests {
     }
 
     fn temp_dir(tag: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("lumine-settings-{tag}-{}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("lumine-settings-{tag}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).expect("temp dir");
         dir
@@ -250,8 +256,14 @@ mod tests {
         updated["activeProfileId"] = serde_json::json!("lumine-default");
         save(&path, &updated).expect("second save");
 
-        assert!(path.with_extension("json.bak").exists(), "expected a .bak alongside the file");
-        assert_eq!(load(&path).expect("load").expect("doc")["activeProfileId"], "lumine-default");
+        assert!(
+            path.with_extension("json.bak").exists(),
+            "expected a .bak alongside the file"
+        );
+        assert_eq!(
+            load(&path).expect("load").expect("doc")["activeProfileId"],
+            "lumine-default"
+        );
         let _ = fs::remove_dir_all(&dir);
     }
 
@@ -279,7 +291,10 @@ mod tests {
         let path = dir.join(CONFIG_FILENAME);
 
         fs::write(&path, document(99).to_string()).expect("write");
-        assert!(matches!(load(&path), Err(ConfigError::UnsupportedVersion(99))));
+        assert!(matches!(
+            load(&path),
+            Err(ConfigError::UnsupportedVersion(99))
+        ));
 
         assert!(matches!(
             save(&path, &document(99)),
@@ -301,7 +316,10 @@ mod tests {
     fn env_override_wins_over_the_default_directory() {
         let app_data = PathBuf::from("app-data");
         let explicit = PathBuf::from("elsewhere/custom.json");
-        assert_eq!(resolve_config_path(&app_data, Some(&explicit.to_string_lossy())), explicit);
+        assert_eq!(
+            resolve_config_path(&app_data, Some(&explicit.to_string_lossy())),
+            explicit
+        );
     }
 
     #[test]
@@ -316,7 +334,10 @@ mod tests {
     #[test]
     fn an_absent_override_falls_back_to_the_app_data_directory() {
         let app_data = PathBuf::from("app-data");
-        assert_eq!(resolve_config_path(&app_data, None), app_data.join(CONFIG_FILENAME));
+        assert_eq!(
+            resolve_config_path(&app_data, None),
+            app_data.join(CONFIG_FILENAME)
+        );
     }
 
     #[test]

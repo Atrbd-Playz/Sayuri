@@ -5,7 +5,7 @@
 
 ## Context
 
-The vision requires that Lumine be reachable after Windows starts, without the user
+The vision requires that Sayu be reachable after Windows starts, without the user
 opening anything. That means something must be listening from boot.
 
 The obvious implementation is to start a conversation and let the existing pipeline
@@ -17,7 +17,7 @@ decide whether somebody spoke. It is also wrong in three ways at once:
    holding a room open forever — paying for it in bandwidth, provider minutes, and
    a session that never ends.
 2. **It streams silence to a provider.** Continuous audio to a cloud STT to decide
-   whether someone said "Lumine" is the privacy and cost failure the vision names
+   whether someone said "Sayu" is the privacy and cost failure the vision names
    explicitly.
 3. **It inverts the dependency.** Wake must work when the worker is crashed and the
    provider is down. Anything that needs the AI stack up cannot hear the user.

@@ -1,10 +1,10 @@
-"""Lumine's personal browser, started on demand, closable on demand.
+"""Sayu's personal browser, started on demand, closable on demand.
 
 Design rules worth keeping, because each one is a security or lifetime
 decision rather than a style:
 
-- **Brave uses its existing `Lumine` profile.** Its cookies, settings and
-  extensions are the user's; Brave must be closed before Lumine can launch it.
+- **Brave uses its existing `Sayu` profile.** Its cookies, settings and
+  extensions are the user's; Brave must be closed before Sayu can launch it.
   Playwright Chromium keeps a separate profile.
 - **Playwright is imported lazily.** The module must import on machines
   without it: the tool reports a setup step instead of the worker refusing
@@ -65,7 +65,7 @@ except ImportError:  # running below the agent package on sys.path
 logger = logging.getLogger("lumine")
 
 #: Where an engine's isolated user-data directory lives, per engine. Every
-#: browser Lumine starts runs on a directory of her own; the user's native
+#: browser Sayu starts runs on a directory of her own; the user's native
 #: Brave profiles are never read or held (2026-11-04, full isolation).
 PROFILE_VAR = "LUMINE_BROWSER_PROFILE"
 ENGINE_VAR = "LUMINE_BROWSER_ENGINE"
@@ -178,7 +178,7 @@ def video_id_of(url: object) -> str:
 
 #: Wording that means the video is *there* and merely not for this viewer.
 #:
-#: This is the difference between "Lumine guessed the address" and "this is a
+#: This is the difference between "Sayu guessed the address" and "this is a
 #: private video", and the two need opposite replies. A guessed id gets "open the
 #: results and click it"; a private one gets "this link needs the owner's
 #: permission", and telling someone to go and search for a video they just handed
@@ -186,7 +186,7 @@ def video_id_of(url: object) -> str:
 #:
 #: Matched case-insensitively over the whole reason string. Over-matching is
 #: harmless here -- the cost of calling a genuinely absent video "restricted" is
-#: one sentence of advice, while the cost of the reverse is Lumine insisting she
+#: one sentence of advice, while the cost of the reverse is Sayu insisting she
 #: searched when she never did.
 RESTRICTED_VIDEO_WORDS = (
     "private",
@@ -246,17 +246,17 @@ MSG_NOT_INSTALLED = (
     "It is installed once with: python -m playwright install chromium"
 )
 MSG_BRAVE_NOT_FOUND = (
-    "Brave is not installed where Lumine can find it. Choose Auto or Chromium "
+    "Brave is not installed where Sayu can find it. Choose Auto or Chromium "
     "in Settings → Browser, or set LUMINE_BRAVE_EXECUTABLE. Nothing was opened."
 )
 MSG_OTHER_LOOP = "The browser is busy with another conversation. Nothing was done."
-#: Only reachable when something *holds Lumine's own* directory while its
+#: Only reachable when something *holds Sayu's own* directory while its
 #: control port is dead -- practically, a browser that crashed mid-session or
 #: one started by hand against her directory. Nothing in this code shares a
 #: directory with the user's own browser any more, so "close your own browser
 #: first" is never an answer: whatever is held is hers.
 MSG_OWN_PROFILE_HELD = (
-    "Lumine's own browser directory is held by a browser that stopped answering "
+    "Sayu's own browser directory is held by a browser that stopped answering "
     "its control port. Ask me again in a few seconds. Nothing was done."
 )
 MSG_NO_PAGE = "No page is open yet -- open one first."
@@ -733,12 +733,12 @@ _JS_SCROLL = """
 
 
 def profile_dir(engine: str | None = None) -> Path:
-    """Lumine's OWN user-data directory for an engine -- the whole boundary.
+    """Sayu's OWN user-data directory for an engine -- the whole boundary.
 
     **Full isolation (2026-11-04).** Both engines launch into a directory of
-    Lumine's own. The user's native Brave profiles are never read, held or
+    Sayu's own. The user's native Brave profiles are never read, held or
     launched against, and the earlier design -- Brave on the user's native
-    ``Lumine`` profile, with a spare fallback for when the user was using it --
+    ``Sayu`` profile, with a spare fallback for when the user was using it --
     is superseded rather than simplified: there is no contention to fall back
     from. This directory is the only one her launches ever touch, so if it is
     held, it is held by a browser *she* started, and the refusal can never ask
@@ -782,7 +782,7 @@ def profile_dir(engine: str | None = None) -> Path:
 def profile_in_use(directory: Path) -> bool:
     """Whether a running Chromium already holds *this* user-data directory.
 
-    With full isolation the question it answers shrank: Lumine's directory can
+    With full isolation the question it answers shrank: Sayu's directory can
     be held only by a browser she started with a dead control port, or one
     started by hand against her directory -- so "held" can never again mean
     "close your own browser first".
@@ -805,7 +805,7 @@ def profile_in_use(directory: Path) -> bool:
     presence says nothing about whether the process behind it is alive, so a
     stale one would refuse every launch; on POSIX the collision surfaces as a
     launch that exits without an endpoint, which is `ProfileBusy`, retried and
-    then translated into `MSG_OWN_PROFILE_HELD` -- a held *Lumine* directory,
+    then translated into `MSG_OWN_PROFILE_HELD` -- a held *Sayu* directory,
     never a held user one.
     """
     if os.name != "nt":
@@ -934,7 +934,7 @@ def allow_local() -> bool:
 # Sharing one browser between processes
 # ---------------------------------------------------------------------------
 #
-# Chromium takes an **exclusive lock** on a user-data directory. Two Lumine
+# Chromium takes an **exclusive lock** on a user-data directory. Two Sayu
 # processes therefore could not use one profile: the second failed with "Opening in
 # existing browser session", which reads like a product fault and whose real fix is
 # "somebody else has it". That is a hard ceiling on a *persistent* profile -- and
@@ -1017,7 +1017,7 @@ class ProfileBusy(RuntimeError):
     hands its command line to the running instance and exits **0**, so the only
     evidence is that no endpoint ever appeared. Same condition, different
     witness. With full isolation the directory it names is always a browser of
-    Lumine's own, so its caller translates this into `MSG_OWN_PROFILE_HELD`
+    Sayu's own, so its caller translates this into `MSG_OWN_PROFILE_HELD`
     rather than ever asking about the user's browser. On POSIX the collision
     surfaces the same way: Chromium refuses a held `SingletonLock`.
     """
@@ -1063,7 +1063,7 @@ def browser_command(
 ) -> list[str]:
     """The command line for a browser that a person opened.
 
-    **Lumine launches the browser herself and only then attaches to it**, and this
+    **Sayu launches the browser herself and only then attaches to it**, and this
     is the whole of the YouTube fix. Playwright's ``launch_persistent_context``
     starts Chromium through its driver over ``--remote-debugging-pipe``, and a
     browser started that way stalls YouTube playback at ~40 s: the player clears
@@ -1072,7 +1072,7 @@ def browser_command(
     only variable -- the same profile, the same flags, the same engine. Every run
     Playwright launched stalled; every run started as an ordinary process and
     merely attached to over a debugging *port* played past a minute, including the
-    user's own signed-in ``Lumine`` Brave profile. Playwright cannot launch over a
+    user's own signed-in ``Sayu`` Brave profile. Playwright cannot launch over a
     port (measured: it times out even with Chromium already listening), so the
     launch has to happen here and ``connect_over_cdp`` does the attaching.
 
@@ -1089,7 +1089,7 @@ def browser_command(
     "Open browser" button, which has always been healthy -- calls this, so the
     button and the tool cannot drift apart. ``--profile-directory`` is gone with
     the native-profile design: every launch targets a user-data directory of
-    Lumine's own, which holds only ``Default``.
+    Sayu's own, which holds only ``Default``.
 
     ``debug_port`` is written into the flag so the same number survives the
     launch: callers that must wait for the endpoint by *polling the number*
@@ -1195,7 +1195,7 @@ class _Launched(NamedTuple):
 
 
 def launch_args() -> list[str]:
-    """The flags a Lumine-owned window starts with.
+    """The flags a Sayu-owned window starts with.
 
     ``_window_args`` plus headlessness, and nothing from Playwright: this is the
     command line Chromium would have been given by hand, which is the shape that
@@ -1422,7 +1422,7 @@ def sharing_endpoint() -> tuple[str, bool]:
 def _discover_devtools_port(profile: Path, attempts: int = 40) -> int:
     """The port Chromium actually bound, from ``DevToolsActivePort``.
 
-    Asked for port ``0`` so the OS picks a free one -- two Lumine processes racing
+    Asked for port ``0`` so the OS picks a free one -- two Sayu processes racing
     to launch must not both try 9222 -- and Chromium writes the real one here.
     Reading the file rather than guessing is what makes "whichever agent got there
     first owns the endpoint" work without a coordinator.
@@ -1450,11 +1450,11 @@ def _held_browser_port(directory: Path) -> int:
 
     Two rules carry it, and neither is cosmetic:
 
-    - **We only ever look at *Lumine's* directory.** The match is on
+    - **We only ever look at *Sayu's* directory.** The match is on
       ``--user-data-dir=<directory>`` resolved against *this* directory, so
       the user's own Brave on their personal profile is never touched and
       never reported as held. A held directory can only mean a browser *of
-      Lumine's* (hers with a dead control port, or one started by hand
+      Sayu's* (hers with a dead control port, or one started by hand
       against her directory), which is why the refusal names her own window
       and never instructs the user to close theirs.
     - **The endpoint must actually answer.** A process holding the directory
@@ -1691,7 +1691,7 @@ class _OwnerLock:
       loop's callback queue through `call_soon_threadsafe`, which this path does
       not use, so the loser's selector never wakes again.
 
-    The waiter then never returns. That is the reported bug: Lumine's browser
+    The waiter then never returns. That is the reported bug: Sayu's browser
     "keeps crashing when she tried to open" -- in truth the opening call hangs
     forever, holding the room, so nothing further is ever heard.
 
@@ -1834,7 +1834,7 @@ class _Browser:
         #: teardown: a guest detaches, an owner closes. See `shutdown_launched`.
         self._cdp_browser: Any = None
         #: The detached Chromium process, when this process started it. The handle
-        #: is what makes "close Lumine's own window" a fact rather than a hope --
+        #: is what makes "close Sayu's own window" a fact rather than a hope --
         #: `context.close()` and `playwright.stop()` both leave a CDP browser
         #: running (measured), so the window is closed by asking the browser to
         #: shut down and, if it will not, by ending this process.
@@ -2467,7 +2467,7 @@ class _Browser:
         contexts = list(getattr(joined, "contexts", []) or [])
         if not contexts:
             raise ToolError(
-                "The Lumine browser I found is not serving any window I "
+                "The Sayu browser I found is not serving any window I "
                 "can use. Nothing was sent."
             )
         self._joined_browser = joined
@@ -2517,7 +2517,7 @@ class _Browser:
             if not existing:
                 # **The endpoint file is not the only witness.** With full
                 # isolation the held directory can only be a browser of
-                # Lumine's, so a held directory with no published endpoint is
+                # Sayu's, so a held directory with no published endpoint is
                 # recovered from the browser itself: its port is on disk in
                 # ``DevToolsActivePort`` when Chromium writes it, and otherwise
                 # in the holding process's own command line
@@ -2552,7 +2552,7 @@ class _Browser:
                 # own Brave; that sharing is gone (2026-11-04, full isolation),
                 # so there is nothing to fall back *from*. The launch targets
                 # `directory` always, and a held one is a refusal about the
-                # browser Lumine owns, never an instruction about the user's.
+                # browser Sayu owns, never an instruction about the user's.
                 # Brave's own executable, or the Chromium Playwright installed.
                 # The second raises when the browsers were never installed, and
                 # the handler below turns that into the setup sentence.
@@ -2629,7 +2629,7 @@ class _Browser:
                     cdp_browser = launched.browser
                     process = launched.process
                     logger.info(
-                        "[Browser] started the %s engine on Lumine's own browser "
+                        "[Browser] started the %s engine on Sayu's own browser "
                         "directory at %s",
                         selected_engine,
                         directory,
@@ -3044,7 +3044,7 @@ class _Browser:
         elsewhere is not the owning loop. The singleton kept pointing at a dead
         loop, so `ensure` refused every later room with `MSG_OTHER_LOOP` -- and
         because the browser is a process-wide singleton, "later rooms" meant
-        every room for the remaining life of the worker. Lumine's browser was
+        every room for the remaining life of the worker. Sayu's browser was
         permanently dead after one untidy teardown, with no way back.
 
         So: take the references under the lock and clear them unconditionally.
@@ -3223,7 +3223,7 @@ class _Browser:
         survives both `context.close()` and `playwright.stop()` -- measured on the
         installed Playwright, where the endpoint kept answering and the page was
         still there afterwards. `shutdown_launched` asks the browser to close over
-        CDP and falls back to the process handle, so "close Lumine's browser" stays
+        CDP and falls back to the process handle, so "close Sayu's browser" stays
         true rather than becoming a window left behind with a forgotten endpoint.
 
         The no-handles case is kept for callers that have only a context.
@@ -3550,7 +3550,7 @@ class _Browser:
         """Which tab this is, and what else is open.
 
         **Rides along with every read rather than being asked for.** The report
-        was that Lumine did not know which tab she was on or what else was open --
+        was that Sayu did not know which tab she was on or what else was open --
         and the fix is not a better instruction, it is that `observe` and `state`
         now *say* it. A model that has to remember to ask "which tab am I on"
         asks on the turn after she has already acted on the wrong one, which is the

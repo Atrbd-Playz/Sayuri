@@ -45,15 +45,15 @@ const INTERFACE_COLORS: readonly ColorRow[] = [
   ["icon", "Icons", "Sidebar and control glyphs"],
   ["canvas", "Canvas", "The page behind everything"],
   ["surface", "Panels", "Cards, rail, and command bar"],
-  ["stage", "Stage", "The space Lumine occupies"],
+  ["stage", "Stage", "The space Sayu occupies"],
   ["text", "Text", "Headings and body copy"],
-  ["avatar", "Avatar glow", "The ring around Lumine’s face"],
+  ["avatar", "Avatar glow", "The ring around Sayu’s face"],
 ];
 
 const CHAT_COLORS: readonly ColorRow[] = [
   ["chatSurface", "Chat surface", "The conversation panel’s background"],
   ["chatUser", "Your bubbles", "What you said"],
-  ["chatAssistant", "Lumine’s bubbles", "What Lumine said"],
+  ["chatAssistant", "Sayu’s bubbles", "What Sayu said"],
   ["chatText", "Chat text", "The words inside both"],
   ["chatAccent", "Chat accent", "Timestamps and reactions"],
 ];
@@ -495,7 +495,7 @@ export function AppearanceDialog({
         {/* ---------------------------------------------------------------- */}
         <Card
           title="Colour mode"
-          help="Light or dark applies to every surface at once, including the conversation panel and the ring around Lumine’s face."
+          help="Light or dark applies to every surface at once, including the conversation panel and the ring around Sayu’s face."
         >
           {/*
            * Two cards rather than a dropdown.
@@ -558,7 +558,7 @@ export function AppearanceDialog({
         </Card>
 
         {/* ---------------------------------------------------------------- */}
-        <Card title="Conversation" help="How Lumine’s messages are drawn in the conversation panel.">
+        <Card title="Conversation" help="How Sayu’s messages are drawn in the conversation panel.">
           <div className="ap-field flex flex-col gap-2">
             <span className="ap-field-label flex items-center gap-1.5 text-[13.5px]">
               Bubble style
@@ -602,10 +602,10 @@ export function AppearanceDialog({
 
         {/* ---------------------------------------------------------------- */}
         <Card title="Presence">
-          <Row label="Cursor-aware gaze" description="Lumine’s eyes follow your pointer. Off leaves them on their idle montage.">
+          <Row label="Cursor-aware gaze" description="Sayu’s eyes follow your pointer. Off leaves them on their idle montage.">
             <Switch checked={cursorGaze} onChange={() => setCursorGaze(!cursorGaze)} label="Cursor-aware gaze" />
           </Row>
-          <Row label="Avatar colour" description="The warm ring around Lumine’s face. Off leaves the face alone and drops the ring.">
+          <Row label="Avatar colour" description="The warm ring around Sayu’s face. Off leaves the face alone and drops the ring.">
             <Switch
               checked={appearance.showAvatarColor}
               onChange={() => update("showAvatarColor", !appearance.showAvatarColor)}
@@ -646,7 +646,7 @@ export function AppearanceDialog({
                *
                * Two counts, because "cannot orphan" and "fits" pull against each
                * other at the window's 940px minimum: seven columns of 67px clip
-               * "Lumine's bubbles" to an ellipsis. The narrow count splits the
+               * "Sayu's bubbles" to an ellipsis. The narrow count splits the
                * seven into 4+3 and leaves the five whole, and both come from the
                * same `rows` so neither can drift from what is actually rendered.
                */}

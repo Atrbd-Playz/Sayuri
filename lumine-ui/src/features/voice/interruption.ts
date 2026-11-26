@@ -6,6 +6,9 @@ export function normalizeInterruptionMode(value: unknown): InterruptionMode {
   return value === "finish_response" || value === "barge_in" ? value : DEFAULT_INTERRUPTION_MODE;
 }
 
-export function interruptionMetadata(mode: InterruptionMode): string {
-  return JSON.stringify({ interruption_mode: mode });
+export function interruptionMetadata(mode: InterruptionMode, firstTurnUtterance?: string): string {
+  return JSON.stringify({
+    interruption_mode: mode,
+    ...(firstTurnUtterance ? { first_turn_utterance: firstTurnUtterance } : {}),
+  });
 }

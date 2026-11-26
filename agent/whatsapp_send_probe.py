@@ -55,7 +55,7 @@ except ImportError:  # pragma: no cover - dotenv is a hard dependency in practic
 from tools.browser.session import release  # noqa: E402
 from tools.messaging import whatsapp_web as web  # noqa: E402
 
-DEFAULT_TEXT = "Lumine send test - delete this message."
+DEFAULT_TEXT = "Sayu send test - delete this message."
 
 
 class Ambiguous(Exception):
@@ -242,7 +242,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description=__doc__.splitlines()[0],
         epilog=(
-            "Several agents may share Lumine's browser at once, so this joins a "
+            "Several agents may share Sayu's browser at once, so this joins a "
             "running one if it finds it."
         ),
     )

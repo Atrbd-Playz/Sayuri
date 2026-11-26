@@ -4,7 +4,7 @@ Two destinations, one capture, and the difference between them is the whole
 reason this is a module rather than a line in `control.py`.
 
 **The app** gets a bounded JPEG on the ``lumine.browser`` data channel, so a
-person can watch what Lumine is looking at. It is a preview: transient, capped,
+person can watch what Sayu is looking at. It is a preview: transient, capped,
 and never in the model's context.
 
 **The model** gets an ``ImageContent`` appended to the chat context, and only
@@ -84,7 +84,7 @@ def preview_record(
 
     ``reason`` and ``age_ms`` are not decoration. ``visual_state`` publishes
     "last frame 2s ago" for the same reason this publishes age: a screenshot
-    with no age is indistinguishable from a live view, and Lumine is holding a
+    with no age is indistinguishable from a live view, and Sayu is holding a
     photograph.
 
     The cap is **enforced, not reported**. An earlier version set

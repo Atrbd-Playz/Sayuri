@@ -107,7 +107,7 @@ observation · `NOT_TESTED` (not used in the final matrix).
 | --- | --- | --- | --- |
 | TC-10-01 | Native dialog handling | Alert auto-dismissed by the driver; **never observed or recorded** | UNSUPPORTED |
 | TC-10-02 | Read and dismiss an in-page modal | Named dialog found; close removed the overlay | PASS |
-| TC-10-03 | Native `confirm` / `prompt` / `beforeunload` | `confirm=false`, `prompt=null`, navigation proceeded; answers not chosen by Lumine | UNSUPPORTED |
+| TC-10-03 | Native `confirm` / `prompt` / `beforeunload` | `confirm=false`, `prompt=null`, navigation proceeded; answers not chosen by Sayu | UNSUPPORTED |
 
 ## Phase 11 — Downloads & uploads
 

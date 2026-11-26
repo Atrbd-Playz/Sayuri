@@ -62,7 +62,7 @@ QUEUE_SUFFIX = ".m3u8"
 KEEP = 8
 
 #: The most tracks one queue may carry. The same reasoning as the tool's own
-#: `MAX_BULK`: a request with 500 items in it is a request Lumine misunderstood,
+#: `MAX_BULK`: a request with 500 items in it is a request Sayu misunderstood,
 #: and a 500-line queue in somebody's player is worse than a refusal.
 MAX_TRACKS = 200
 

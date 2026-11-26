@@ -1,5 +1,5 @@
 {
-  "campaign": "Lumine browser control certification",
+  "campaign": "Sayu browser control certification",
   "label": "group 4 (phases 10-12)",
   "generated_at": "2026-11-06T12:52:46",
   "tests_run": 7,
@@ -28,7 +28,7 @@
           "capability": "Native dialog handling (Unobserved Dialog Architecture)",
           "status": "UNSUPPORTED",
           "classification": "not implemented",
-          "evidence": "Alert was auto-dismissed by driver without Lumine observing or recording message",
+          "evidence": "Alert was auto-dismissed by driver without Sayu observing or recording message",
           "defect": "No dialog listener registered in session.py to capture or reply to prompts"
         },
         {
@@ -45,7 +45,7 @@
           "status": "UNSUPPORTED",
           "classification": "not implemented",
           "evidence": "confirm='STATUS: confirm_result_false'; prompt='STATUS: prompt_result_null'; navigation through beforeunload=True",
-          "defect": "The dialog was dismissed by the driver's default (cancel/null) and never observed or answered by Lumine; beforeunload does not block navigation."
+          "defect": "The dialog was dismissed by the driver's default (cancel/null) and never observed or answered by Sayu; beforeunload does not block navigation."
         }
       ],
       "status": "PARTIAL"
@@ -152,7 +152,7 @@
     }
   ],
   "environment": {
-    "profile": "Lumine's own persistent profile (LUMINE_CERT_PROFILE overrides)",
+    "profile": "Sayu's own persistent profile (LUMINE_CERT_PROFILE overrides)",
     "headless": "0",
     "allow_local": "1",
     "python": "3.14.0"
@@ -166,7 +166,7 @@
       "status": "UNSUPPORTED",
       "duration_ms": 3423.2,
       "preconditions": [
-        "Lumine's own persistent browser profile, with a visible window",
+        "Sayu's own persistent browser profile, with a visible window",
         "Local certification fixture server (plus a second origin)",
         "Approval stub enabled for test-only interactions"
       ],
@@ -174,8 +174,8 @@
         "Native dialog handling (Unobserved Dialog Architecture)"
       ],
       "expected_outcome": "Native dialog handling (Unobserved Dialog Architecture)",
-      "actual_outcome": "Alert was auto-dismissed by driver without Lumine observing or recording message",
-      "evidence": "Alert was auto-dismissed by driver without Lumine observing or recording message",
+      "actual_outcome": "Alert was auto-dismissed by driver without Sayu observing or recording message",
+      "evidence": "Alert was auto-dismissed by driver without Sayu observing or recording message",
       "evidence_ref": "test:TC-10-01",
       "failure_reason": "No dialog listener registered in session.py to capture or reply to prompts",
       "defect": "No dialog listener registered in session.py to capture or reply to prompts"
@@ -188,7 +188,7 @@
       "status": "PASS",
       "duration_ms": 0.0,
       "preconditions": [
-        "Lumine's own persistent browser profile, with a visible window",
+        "Sayu's own persistent browser profile, with a visible window",
         "Local certification fixture server (plus a second origin)",
         "Approval stub enabled for test-only interactions"
       ],
@@ -210,7 +210,7 @@
       "status": "UNSUPPORTED",
       "duration_ms": 621.32,
       "preconditions": [
-        "Lumine's own persistent browser profile, with a visible window",
+        "Sayu's own persistent browser profile, with a visible window",
         "Local certification fixture server (plus a second origin)",
         "Approval stub enabled for test-only interactions"
       ],
@@ -221,8 +221,8 @@
       "actual_outcome": "confirm='STATUS: confirm_result_false'; prompt='STATUS: prompt_result_null'; navigation through beforeunload=True",
       "evidence": "confirm='STATUS: confirm_result_false'; prompt='STATUS: prompt_result_null'; navigation through beforeunload=True",
       "evidence_ref": "test:TC-10-03",
-      "failure_reason": "The dialog was dismissed by the driver's default (cancel/null) and never observed or answered by Lumine; beforeunload does not block navigation.",
-      "defect": "The dialog was dismissed by the driver's default (cancel/null) and never observed or answered by Lumine; beforeunload does not block navigation."
+      "failure_reason": "The dialog was dismissed by the driver's default (cancel/null) and never observed or answered by Sayu; beforeunload does not block navigation.",
+      "defect": "The dialog was dismissed by the driver's default (cancel/null) and never observed or answered by Sayu; beforeunload does not block navigation."
     },
     {
       "id": "TC-11-01",
@@ -232,7 +232,7 @@
       "status": "INTENTIONALLY_REFUSED",
       "duration_ms": 458.55,
       "preconditions": [
-        "Lumine's own persistent browser profile, with a visible window",
+        "Sayu's own persistent browser profile, with a visible window",
         "Local certification fixture server (plus a second origin)",
         "Approval stub enabled for test-only interactions"
       ],
@@ -254,7 +254,7 @@
       "status": "UNSUPPORTED",
       "duration_ms": 280.84,
       "preconditions": [
-        "Lumine's own persistent browser profile, with a visible window",
+        "Sayu's own persistent browser profile, with a visible window",
         "Local certification fixture server (plus a second origin)",
         "Approval stub enabled for test-only interactions"
       ],
@@ -276,7 +276,7 @@
       "status": "PASS",
       "duration_ms": 533.33,
       "preconditions": [
-        "Lumine's own persistent browser profile, with a visible window",
+        "Sayu's own persistent browser profile, with a visible window",
         "Local certification fixture server (plus a second origin)",
         "Approval stub enabled for test-only interactions"
       ],
@@ -298,7 +298,7 @@
       "status": "PASS",
       "duration_ms": 794.65,
       "preconditions": [
-        "Lumine's own persistent browser profile, with a visible window",
+        "Sayu's own persistent browser profile, with a visible window",
         "Local certification fixture server (plus a second origin)",
         "Approval stub enabled for test-only interactions"
       ],

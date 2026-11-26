@@ -1,6 +1,6 @@
 """The Tools page can only be honest if it is generated from the registry.
 
-`agent/tools/tools_registry.py` is the source of truth for what Lumine can do.
+`agent/tools/tools_registry.py` is the source of truth for what Sayu can do.
 The Tools page renders `tool_catalog.py`'s output. If those two can drift, the page
 shows a list of things the agent cannot actually do -- which is worse than an
 empty page, because it looks like an answer.
@@ -247,7 +247,7 @@ class RegistryCardAgreementTests(unittest.TestCase):
 #:
 #: `desktop_control` is not a close call. It can click any pixel and press any
 #: named key, in any application, which is the widest capability in the product
-#: -- and it can also click Lumine's own window, so shipping it on would mean
+#: -- and it can also click Sayu's own window, so shipping it on would mean
 #: shipping a tool that can remove its own switch.
 #:
 #: `play_media` **was** here and was removed. It shipped off on the reasoning that

@@ -5,7 +5,7 @@ import { DesktopPreview, type DesktopPreviewProps } from "./DesktopPreview";
 import type { ActiveMedia } from "../../../features/voice/useLocalMedia";
 
 /**
- * The one corner of the stage that answers "what is Lumine looking at right now".
+ * The one corner of the stage that answers "what is Sayu looking at right now".
  *
  * ## Why this component exists
  *
@@ -49,7 +49,7 @@ import type { ActiveMedia } from "../../../features/voice/useLocalMedia";
  * ## One status sentence, and where it lives
  *
  * `SelfView` owns it, as the header of the picture it describes. The old
- * `.share-strip` said "Lumine can see this screen" under the stage's header and
+ * `.share-strip` said "Sayu can see this screen" under the stage's header and
  * the card's badge said the same thing in the same words — one fact rendered
  * twice on every screen that showed it, and on the two states where the
  * fallbacks differed, one fact stated two *different* ways.

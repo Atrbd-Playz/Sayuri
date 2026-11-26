@@ -473,7 +473,7 @@ def candidate_windows() -> list[tuple[int, str]]:
     **Foreground is not the answer.** It was, and it is wrong in three ways that
     a person hits immediately:
 
-    * While you are *talking* to Lumine the foreground window is **Lumine**.
+    * While you are *talking* to Sayu the foreground window is **Sayu**.
       Reading it returns her own chrome -- "Close tab", "New Tab" -- which are
       not what anybody meant.
     * An always-on-top overlay takes the foreground without the user doing
@@ -561,7 +561,7 @@ def observe(
     """Read a window and mint a generation.
 
     The most useful window by default -- see :func:`best_window`, because the
-    foreground window is Lumine herself while you are talking to her -- or the
+    foreground window is Sayu herself while you are talking to her -- or the
     one ``window`` names, which is how a window on a second monitor is reached.
 
     Walks the accessibility tree on the worker thread via :mod:`uia`, collects
@@ -746,7 +746,7 @@ def process_names_for(hwnd: int) -> list[str]:
     that process is what the user is looking at; its children are renderers and
     helpers, which never own a top-level window. Collecting them looks more
     thorough and is actively wrong -- ``msedgewebview2.exe`` is a child of
-    every Tauri and WinUI application, so including children reports Lumine's
+    every Tauri and WinUI application, so including children reports Sayu's
     own window as a browser and refuses to drive the whole desktop shell.
 
     Returns a list because the answer is genuinely unknown when the name cannot

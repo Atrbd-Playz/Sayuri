@@ -1,6 +1,6 @@
 """A tool narrating what it is doing, while it is doing it.
 
-A voice turn has one channel and it is already busy. Lumine says a sentence, calls
+A voice turn has one channel and it is already busy. Sayu says a sentence, calls
 a tool, and the user hears *nothing at all* until the tool returns -- so a request
 that takes four seconds is four seconds of a companion who has gone quiet, which
 reads as a broken microphone rather than as work in progress. The

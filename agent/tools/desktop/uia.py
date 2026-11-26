@@ -349,7 +349,7 @@ def is_visible(hwnd: int) -> bool:
     return bool(user32.IsWindowVisible(hwnd)) and not bool(user32.IsIconic(hwnd))
 
 
-#: Executable names that are the Lumine desktop shell. The worker is a *child*
+#: Executable names that are the Sayu desktop shell. The worker is a *child*
 #: of that shell, so a pid comparison against ``os.getpid()`` never matches the
 #: app's own window -- the two are different processes, and the window belongs
 #: to the parent.
@@ -409,7 +409,7 @@ def reset_own_processes() -> None:
 
 
 def is_our_own(hwnd: int) -> bool:
-    """Whether this window belongs to Lumine itself -- the worker or its shell.
+    """Whether this window belongs to Sayu itself -- the worker or its shell.
 
     The same guard ``tools/windows_control.py`` applies to closing, and for
     the same reason, with one addition: it has to cover the *desktop shell*,

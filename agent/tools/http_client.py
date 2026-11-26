@@ -1,4 +1,4 @@
-"""Shared async HTTP client for Lumine's tools.
+"""Shared async HTTP client for Sayu's tools.
 
 Building an ``httpx.AsyncClient`` creates a new SSL context and re-reads the CA
 bundle from disk. Doing that inside a tool call blocked the LiveKit event loop

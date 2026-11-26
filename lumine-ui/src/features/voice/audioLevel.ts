@@ -1,10 +1,10 @@
 /**
- * Lumine's voice, measured.
+ * Sayu's voice, measured.
  *
  * ## What this is for
  *
  * The avatar used to be animated entirely on a clock, which meant it was
- * *equally* animated whether Lumine was mid-sentence or silent. That is the
+ * *equally* animated whether Sayu was mid-sentence or silent. That is the
  * difference between a character and a screensaver: a face that keeps gesturing
  * through a two-second pause is gesturing at nobody.
  *
@@ -39,7 +39,7 @@
  *
  * It does not modify the audio. It taps the stream through its own graph branch
  * and never connects to the destination, so a level meter cannot be the reason
- * Lumine becomes inaudible.
+ * Sayu becomes inaudible.
  */
 
 type LevelListener = (level: number) => void;

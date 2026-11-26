@@ -1,4 +1,4 @@
-# Lumine browser certification — run summary
+# Sayu browser certification — run summary
 
 - Tests run: **10**
 - Recorded scenarios: **10**

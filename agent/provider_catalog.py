@@ -1,4 +1,4 @@
-"""Print Lumine's provider catalog as redacted JSON.
+"""Print Sayu's provider catalog as redacted JSON.
 
 Mirrors the existing Tauri helper scripts (``livekit_token.py``,
 ``livekit_dispatch.py``): a tiny CLI the desktop layer can run to read backend

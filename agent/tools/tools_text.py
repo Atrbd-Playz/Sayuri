@@ -1,4 +1,4 @@
-"""Text helpers shared by Lumine's tools.
+"""Text helpers shared by Sayu's tools.
 
 Every tool returns a short human-readable string instead of a raw API payload,
 so results stay small in the model's context window.

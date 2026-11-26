@@ -65,7 +65,7 @@ MAX_BASE64_CHARS = 2_000_000
 #: Phrases chosen to exercise the settings rather than just fill time. Speed and
 #: volume are obvious on anything, but emotion needs a sentence with a shape to
 #: it -- a flat, one-clause line makes every emotion sound identical.
-DEFAULT_PHRASE = "Hi, I'm Lumine. This is how I'll sound."
+DEFAULT_PHRASE = "Hi, I'm Sayu. This is how I'll sound."
 
 
 def _load_env() -> None:

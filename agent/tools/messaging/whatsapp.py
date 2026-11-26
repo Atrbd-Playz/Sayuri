@@ -188,7 +188,7 @@ MSG_TOO_LONG = "That message is too long for one send. Nothing was prepared."
 MSG_NO_BODY = "WhatsApp is not open on this machine. Nothing was prepared."
 MSG_NOT_LOGGED_IN = (
     "WhatsApp Web is not signed in on this machine yet. Scan the QR code once in "
-    "Lumine's browser window and ask me again. Nothing was sent."
+    "Sayu's browser window and ask me again. Nothing was sent."
 )
 #: Distinct from the above, and the distinction is the whole point. WhatsApp Web
 #: takes several seconds to show a chat list after the page loads; a refusal that
@@ -196,7 +196,7 @@ MSG_NOT_LOGGED_IN = (
 #: they have already scanned, and -- because messaging is Web-only now -- there is
 #: no second path to quietly try instead. So "still starting" says so.
 MSG_STILL_LOADING = (
-    "WhatsApp is still loading in Lumine's browser window. Give it a moment and "
+    "WhatsApp is still loading in Sayu's browser window. Give it a moment and "
     "ask me again -- nothing was sent."
 )
 MSG_NO_CONTACTS = "I couldn't read your chat list -- nothing matched, and nothing was sent."
@@ -1495,7 +1495,7 @@ async def _send_whatsapp_flow(
 
 
 def _send_summary(who: str, text: str, file_path: str) -> str:
-    """The one sentence the approval card and Lumine's voice both carry.
+    """The one sentence the approval card and Sayu's voice both carry.
 
     It quotes the *actual* wording, because this is the last thing standing
     between the model and an irreversible message in the user's name. A summary

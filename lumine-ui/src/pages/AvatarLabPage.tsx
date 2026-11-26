@@ -75,8 +75,8 @@ const EYE_MODES: { value: string; label: string; hint: string }[] = [
 
 const ACTIVITIES: { value: string; label: string; hint: string }[] = [
   { value: "none", label: "None", hint: "The face is only reacting." },
-  { value: "listening", label: "Listening", hint: "What Lumine looks like while you are the one talking." },
-  { value: "speaking", label: "Speaking", hint: "What Lumine looks like while she is." },
+  { value: "listening", label: "Listening", hint: "What Sayu looks like while you are the one talking." },
+  { value: "speaking", label: "Speaking", hint: "What Sayu looks like while she is." },
 ];
 
 const DEFAULT_EMOTION: LumineEmotion = "neutral";
@@ -166,7 +166,7 @@ export default function AvatarLabPage() {
     <main className="avatar-lab-page" aria-labelledby="avatar-lab-title">
       <header className="workspace-header avatar-lab-header">
         <div>
-          <p className="eyebrow">Lumine workspace · visual instrument</p>
+          <p className="eyebrow">Sayu workspace · visual instrument</p>
           <h1 id="avatar-lab-title">Avatar Lab</h1>
           <p>Everything the face can be, and the exact driver the home screen runs.</p>
         </div>
@@ -195,7 +195,7 @@ export default function AvatarLabPage() {
           <div className="avatar-lab-preview">
             <div className="avatar-lab-halo" aria-hidden="true" />
             <div className="avatar-lab-face">
-              <object ref={avatarRef} data={lumineAvatar} type="image/svg+xml" aria-label="Lumine animated avatar" />
+              <object ref={avatarRef} data={lumineAvatar} type="image/svg+xml" aria-label="Sayu animated avatar" />
               <ExpressionEffects effect={spec.effect} intensity={intensity} />
             </div>
           </div>
@@ -286,7 +286,7 @@ export default function AvatarLabPage() {
               {montageOn ? "On" : "Off"}
             </button>
             <Hint label="What this is">
-              The loop Lumine runs on her own. It is the same driver the home screen uses, so what plays
+              The loop Sayu runs on her own. It is the same driver the home screen uses, so what plays
               here is what plays there — gestures chosen at random from the group for the current state,
               with a pause between them.
             </Hint>

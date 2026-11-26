@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Icon } from "./Icon";
 
 /**
- * What Lumine's browser is looking at.
+ * What Sayu's browser is looking at.
  *
  * ## Why this is not a toast and not a transcript entry
  *
@@ -12,10 +12,10 @@ import { Icon } from "./Icon";
  * opposite problem: it accumulates, so a single picture there would sit in state
  * for the rest of the conversation holding megabytes nobody asked to keep.
  *
- * ## Why the badge says "what Lumine can see"
+ * ## Why the badge says "what Sayu can see"
  *
  * This is the honest reading, and the difference is load-bearing. The worker
- * publishes the preview every time it screenshots, but Lumine does *not* see the
+ * publishes the preview every time it screenshots, but Sayu does *not* see the
  * picture unless the model explicitly asked for it — a tool result is re-billed
  * on every later turn, so handing her an image costs tokens for the rest of the
  * session. So a frame here is evidence of what the *browser* shows, not of what
@@ -39,7 +39,7 @@ import { Icon } from "./Icon";
  * The claim survives the change of shape, because the claim is the point. A row
  * that said only "example.com · 12s" would be a screenshot's caption with the
  * load-bearing half left out — the reason to show this at all is that the page
- * is something the user *cannot* see, and "Lumine can see this" is the sentence
+ * is something the user *cannot* see, and "Sayu can see this" is the sentence
  * that says so.
  *
  * ## Why the age is shown
@@ -102,11 +102,11 @@ export function BrowserPreview({ preview, variant = "picture" }: BrowserPreviewP
   } catch {
     host = "";
   }
-  const claim = age ? `Lumine can see this · ${age}` : "Lumine can see this";
+  const claim = age ? `Sayu can see this · ${age}` : "Sayu can see this";
 
   if (variant === "row") {
     return (
-      <aside className="vision-row" aria-label="The page Lumine is browsing">
+      <aside className="vision-row" aria-label="The page Sayu is browsing">
         <span className="vision-row-icon" aria-hidden="true">
           <Icon name="globe" size={13} />
         </span>
@@ -117,7 +117,7 @@ export function BrowserPreview({ preview, variant = "picture" }: BrowserPreviewP
   }
 
   return (
-    <aside className="browser-preview" aria-label="The page Lumine is browsing">
+    <aside className="browser-preview" aria-label="The page Sayu is browsing">
       {failed ? (
         <div className="browser-preview-failed">
           <Icon name="globe" size={16} />

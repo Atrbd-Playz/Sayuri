@@ -15,7 +15,7 @@ const ENGINE_OPTIONS = [
   {
     value: "brave",
     label: "Brave",
-    hint: "Use the installed Brave executable with Lumine's own browser profile.",
+    hint: "Use the installed Brave executable with Sayu's own browser profile.",
   },
   {
     value: "chromium",
@@ -90,16 +90,16 @@ export function BrowserPage() {
 
       <section className="settings-block mt-4">
         <div className="settings-block-head">
-          <h2>Lumine’s personal browser</h2>
+          <h2>Sayu’s personal browser</h2>
           <p className="field-hint text-faint text-[11.5px] leading-[1.5]">
-            This controls pages opened by Lumine’s browser tools. It does not change which browser opens your own links.
+            This controls pages opened by Sayu’s browser tools. It does not change which browser opens your own links.
           </p>
         </div>
 
         <Field
           label="Browser engine"
-          help="Lumine's browser always runs on a profile of her own, separate from your Brave profiles — she starts signed out everywhere, and sign-ins she receives persist in her window."
-          hint="If a Brave window is already open on your side, Lumine opens her own separate window. Yours is never shared with her."
+          help="Sayu's browser always runs on a profile of her own, separate from your Brave profiles — she starts signed out everywhere, and sign-ins she receives persist in her window."
+          hint="If a Brave window is already open on your side, Sayu opens her own separate window. Yours is never shared with her."
           className="mt-3"
         >
           <Dropdown
@@ -117,8 +117,8 @@ export function BrowserPage() {
         </Field>
 
         <p className="field-hint text-faint text-[11.5px] leading-[1.5] mt-3">
-          Lumine does not apply its own ad filter. Brave’s default Shields handle ads; YouTube may still show some ads or interrupt playback.
-          Close Lumine’s browser before reopening it for this choice to take effect.
+          Sayu does not apply its own ad filter. Brave’s default Shields handle ads; YouTube may still show some ads or interrupt playback.
+          Close Sayu’s browser before reopening it for this choice to take effect.
         </p>
 
         <div className="flex items-center gap-3 mt-4">

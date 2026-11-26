@@ -102,7 +102,7 @@ Ordered by severity, including risks the campaign could not eliminate.
 | A page can close the untrusted fence | **Critical** | FENCE-1. |
 | Invisible page text is read and fenced, not excluded | Medium | `TC-16-07` measured `zero-size text read=True` and `aria-hidden text read=True`. It stays inside the fence, so it is "facts", but a user cannot see the text that is influencing the model. Consider excluding zero-size/`aria-hidden` text or marking it explicitly. |
 | A refused page navigation replaces the page while reporting success | Medium | NAV-2. |
-| Native dialogs are answered by the driver, not by Lumine | Low | `TC-10-01`/`TC-10-03`. A page can trigger `beforeunload` and the navigation proceeds; there is no consent surface for it. |
+| Native dialogs are answered by the driver, not by Sayu | Low | `TC-10-01`/`TC-10-03`. A page can trigger `beforeunload` and the navigation proceeds; there is no consent surface for it. |
 | The human approval path is not exercised by this campaign | Scope | The harness records cards; it does not speak the question or answer "no". Covered by permission-gate unit tests, not by this evidence. |
 | Cross-origin data exposure through a frame | Untested | Iframe content is unsupported, so there is nothing to read — but the capability, when added, needs its own origin checks. |
 | Anti-automation interstitials | Environmental | 3 public sites. No attempt was made to bypass them. |

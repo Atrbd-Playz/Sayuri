@@ -1,4 +1,4 @@
-"""Compact tool-usage policy appended to Lumine's instructions.
+"""Compact tool-usage policy appended to Sayu's instructions.
 
 Two constraints shape this file, and they pull against each other.
 

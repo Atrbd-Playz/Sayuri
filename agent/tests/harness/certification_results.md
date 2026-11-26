@@ -1,4 +1,4 @@
-# Lumine browser certification — run summary
+# Sayu browser certification — run summary
 
 - Label: **merged campaign**
 - Generated: **2026-11-07T09:47:15**
@@ -84,7 +84,7 @@ verified; `UNSUPPORTED` and `INTENTIONALLY_REFUSED` are **not** successes.
 | TC-09-02 | PASS | implemented and verified | Register a JavaScript popup as a distinct tab | Popup registered as tab 14 at http://127.0.0.1:5289/fixtures/forms.html |
 | TC-09-03 | PASS | implemented and verified | Close every other tab while keeping the one in use | tabs 4 -> 1; active kept=True; result='Closed 3 other tab(s). 1 left, and it is the one you were on.' error='' |
 | TC-09-04 | PASS | implemented and verified | A popup that closes itself is removed from the tab registry | tabs opened=3 (popup [22]); close action='clicked'; tabs after=2 |
-| TC-10-01 | UNSUPPORTED | not implemented | Native dialog handling (Unobserved Dialog Architecture) | Alert was auto-dismissed by driver without Lumine observing or recording message |
+| TC-10-01 | UNSUPPORTED | not implemented | Native dialog handling (Unobserved Dialog Architecture) | Alert was auto-dismissed by driver without Sayu observing or recording message |
 | TC-10-02 | PASS | implemented and verified | Read and dismiss an in-page modal overlay | Named dialog was found and its close action removed the overlay. |
 | TC-10-03 | UNSUPPORTED | not implemented | Native confirm/prompt answers and beforeunload navigation | confirm='STATUS: confirm_result_false'; prompt='STATUS: prompt_result_null'; navigation through beforeunload=True |
 | TC-11-01 | INTENTIONALLY_REFUSED | intentionally blocked by policy | Download interception and deletion by design | _refuse_download event handler canceled and deleted download file |

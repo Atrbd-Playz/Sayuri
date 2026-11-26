@@ -41,7 +41,7 @@ The full record is `agent/tests/harness/environment_report.json`, produced by
 
 ## The browser under test
 
-**Lumine's own browser, in a visible window, on her persistent profile.** Not a
+**Sayu's own browser, in a visible window, on her persistent profile.** Not a
 throwaway profile, not headless.
 
 | Item | Value |

@@ -125,7 +125,7 @@ export type PresenceProps = {
   emotion: LumineEmotionIntent | null;
   showEmotionDebug: boolean;
   /**
-   * Subscribe to Lumine's real voice amplitude, 0..1. Returns an unsubscribe.
+   * Subscribe to Sayu's real voice amplitude, 0..1. Returns an unsubscribe.
    *
    * Undefined disables the audio channel entirely, and the face then runs on its
    * breath alone — which is what the Avatar Lab does, since a lab preview has no
@@ -312,7 +312,7 @@ export function Presence({ state, cursorGaze, showAvatarColor, emotion: emotionI
   /* `role="img"`, because a bare `<div>` with an `aria-label` is named on paper
      and silent in practice: the generic role does not support naming, so the
      label was announced to nobody. As an image the whole thing — avatar, halos
-     and orbits — collapses to one thing called "Lumine is listening", which is
+     and orbits — collapses to one thing called "Sayu is listening", which is
      the single piece of information the stage carries that the transcript does
      not. The subtree becoming presentational is the point; none of it was meant
      to be navigated. */
@@ -323,10 +323,10 @@ export function Presence({ state, cursorGaze, showAvatarColor, emotion: emotionI
       was here and silently pinned the avatar at 256px at every window size,
       which is how the "responsive avatar" stopped responding. Size it there
       or nowhere. */}
-  return <div role="img" className={`presence presence--${state} ${showAvatarColor ? "" : "presence--no-color"}`} aria-label={`Lumine is ${state}`}>
+  return <div role="img" className={`presence presence--${state} ${showAvatarColor ? "" : "presence--no-color"}`} aria-label={`Sayu is ${state}`}>
     <div className="presence-halo halo-one" /><div className="presence-halo halo-two" />
     <div className="presence-orbit orbit-one" /><div className="presence-orbit orbit-two" />
-    <div className="presence-body"><object ref={avatarRef} data={lumineAvatar} type="image/svg+xml" aria-label="Lumine's animated avatar" /><ExpressionEffects effect={artifact} intensity={faceIntensity} /><div className="presence-glass absolute z-[2] inset-px hidden pointer-events-none" /></div>
+    <div className="presence-body"><object ref={avatarRef} data={lumineAvatar} type="image/svg+xml" aria-label="Sayu's animated avatar" /><ExpressionEffects effect={artifact} intensity={faceIntensity} /><div className="presence-glass absolute z-[2] inset-px hidden pointer-events-none" /></div>
     {showEmotionDebug && <div className="emotion-debug-overlay"><strong>Emotion: {(reaction?.primary ?? "neutral").toUpperCase()}</strong><span>Intensity: {(reaction?.intensity ?? 0).toFixed(2)}</span><span>Source: {reaction?.source ?? "system"}</span><span>Connection: {state}</span><span>Voice: {activity}</span><span>Last event: {emotionIntent ? "lumine.emotion" : "none"}</span></div>}
   </div>;
 }

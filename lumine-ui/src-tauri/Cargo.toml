@@ -1,7 +1,7 @@
 [package]
 name = "lumine"
 version = "0.1.0"
-description = "Lumine - a local-first AI companion, by Abdur Rahman Toha"
+description = "Sayu - a local-first AI companion, by Abdur Rahman Toha"
 authors = ["Abdur Rahman Toha"]
 edition = "2021"
 
@@ -18,7 +18,7 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = [] }
+tauri = { version = "2", features = ["tray-icon"] }
 tauri-plugin-opener = "2"
 # The native folder picker for the Music settings screen. Added because there is
 # no other way to get a real filesystem path out of a desktop file dialog: an
@@ -38,4 +38,9 @@ serde_json = "1"
 # Credential storage for the AI Control Center. Default features select
 # Windows Credential Manager, macOS Keychain, and Linux Secret Service.
 keyring = "4"
+sherpa-onnx = "2.0.2"
+cpal = "0.16.0"
+tauri-plugin-single-instance = "2.5.5"
+tauri-plugin-global-shortcut = "2"
+winreg = "0.55"
 

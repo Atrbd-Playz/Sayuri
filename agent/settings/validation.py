@@ -1,4 +1,4 @@
-"""Configuration validation for Lumine voice profiles.
+"""Configuration validation for Sayu voice profiles.
 
 Rules live here, in the worker, rather than in React, so the settings UI cannot
 promise a combination the runtime will refuse. ``agent.py`` validates before it
@@ -218,7 +218,7 @@ def _resolve_stage(
                 "error",
                 "stage.unknown_provider",
                 f"{path}.provider",
-                f"{provider_id!r} is not a known Lumine provider.",
+                f"{provider_id!r} is not a known Sayu provider.",
             )
         )
         return None, None
@@ -285,7 +285,7 @@ def _check_voice(
                 "warn",
                 "voice.unknown",
                 path,
-                f"{voice!r} is not in Lumine's {provider.label} voice catalog.",
+                f"{voice!r} is not in Sayu's {provider.label} voice catalog.",
                 "It may still be a valid custom voice; this check only covers the curated list.",
             )
         )
@@ -796,12 +796,12 @@ def _check_tools(document: Mapping[str, Any], out: list[Diagnostic]) -> None:
 
     A warning, not an error, for the same reason as permissions and messaging: a
     mistyped tool id must not throw the whole document -- including the voice
-    profile -- back to the environment, because the result of that is Lumine
+    profile -- back to the environment, because the result of that is Sayu
     using settings the user did not choose.
 
     The *failure direction* is the part worth stating. An unknown value on a
     switch is read as ``on`` by the runtime: this key exists to reduce what
-    Lumine can do, so the only way to fail safe here is to not honour an
+    Sayu can do, so the only way to fail safe here is to not honour an
     instruction that was not understood. Which makes the *opposite* true of the
     tools that must fail closed -- ``send_whatsapp`` has a mode switch for that,
     and it treats an unreadable value as ``off``.
@@ -843,7 +843,7 @@ def _check_tools(document: Mapping[str, Any], out: list[Diagnostic]) -> None:
 #: The keys the routing layer reads out of ``desktop.browsers``. Declared here so the
 #: document can be checked against the set that is actually consulted -- a typo in
 #: a routing preference otherwise fails silently, which for "my default browser"
-#: means Lumine quietly picking a different one.
+#: means Sayu quietly picking a different one.
 ROUTING_BROWSER_NAME_KEYS = ("default", "desktopBrowser")
 ROUTING_BROWSER_FLAG_KEYS = ("ownBrowser", "preferOwnBrowser", "isolate")
 ROUTING_BROWSER_KEYS = ROUTING_BROWSER_NAME_KEYS + ROUTING_BROWSER_FLAG_KEYS
@@ -950,7 +950,7 @@ def _check_desktop(document: Mapping[str, Any], out: list[Diagnostic]) -> None:
 
 
 def _check_desktop_input(section: Mapping[str, Any], out: list[Diagnostic]) -> None:
-    """``desktop.input``: whether Lumine may drive the mouse and keyboard.
+    """``desktop.input``: whether Sayu may drive the mouse and keyboard.
 
     An error rather than a warning, which every other key in this file is not.
     The difference is the safe reading: ``off`` is the default and an
@@ -988,7 +988,7 @@ MEDIA_ENABLED_KEYS = ("on", "off")
 
 
 def _check_media(document: Mapping[str, Any], out: list[Diagnostic]) -> None:
-    """``media``: which folder Lumine may play from, and whether she may at all.
+    """``media``: which folder Sayu may play from, and whether she may at all.
 
     Three keys and one error. The shape problems are errors because the failure
     direction is the dangerous one: a ``library`` that is not a string, or an
@@ -1033,7 +1033,7 @@ def _check_media(document: Mapping[str, Any], out: list[Diagnostic]) -> None:
                 "media.library_invalid",
                 "media.library",
                 "media.library must be the path to one folder.",
-                "Lumine reads no path that is not a string.",
+                "Sayu reads no path that is not a string.",
             )
         )
 
@@ -1048,6 +1048,104 @@ def _check_media(document: Mapping[str, Any], out: list[Diagnostic]) -> None:
                 "Anything else is read as true, so subfolders are searched.",
             )
         )
+
+def _check_wake_lifecycle(document: Mapping[str, Any], out: list[Diagnostic]) -> None:
+    wake = _as_mapping(document.get("wake"))
+    enabled = wake.get("enabled")
+    if enabled is not None and enabled not in ("on", "off"):
+        out.append(_diag(
+            "error",
+            "wake.enabled_invalid",
+            "wake.enabled",
+            "Wake enablement must be 'on' or 'off'.",
+            "Choose a supported value; an unrecognised value is off.",
+        ))
+    if enabled == "on":
+        phrases = wake.get("phrases")
+        if not isinstance(phrases, list) or not phrases or any(
+            not isinstance(phrase, str) or not phrase.strip() for phrase in phrases
+        ):
+            out.append(_diag(
+                "error",
+                "wake.phrases_empty",
+                "wake.phrases",
+                "Wake is enabled but has no valid phrases.",
+            ))
+
+    input_device = wake.get("inputDevice")
+    if input_device is not None and not isinstance(input_device, str):
+        out.append(_diag(
+            "error",
+            "wake.input_device_invalid",
+            "wake.inputDevice",
+            "The selected wake microphone must be a device name or empty.",
+        ))
+
+    threshold = wake.get("threshold")
+    if threshold is not None:
+        try:
+            numeric = float(threshold)
+            if not 0.0 <= numeric <= 1.0:
+                raise ValueError
+        except (TypeError, ValueError):
+            out.append(_diag(
+                "warn",
+                "wake.threshold_range",
+                "wake.threshold",
+                "Wake threshold must be between 0 and 1.",
+            ))
+
+    cooldown = wake.get("cooldownMs")
+    if cooldown is not None:
+        try:
+            numeric = int(cooldown)
+            if not 100 <= numeric <= 10000:
+                raise ValueError
+        except (TypeError, ValueError):
+            out.append(_diag(
+                "warn",
+                "wake.cooldown_range",
+                "wake.cooldownMs",
+                "Wake cooldown must be between 100 and 10000 ms.",
+            ))
+
+    lifecycle = _as_mapping(document.get("lifecycle"))
+    timeout = lifecycle.get("idleTimeoutSeconds")
+    if timeout is not None:
+        try:
+            numeric = int(timeout)
+            if numeric != 0 and not 5 <= numeric <= 3600:
+                raise ValueError
+        except (TypeError, ValueError):
+            out.append(_diag(
+                "warn",
+                "lifecycle.idle_timeout_range",
+                "lifecycle.idleTimeoutSeconds",
+                "Idle timeout must be 0 or between 5 and 3600 seconds.",
+            ))
+    greeting = lifecycle.get("greeting")
+    if greeting is not None and greeting not in ("auto", "always", "never"):
+        out.append(_diag(
+            "error",
+            "lifecycle.greeting_invalid",
+            "lifecycle.greeting",
+            "Greeting policy must be 'auto', 'always', or 'never'.",
+        ))
+    autostart = lifecycle.get("autostart")
+    if autostart is not None and autostart not in ("on", "off"):
+        # An error rather than a warning, for the same reason `desktop.input`
+        # is one: this key *grants* something, so a value it does not recognise
+        # reads as off and the document goes on claiming a login entry it never
+        # wrote. That is the silent direction, and it is the one that makes a
+        # settings screen lie.
+        out.append(_diag(
+            "error",
+            "lifecycle.autostart_invalid",
+            "lifecycle.autostart",
+            "Autostart must be 'on' or 'off'.",
+            "An unrecognised value is read as off, so Sayu would not start "
+            "with Windows even though the document asks for it.",
+        ))
 
 
 def validate_document(
@@ -1078,6 +1176,7 @@ def validate_document(
     _check_tools(document, out)
     _check_desktop(document, out)
     _check_media(document, out)
+    _check_wake_lifecycle(document, out)
 
     profiles = document.get("profiles")
     if not isinstance(profiles, list) or not profiles:

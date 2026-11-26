@@ -525,7 +525,7 @@ class ReadinessTests(unittest.TestCase):
 class ProfileLockTests(unittest.TestCase):
     """A held directory is named as *hers*, and never instructs the user.
 
-    With full isolation (2026-11-04) Lumine's launches touch only her own
+    With full isolation (2026-11-04) Sayu's launches touch only her own
     user-data directory, so a directory held with no endpoint can only mean a
     browser of hers that stopped answering. The old sentence told the user to
     close *their* Brave windows -- that sharing no longer exists, and the
@@ -535,7 +535,7 @@ class ProfileLockTests(unittest.TestCase):
     def test_a_held_directory_is_named_as_hers_never_the_users(self):
         from agent.tools.browser import session
 
-        self.assertIn("Lumine's own browser directory", session.MSG_OWN_PROFILE_HELD)
+        self.assertIn("Sayu's own browser directory", session.MSG_OWN_PROFILE_HELD)
         self.assertIn("Nothing was done", session.MSG_OWN_PROFILE_HELD)
         self.assertNotIn("Close", session.MSG_OWN_PROFILE_HELD)
 
@@ -560,7 +560,7 @@ class ProfileLockTests(unittest.TestCase):
         """A diagnostic that keeps Chromium is single-use.
 
         The first probe run left the browser running, so the second was refused by
-        its own lock check -- reporting "a Lumine browser window is already open"
+        its own lock check -- reporting "a Sayu browser window is already open"
         about a window the user never opened. The abandoned browser's pipe to a
         dead driver then raised EPIPE on exit and printed a Node stack trace over
         the report. Both go away if the probe releases what it started.

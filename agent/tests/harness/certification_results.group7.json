@@ -1,5 +1,5 @@
 {
-  "campaign": "Lumine browser control certification",
+  "campaign": "Sayu browser control certification",
   "label": "group 7 (phases 18-19)",
   "generated_at": "2026-11-06T13:00:07",
   "tests_run": 3,
@@ -106,7 +106,7 @@
     }
   ],
   "environment": {
-    "profile": "Lumine's own persistent profile (LUMINE_CERT_PROFILE overrides)",
+    "profile": "Sayu's own persistent profile (LUMINE_CERT_PROFILE overrides)",
     "headless": "0",
     "allow_local": "1",
     "python": "3.14.0"
@@ -120,7 +120,7 @@
       "status": "PASS",
       "duration_ms": 4061.09,
       "preconditions": [
-        "Lumine's own persistent browser profile, with a visible window",
+        "Sayu's own persistent browser profile, with a visible window",
         "Local certification fixture server (plus a second origin)",
         "Approval stub enabled for test-only interactions"
       ],
@@ -142,7 +142,7 @@
       "status": "PASS",
       "duration_ms": 1719.33,
       "preconditions": [
-        "Lumine's own persistent browser profile, with a visible window",
+        "Sayu's own persistent browser profile, with a visible window",
         "Local certification fixture server (plus a second origin)",
         "Approval stub enabled for test-only interactions"
       ],
@@ -164,7 +164,7 @@
       "status": "PASS",
       "duration_ms": 1843.24,
       "preconditions": [
-        "Lumine's own persistent browser profile, with a visible window",
+        "Sayu's own persistent browser profile, with a visible window",
         "Local certification fixture server (plus a second origin)",
         "Approval stub enabled for test-only interactions"
       ],

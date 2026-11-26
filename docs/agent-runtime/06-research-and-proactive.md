@@ -94,7 +94,7 @@ paid for on every later turn."* Research needs the same treatment.
 
 ---
 
-# Phase 10 — Proactive Lumine
+# Phase 10 — Proactive Sayu
 
 - **Status:** ⏸ **deferred.** Not scheduled.
 

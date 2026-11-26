@@ -93,7 +93,7 @@ export function useConversation({ service = mockConversationService }: UseConver
    *
    * `clearMessages()` on connect was the old behaviour, and it is the single most
    * destructive thing this app did: a voice conversation *is* the record, and
-   * calling Lumine again used to throw the previous call away before the new one
+   * calling Sayu again used to throw the previous call away before the new one
    * had produced a word. So a second call was paid for with the first.
    *
    * A divider is the right replacement rather than a timestamp badge on every

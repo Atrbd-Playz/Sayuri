@@ -106,7 +106,7 @@ export function ModelsPage({
           </Hint>
         </div>
         <Field
-          label="How Lumine is put together"
+          label="How Sayu is put together"
           hint={
             isRealtime
               ? "The tabs below all name the same model, because a realtime model does all four jobs."
@@ -281,7 +281,7 @@ function PipelineStages({
         />
         {model?.requiresVad && (
           <p className="notice is-warning">
-            {model.label} transcribes whole segments rather than a stream, so Lumine waits for you to stop
+            {model.label} transcribes whole segments rather than a stream, so Sayu waits for you to stop
             speaking before it hears a word. A streaming model responds mid-turn.
           </p>
         )}
@@ -540,7 +540,7 @@ function RealtimeStages({
 /* ------------------------------------------------------------------------- */
 
 /**
- * What happens if you speak over Lumine.
+ * What happens if you speak over Sayu.
  *
  * On the turn-detection tab rather than in a settings block of its own, because
  * it is a property of the conversation rather than of any one stage: the same

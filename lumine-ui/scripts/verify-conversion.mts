@@ -118,7 +118,7 @@ for (const stage of ["stt", "llm", "tts", "vad"]) {
   const entry = loaded?.pipeline?.[stage];
   check(`${stage} kept its selection`, Boolean(entry?.provider && entry?.model), JSON.stringify(entry));
 }
-check("the voice Lumine is known by survived", loaded?.pipeline?.tts?.voice !== undefined);
+check("the voice Sayu is known by survived", loaded?.pipeline?.tts?.voice !== undefined);
 check(
   "the credential references survived",
   active.document?.providers?.groq?.enabled === true,

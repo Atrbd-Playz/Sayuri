@@ -38,6 +38,7 @@ from agent.settings.session_preferences import (
     JobPreferences,
     interruption_mode_from_metadata,
     job_preferences_from_metadata,
+    normalize_greeting_policy,
     normalize_profile_id,
 )
 
@@ -383,6 +384,12 @@ class PrecedenceTests(unittest.TestCase):
 
 
 class JobPreferencesTests(unittest.TestCase):
+    def test_greeting_policy_accepts_only_the_declared_choices(self):
+        self.assertEqual(normalize_greeting_policy("always"), "always")
+        self.assertEqual(normalize_greeting_policy("never"), "never")
+        self.assertEqual(normalize_greeting_policy("auto"), "auto")
+        self.assertEqual(normalize_greeting_policy("unexpected"), "auto")
+
     def test_legacy_metadata_still_yields_the_interruption_mode_only(self):
         metadata = json.dumps({"interruption_mode": "finish_response"})
         with mock.patch.dict(os.environ, {}, clear=True):

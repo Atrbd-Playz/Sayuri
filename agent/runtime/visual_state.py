@@ -1,4 +1,4 @@
-"""What Lumine can currently see, and how old that is.
+"""What Sayu can currently see, and how old that is.
 
 A frame that reaches the model is a photograph, not a video: the model has no way
 to know it was taken four seconds ago or ten minutes ago, and a description of an
@@ -11,7 +11,7 @@ It tracks five things and publishes them:
   events, so "the share stopped" is observed rather than inferred.
 * **How many frames** have been accepted, in order, and when the newest arrived.
 * **How many were dropped** for being stale or unchanged, which is what makes the
-  difference between "Lumine is looking at a live view" and "Lumine is looking at
+  difference between "Sayu is looking at a live view" and "Sayu is looking at
   one screenshot from before you switched tabs".
 * **Whether anything can arrive at all** -- the model's declared input
   modalities, and whether the operating system granted the capture. Both are
@@ -448,7 +448,7 @@ class VisualState:
             "dropped_unchanged": self.dropped_unchanged,
             # What a consumer reads instead of combining the rest: one ladder,
             # two readers, and the model gets the same value -- so the app
-            # saying "Lumine can see this" and her instructions saying
+            # saying "Sayu can see this" and her instructions saying
             # `vision_ready` cannot disagree, because they are one field.
             "phase": self.phase(),
             "vision_ready": self.vision_ready(),

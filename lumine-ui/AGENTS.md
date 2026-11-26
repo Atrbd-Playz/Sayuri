@@ -1,8 +1,8 @@
-# Lumine Frontend and Tauri Architecture
+# Sayu Frontend and Tauri Architecture
 
 ## This is not the whole product
 
-The full UI is **Lumine's home, not her existence**. She must be reachable by voice
+The full UI is **Sayu's home, not her existence**. She must be reachable by voice
 with no window open, and she must appear in a small transient island rather than
 opening this dashboard.
 
@@ -34,7 +34,7 @@ Consequences that apply to work in this directory *now*, before Phase 1 lands:
 - **Do not make this app a prerequisite for anything.** If a capability can only be
   reached from here, it is misfiled.
 
-## How does Lumine appear and behave?
+## How does Sayu appear and behave?
 
 The frontend is a React/Vite application inside a Tauri shell. The current UI is intentionally designed to feel like a dedicated AI companion rather than a conventional chatbot.
 
@@ -61,7 +61,7 @@ The app is configured in [lumine-ui/src-tauri/tauri.conf.json](lumine-ui/src-tau
 Verified implementation details:
 
 - Tauri app identifier: `com.art.lumine`
-- app title: `Lumine`
+- app title: `Sayu`
 - window dimensions: `800x600`
 - Vite dev server on `http://localhost:15173`. It is neither the Tauri-conventional
   `1420` nor Vite's own `5173`: Hyper-V/WSL redraws 100-port exclusion blocks inside
@@ -118,7 +118,7 @@ The main UI shell is in [lumine-ui/src/pages/Home.tsx](lumine-ui/src/pages/Home.
 It owns the page-level state for:
 
 - navigation (`nav`)
-- Lumine UI state (`idle`, `listening`, `thinking`, `speaking`)
+- Sayu UI state (`idle`, `listening`, `thinking`, `speaking`)
 - settings modal
 - conversation panel visibility
 
@@ -134,9 +134,9 @@ The home experience is organized as follows:
 - [lumine-ui/src/pages/Home.tsx](lumine-ui/src/pages/Home.tsx) — page shell, and the
   `Suspense` boundary every non-home destination loads behind
 - [lumine-ui/src/pages/home/components/MainSpace.tsx](lumine-ui/src/pages/home/components/MainSpace.tsx) — command surface, call bar, self-view
-- [lumine-ui/src/pages/home/components/VisionDeck.tsx](lumine-ui/src/pages/home/components/VisionDeck.tsx) - the one corner that answers "what is Lumine looking at": self-view, browser, desktop
+- [lumine-ui/src/pages/home/components/VisionDeck.tsx](lumine-ui/src/pages/home/components/VisionDeck.tsx) - the one corner that answers "what is Sayu looking at": self-view, browser, desktop
 - [lumine-ui/src/pages/home/components/CallBar.tsx](lumine-ui/src/pages/home/components/CallBar.tsx) — idle handset, then mute / camera / screen / end
-- [lumine-ui/src/pages/home/components/SelfView.tsx](lumine-ui/src/pages/home/components/SelfView.tsx) - the user's camera, and whether Lumine can see it
+- [lumine-ui/src/pages/home/components/SelfView.tsx](lumine-ui/src/pages/home/components/SelfView.tsx) - the user's camera, and whether Sayu can see it
 - [lumine-ui/src/pages/home/components/Presence.tsx](lumine-ui/src/pages/home/components/Presence.tsx) — animated avatar and state mapping
 - [lumine-ui/src/pages/home/components/ConversationPanel.tsx](lumine-ui/src/pages/home/components/ConversationPanel.tsx) — conversation activity panel, and the transcript's follow-the-tail rule
 - [lumine-ui/src/pages/home/components/ActivityTimeline.tsx](lumine-ui/src/pages/home/components/ActivityTimeline.tsx) — the Activity page: counters, category filter, dated rows
@@ -156,7 +156,7 @@ Three rules hold it together:
 
 - **One source, not two.** `useLocalMedia` exposes a single `active`, never two.
   LiveKit uses *only the most recently published video track*, so two independently
-  toggleable sources have a state where the app shows the camera while Lumine looks
+  toggleable sources have a state where the app shows the camera while Sayu looks
   at the screen — and the badge would be true of the track and false of the picture
   beside it.
 - **The model gates publication, and the platform gates capture.** These are two
@@ -186,7 +186,7 @@ Two vocabularies, and they are not interchangeable.
 - `booting`, `ready`, `sleeping`, `listening`, `thinking`, `speaking`, `error`, `shutting_down`, `stopped`
 
 Collapsing these is what made the original agent bug invisible: "the worker is
-running" is not "Lumine is listening", and a worker can be up while its LiveKit
+running" is not "Sayu is listening", and a worker can be up while its LiveKit
 registration is missing. Diagnostics reports `running` and `connected` separately for
 the same reason. `canServeRooms()` in `lib/agentRuntime.ts` is the honest test for
 "can this process answer a room".
@@ -247,7 +247,7 @@ Two reasons, and the second is the one that matters.
   box, a playlist rail, and every track in the folder — and the reported complaint
   was *"there's so much loading in the music settings"*. Most of that screen was a
   list of files a person cannot change.
-- **A text box matching characters is worse than Lumine matching words.** She
+- **A text box matching characters is worse than Sayu matching words.** She
   searches by what you *said*, tolerates spelling, and reads "vocal" as a version
   rather than as part of a title. Typing was strictly worse at the only job the
   widget could do.
@@ -382,7 +382,7 @@ Five rules carry it, and none are cosmetic:
   removes a grid track without changing a pixel of viewport, so `@container
   (max-width: 460px)` is what makes the ledger disappear beside the avatar rather
   than overlap it. Mirrors `.vision-deck` on the right: two corners, two questions
-  ("what is Lumine looking at" / "what is Lumine doing").
+  ("what is Sayu looking at" / "what is Sayu doing").
 - **The toast stack keeps errors and warnings only.** `handleToolResult` no longer
   calls `notify`; `toolToast.ts` survives as the *reducer* (`summarizeToolResult`
   gives the one readable line both the ledger row and any future surface draw),
@@ -474,7 +474,7 @@ Instead, it should consume high-level state and events such as:
   the file, which is why it is now wired rather than kept as a sketch.
 - `agent_*` is the **desktop layer's** view of the child process; `agent_runtime` is
   the **worker's own** `LUMINE_EVENT` stream, forwarded verbatim. Do not collapse
-  them -- "the worker is running" is not "Lumine is listening", and reading it as
+  them -- "the worker is running" is not "Sayu is listening", and reading it as
   such is what made the original agent bug invisible.
 
 ## System tray, window management, and wake word
@@ -495,7 +495,7 @@ Current gaps:
       *commands* the worker to enter one. LiveKit dispatch metadata plus the
       `LUMINE_EVENT` stream remain the seam.
 
-So the app is not yet a true “Lumine desktop companion” experience. It is a working
+So the app is not yet a true “Sayu desktop companion” experience. It is a working
 voice session with a presentation prototype around it.
 
 ## Tauri responsibilities to be built

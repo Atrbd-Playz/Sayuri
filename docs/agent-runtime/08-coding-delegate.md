@@ -13,23 +13,23 @@
   The island ([companion Phase 2](../../ROADMAP.md#phase-2--lumine-island))
   is the surface where work measured in minutes gets progress — a *consumer*,
   not a dependency.
-- **Origin:** user request, 2026-10-30 — *"Lumine should have access to control
+- **Origin:** user request, 2026-10-30 — *"Sayu should have access to control
   coding agents (opencode, Claude, Codex, Hermes etc). She should be able to
   make her own features and test, debug them."*
 
 This amends two recorded positions. [§9](#9-adr-draft-note--0015-and-0016) owns
 that decision; this section only
-names it: *"Lumine is not a coding agent"* (README, GSD table) and *"do not
+names it: *"Sayu is not a coding agent"* (README, GSD table) and *"do not
 extend to subagents"* (same table). Both are amended, not deleted.
 
 ---
 
 ## 1. Why
 
-Lumine has hands (`desktop_control`) and a browser, but building a feature —
+Sayu has hands (`desktop_control`) and a browser, but building a feature —
 reading a codebase, editing, running tests, reading failures, iterating — is
 minutes-to-hours of work that no voice turn is shaped for. External coding
-agents already exist and are good at exactly this. Lumine's contribution is the
+agents already exist and are good at exactly this. Sayu's contribution is the
 companion layer around them:
 
 - She receives a request from a voice sentence and turns it into a written
@@ -98,7 +98,7 @@ class CodingAgent(Protocol):
 
 | Adapter | Mechanism | Note for the implementer |
 | --- | --- | --- |
-| **OpenCode** | V2 is client–server: the HTTP API documented by the running server's `/openapi.json`, reachable locally via `opencode api get /api/info`, or the `@opencode/client` SDK. A shared background service owns sessions and permissions. | Deployed on this machine today — drive it once manually before writing the adapter. Its own permission model still applies on top of Lumine's gate; **two gates are not a loophole, they are additive refusals.** |
+| **OpenCode** | V2 is client–server: the HTTP API documented by the running server's `/openapi.json`, reachable locally via `opencode api get /api/info`, or the `@opencode/client` SDK. A shared background service owns sessions and permissions. | Deployed on this machine today — drive it once manually before writing the adapter. Its own permission model still applies on top of Sayu's gate; **two gates are not a loophole, they are additive refusals.** |
 | **Claude Code** | headless/print mode (`claude -p …`, JSON output). | Probe the exact invocation live before wiring. |
 | **Codex** | non-interactive execution subcommand with JSON output. | Probe live. |
 | **Hermes / generic** | a user-configured binary + argument template + result marker, configured per project in settings. | An agent that cannot show its output format refuses to be listed. |
@@ -169,7 +169,7 @@ Every item below is structural. None of it is a prompt instruction.
 Cards carry exactly: **(project, adapter, prompt summary, files touched,
 protected flag, estimated duration)**. A spoken question accompanies the card —
 a proposal that arrives only in a corner of a window is a question a person
-talking to Lumine will not notice ([permission_gate precedent](../../agent/runtime/permission_gate.py)).
+talking to Sayu will not notice ([permission_gate precedent](../../agent/runtime/permission_gate.py)).
 
 ---
 
@@ -208,7 +208,7 @@ terminated are reported separately, per
 
 ---
 
-## 7. What Lumine says
+## 7. What Sayu says
 
 | Moment | Who speaks |
 | --- | --- |
@@ -258,11 +258,11 @@ Both are **filed as drafts, status "Proposed — not accepted"**, on this date.
 This section carries the reasoning, and the decisions directory carries the
 records; whatever they say at approval time is the authority.
 
-**0015 — Lumine delegates engineering work to external coding agents.**
+**0015 — Sayu delegates engineering work to external coding agents.**
 
 **0015, reasoning.** Two recorded positions bear directly:
 
-- *"Lumine is not a coding agent"* ([agent-runtime README](README.md), GSD
+- *"Sayu is not a coding agent"* ([agent-runtime README](README.md), GSD
   table) — still intended true. She delegates; she does not become one. The
   distinction the original record was protecting — her *shape* as a voice
   companion, not a repo tool — is preserved by everything in §4–5.
@@ -279,7 +279,7 @@ resolved-then-compared to one task's worktree ([the same shape the attachment
 check proved](../../agent/tools/messaging/whatsapp_files.py)). It is never a
 model-facing verb. Full record: [0016](../decisions/0016-filesystem-write-scoped-worktrees.md).
 
-**0015, decision.** Lumine delegates to user-approved external coding agents:
+**0015, decision.** Sayu delegates to user-approved external coding agents:
 worktree-isolated, network per project and off by default, `destructive`
 authority, **propose-only** — nothing merges without the user, the worker never
 reloads itself, credential sanitization derived from the provider catalog.
@@ -323,7 +323,7 @@ user-visible permission state to undo.
   a user-approved spec, and every return a user-visible report.
 - No auto-approve mode, no "small diff" bypass of the gate; the protected set
   makes the card heavier, never skippable.
-- No IDE surface — Lumine reads the diff, she does not become an editor.
+- No IDE surface — Sayu reads the diff, she does not become an editor.
 
 ## 11. Stop conditions
 

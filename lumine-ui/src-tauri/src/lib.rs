@@ -4,10 +4,13 @@ mod credential_injection;
 mod credential_probe;
 mod credentials;
 // The native folder picker for the music library, and what is inside it.
+mod lifecycle;
 mod media;
 mod python_env;
+mod resident;
 mod settings_store;
 mod setup_status;
+mod wake;
 // Renders a candidate voice so the settings screen can play it back.
 mod voice_preview;
 
@@ -19,7 +22,7 @@ use std::sync::{Mutex, OnceLock};
 use agent_manager::{AgentManager, AgentStatus};
 use credentials::CredentialStore;
 use serde_json::Value;
-use tauri::Manager;
+use tauri::{Emitter, Manager};
 
 /// Run a blocking task on the async pool and return what it produced.
 ///
@@ -89,32 +92,174 @@ pub(crate) fn run_helper(script: &str, args: &[&str], action: &str) -> Result<Ve
 }
 
 #[tauri::command]
-fn start_agent(app: tauri::AppHandle, manager: tauri::State<'_, Mutex<AgentManager>>) -> Result<AgentStatus, String> {
-    let mut manager = manager.lock().map_err(|err| format!("Agent manager lock poisoned: {err}"))?;
+fn start_agent(
+    app: tauri::AppHandle,
+    manager: tauri::State<'_, Mutex<AgentManager>>,
+) -> Result<AgentStatus, String> {
+    let mut manager = manager
+        .lock()
+        .map_err(|err| format!("Agent manager lock poisoned: {err}"))?;
     manager.start(&app)
 }
 
 #[tauri::command]
-fn stop_agent(app: tauri::AppHandle, manager: tauri::State<'_, Mutex<AgentManager>>) -> Result<AgentStatus, String> {
-    let mut manager = manager.lock().map_err(|err| format!("Agent manager lock poisoned: {err}"))?;
+fn stop_agent(
+    app: tauri::AppHandle,
+    manager: tauri::State<'_, Mutex<AgentManager>>,
+) -> Result<AgentStatus, String> {
+    let mut manager = manager
+        .lock()
+        .map_err(|err| format!("Agent manager lock poisoned: {err}"))?;
     manager.stop(&app)
 }
 
 #[tauri::command]
-fn restart_agent(app: tauri::AppHandle, manager: tauri::State<'_, Mutex<AgentManager>>) -> Result<AgentStatus, String> {
-    let mut manager = manager.lock().map_err(|err| format!("Agent manager lock poisoned: {err}"))?;
+fn restart_agent(
+    app: tauri::AppHandle,
+    manager: tauri::State<'_, Mutex<AgentManager>>,
+) -> Result<AgentStatus, String> {
+    let mut manager = manager
+        .lock()
+        .map_err(|err| format!("Agent manager lock poisoned: {err}"))?;
     manager.restart(&app)
 }
 
 #[tauri::command]
-fn get_agent_status(app: tauri::AppHandle, manager: tauri::State<'_, Mutex<AgentManager>>) -> Result<AgentStatus, String> {
-    let mut manager = manager.lock().map_err(|err| format!("Agent manager lock poisoned: {err}"))?;
+fn get_agent_status(
+    app: tauri::AppHandle,
+    manager: tauri::State<'_, Mutex<AgentManager>>,
+) -> Result<AgentStatus, String> {
+    let mut manager = manager
+        .lock()
+        .map_err(|err| format!("Agent manager lock poisoned: {err}"))?;
     Ok(manager.get_status(&app))
 }
 
 #[tauri::command]
-fn get_agent_worker_status(app: tauri::AppHandle, manager: tauri::State<'_, Mutex<AgentManager>>) -> Result<AgentStatus, String> {
+fn get_agent_worker_status(
+    app: tauri::AppHandle,
+    manager: tauri::State<'_, Mutex<AgentManager>>,
+) -> Result<AgentStatus, String> {
     get_agent_status(app, manager)
+}
+
+#[tauri::command]
+fn show_dashboard(app: tauri::AppHandle) -> Result<(), String> {
+    resident::create_dashboard(&app)
+}
+
+#[tauri::command]
+fn show_island(app: tauri::AppHandle) -> Result<(), String> {
+    resident::show_island(&app)
+}
+
+#[tauri::command]
+fn hide_island(app: tauri::AppHandle) -> Result<(), String> {
+    resident::hide_island(&app)
+}
+
+/// Send the companion to sleep.
+///
+/// `cause` is ADR-0008 #6: every sleep is explained, so "why did she stop
+/// listening?" is answerable from the log rather than guessed at. An omitted
+/// or unrecognised cause still sleeps — a missing explanation must never be
+/// what keeps her awake — it just records no `idle_transition`, because the
+/// record's closed vocabulary is what makes it readable.
+///
+/// A sleep that changes nothing explains nothing, so the record is emitted
+/// only when the state actually moves. The tray's Quit and the wake-start
+/// failure path both call this without a cause and hit exactly that case.
+#[tauri::command]
+fn sleep_companion(app: tauri::AppHandle, cause: Option<String>) -> Result<(), String> {
+    let state = app.state::<std::sync::Arc<Mutex<lifecycle::Lifecycle>>>();
+    let mut lifecycle = state
+        .lock()
+        .map_err(|err| format!("Companion lifecycle lock poisoned: {err}"))?;
+    if lifecycle.state() == lifecycle::CompanionState::Sleeping {
+        return Ok(());
+    }
+    let cause = cause
+        .filter(|cause| resident::IDLE_CAUSES.contains(&cause.as_str()));
+    if let Some(cause) = &cause {
+        resident::publish_idle_transition(
+            &app,
+            serde_json::json!({ "action": "fired", "cause": cause }),
+        );
+    }
+    resident::publish_transition(&app, &mut lifecycle, lifecycle::Intent::Sleep);
+    Ok(())
+}
+
+/// Report that the island's quiet clock suspended or resumed (plan W7.2).
+///
+/// The clock lives in the island, because only the island sees an approval
+/// arrive and a tool record land; the record lives here so one process writes
+/// every `idle_transition`.
+#[tauri::command]
+fn idle_clock(
+    app: tauri::AppHandle,
+    action: String,
+    reason: Option<String>,
+) -> Result<(), String> {
+    resident::publish_idle_clock(&app, &action, reason.as_deref())
+}
+
+/// The companion's current state, for a surface that mounted mid-conversation.
+///
+/// `lifecycle_state` is an *event*, and an event only reaches a listener that
+/// was already attached. Opening the dashboard while Sayu is speaking in the
+/// island would otherwise show the resting face until the next transition —
+/// which could be the end of the conversation. This is the read that closes the
+/// gap, and it is a read: it never moves the machine.
+#[tauri::command]
+fn companion_state(app: tauri::AppHandle) -> Result<lifecycle::CompanionState, String> {
+    let state = app.state::<std::sync::Arc<Mutex<lifecycle::Lifecycle>>>();
+    let lifecycle = state
+        .lock()
+        .map_err(|err| format!("Companion lifecycle lock poisoned: {err}"))?;
+    Ok(lifecycle.state())
+}
+
+/// Mute or resume the wake detector, and say why.
+///
+/// `reason` is part of the contract rather than diagnostics: ADR-0009 #4
+/// requires the `suppression` record to carry it, and the listener's own log
+/// is the only place a *quiet* wake can be explained after the fact.
+#[tauri::command]
+fn set_wake_suppression(
+    app: tauri::AppHandle,
+    suppressed: bool,
+    reason: Option<String>,
+) -> Result<(), String> {
+    let reason = reason.unwrap_or_else(|| {
+        if suppressed {
+            "voice session active".to_string()
+        } else {
+            "session_ended".to_string()
+        }
+    });
+    resident::set_wake_suppressed(&app, suppressed, &reason);
+    Ok(())
+}
+
+#[tauri::command]
+fn list_wake_devices() -> Result<Vec<String>, String> {
+    wake::input_devices()
+}
+
+/// Apply what the Wake screen just saved: the listener *and* the login entry.
+///
+/// Both live on that screen, so both are applied from here. The entry used to
+/// be written only at launch, which made its switch read as broken — turning
+/// it on did nothing until the next reboot, and turning it off did nothing at
+/// all until then either.
+#[tauri::command]
+async fn apply_wake_settings(app: tauri::AppHandle) -> Result<(), String> {
+    run_off_thread("Applying wake settings", move || {
+        wake::apply_saved_config(&app)?;
+        resident::set_autostart(resident::autostart_requested(&app)?)
+    })
+    .await
 }
 
 /// Wait for the worker to register with LiveKit.
@@ -155,13 +300,21 @@ fn get_livekit_token(room: String, identity: String) -> Result<String, String> {
     if room.is_empty() || identity.is_empty() || room.len() > 128 || identity.len() > 128 {
         return Err("Invalid LiveKit session identity.".to_string());
     }
-    if !room.bytes().all(|byte| byte.is_ascii_alphanumeric() || b"-_".contains(&byte))
-        || !identity.bytes().all(|byte| byte.is_ascii_alphanumeric() || b"-_".contains(&byte))
+    if !room
+        .bytes()
+        .all(|byte| byte.is_ascii_alphanumeric() || b"-_".contains(&byte))
+        || !identity
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || b"-_".contains(&byte))
     {
         return Err("Invalid LiveKit session identity.".to_string());
     }
 
-    let output = run_helper("livekit_token.py", &[&room, &identity], "generate a LiveKit token")?;
+    let output = run_helper(
+        "livekit_token.py",
+        &[&room, &identity],
+        "generate a LiveKit token",
+    )?;
 
     String::from_utf8(output)
         .map(|token| token.trim().to_string())
@@ -170,7 +323,12 @@ fn get_livekit_token(room: String, identity: String) -> Result<String, String> {
 
 #[tauri::command]
 fn dispatch_agent(room: String, metadata: Option<String>) -> Result<String, String> {
-    if room.is_empty() || room.len() > 128 || !room.bytes().all(|byte| byte.is_ascii_alphanumeric() || b"-_".contains(&byte)) {
+    if room.is_empty()
+        || room.len() > 128
+        || !room
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || b"-_".contains(&byte))
+    {
         return Err("Invalid LiveKit room name.".to_string());
     }
     if let Some(value) = metadata.as_deref() {
@@ -179,7 +337,9 @@ fn dispatch_agent(room: String, metadata: Option<String>) -> Result<String, Stri
         }
         let parsed: serde_json::Value = serde_json::from_str(value)
             .map_err(|_| "Invalid agent session metadata.".to_string())?;
-        let mode = parsed.get("interruption_mode").and_then(serde_json::Value::as_str);
+        let mode = parsed
+            .get("interruption_mode")
+            .and_then(serde_json::Value::as_str);
         if !matches!(mode, Some("finish_response" | "barge_in")) {
             return Err("Invalid interruption mode.".to_string());
         }
@@ -189,7 +349,11 @@ fn dispatch_agent(room: String, metadata: Option<String>) -> Result<String, Stri
     if let Some(value) = metadata.as_deref() {
         args.push(value);
     }
-    let output = run_helper("livekit_dispatch.py", &args, "dispatch Lumine to the session room")?;
+    let output = run_helper(
+        "livekit_dispatch.py",
+        &args,
+        "dispatch Sayu to the session room",
+    )?;
 
     String::from_utf8(output)
         .map(|dispatch_id| dispatch_id.trim().to_string())
@@ -198,7 +362,12 @@ fn dispatch_agent(room: String, metadata: Option<String>) -> Result<String, Stri
 
 #[tauri::command]
 fn delete_livekit_room(room: String) -> Result<(), String> {
-    if room.is_empty() || room.len() > 128 || !room.bytes().all(|byte| byte.is_ascii_alphanumeric() || b"-_".contains(&byte)) {
+    if room.is_empty()
+        || room.len() > 128
+        || !room
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || b"-_".contains(&byte))
+    {
         return Err("Invalid LiveKit room name.".to_string());
     }
 
@@ -249,10 +418,11 @@ async fn get_provider_catalog() -> Result<Value, String> {
 
 pub(crate) fn read_provider_catalog() -> Result<Value, String> {
     let stdout = python_env::run_agent_script("provider_catalog.py", &[])?;
-    serde_json::from_str(&stdout).map_err(|err| format!("The provider catalog was not valid JSON: {err}"))
+    serde_json::from_str(&stdout)
+        .map_err(|err| format!("The provider catalog was not valid JSON: {err}"))
 }
 
-/// The tool registry, for the same reason: one list of what Lumine can do.
+/// The tool registry, for the same reason: one list of what Sayu can do.
 ///
 /// Generated from `agent/tools/tools_registry.py` rather than written in the
 /// frontend, because a hardcoded list here would drift the first time a tool was
@@ -337,7 +507,7 @@ fn clear_tool_catalog() {
     }
 }
 
-/// What Lumine can do, as data.
+/// What Sayu can do, as data.
 ///
 /// Generated from `agent/tools/tools_registry.py` rather than written in the
 /// frontend, because a hardcoded list here would drift the first time a tool was
@@ -361,7 +531,7 @@ async fn get_tool_catalog() -> Result<Value, String> {
 
 #[tauri::command]
 async fn open_browser() -> Result<(), String> {
-    run_off_thread("Opening Lumine's browser", || {
+    run_off_thread("Opening Sayu's browser", || {
         let output = python_env::run_agent_script("open_browser.py", &[])?;
         if output.trim().is_empty() {
             return Err("The browser helper did not confirm that a browser opened.".to_string());
@@ -373,12 +543,13 @@ async fn open_browser() -> Result<(), String> {
 
 fn read_tool_catalog() -> Result<Value, String> {
     let stdout = python_env::run_agent_script("tool_catalog.py", &[])?;
-    serde_json::from_str(&stdout).map_err(|err| format!("The tool catalog was not valid JSON: {err}"))
+    serde_json::from_str(&stdout)
+        .map_err(|err| format!("The tool catalog was not valid JSON: {err}"))
 }
 
 /// Which models a local model server is serving.
 ///
-/// The catalog is a list Lumine knows about; a server is a list that server knows
+/// The catalog is a list Sayu knows about; a server is a list that server knows
 /// about, and they are not the same list. Someone with `qwen3:8b` pulled has never
 /// heard of it, so a chooser that only offers the catalog is answering "no" to a
 /// model that is sitting right there.
@@ -455,8 +626,9 @@ fn save_config(app: tauri::AppHandle, document: Value) -> Result<(), String> {
     let outcome = settings_store::save(&path, &document)
         .map_err(|err| err.to_string())
         .and_then(|()| {
-            settings_store::load(&path)
-                .map_err(|err| format!("The configuration was written but could not be read back: {err}"))
+            settings_store::load(&path).map_err(|err| {
+                format!("The configuration was written but could not be read back: {err}")
+            })
         });
     if let Ok(mut slots) = catalog_cache().lock() {
         slots.remove(CATALOG_CONFIG);
@@ -583,6 +755,9 @@ fn validate_config_blocking(document: String) -> Result<Value, String> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            let _ = resident::create_dashboard(app);
+        }))
         .plugin(tauri_plugin_opener::init())
         // The native folder picker. Registered from Rust rather than reached from
         // the webview, so the Music screen asks for a folder through an ordinary
@@ -594,6 +769,8 @@ pub fn run() {
         // way every other permission answer does.
         .plugin(tauri_plugin_notification::init())
         .manage(Mutex::new(AgentManager::default()))
+        .manage(std::sync::Arc::new(Mutex::new(lifecycle::Lifecycle::new())))
+        .manage(wake::WakeService::default())
         .invoke_handler(tauri::generate_handler![
             start_agent,
             stop_agent,
@@ -601,6 +778,15 @@ pub fn run() {
             get_agent_status,
             get_agent_worker_status,
             wait_for_agent_worker,
+            show_dashboard,
+            show_island,
+            hide_island,
+            sleep_companion,
+            idle_clock,
+            companion_state,
+            set_wake_suppression,
+            list_wake_devices,
+            apply_wake_settings,
             get_livekit_token,
             dispatch_agent,
             delete_livekit_room,
@@ -623,6 +809,35 @@ pub fn run() {
             media::queue_music
         ])
         .setup(|app| {
+            resident::configure_resident(app.handle())?;
+            use tauri_plugin_global_shortcut::{Code, Modifiers, ShortcutState};
+            app.handle().plugin(
+                tauri_plugin_global_shortcut::Builder::new()
+                    .with_shortcuts(["ctrl+shift+space"])?
+                    .with_handler(|app, shortcut, event| {
+                        if event.state == ShortcutState::Pressed
+                            && shortcut.matches(Modifiers::CONTROL | Modifiers::SHIFT, Code::Space)
+                        {
+                            if let Err(err) = resident::toggle_island(app) {
+                                eprintln!("[ISLAND] shortcut failed: {err}");
+                            }
+                        }
+                    })
+                    .build(),
+            )?;
+            // No `CloseRequested` handler, and that is Q1's binding condition
+            // rather than an omission. A hidden dashboard costs 479-501 MB
+            // measured, so "close = hide" would keep the expensive window alive
+            // under a titlebar X that says otherwise; the dashboard is now
+            // created on demand (`resident::create_dashboard`, ~144 ms) and
+            // destroyed on close. The app itself stays resident because the
+            // island window always exists -- closing the dashboard exits
+            // nothing.
+            //
+            // The handler that used to be here was dead regardless: it looked
+            // up `main` at setup, and `tauri.conf.json` declares
+            // `"app.windows": []`, so the lookup was always `None`.
+
             // The identifier moved from `com.art.lumine-ui` to `com.art.lumine`,
             // which moved `app_local_data_dir()` and with it the saved settings.
             // Converge on the new location once, so the user's profiles do not
@@ -639,17 +854,24 @@ pub fn run() {
                     Err(err) => eprintln!("[LUMINE][CONFIG] settings migration skipped: {err}"),
                 }
             }
+            let wake_app = app.handle().clone();
+            std::thread::spawn(move || {
+                if let Err(err) = wake::apply_saved_config(&wake_app) {
+                    eprintln!("[WAKE] listener unavailable: {err}");
+                    let _ = wake_app.emit("wake_error", serde_json::json!({"message": err}));
+                }
+            });
             Ok(())
         })
         .build(tauri::generate_context!())
         .expect("error while running tauri application")
-            .run(|app_handle, event| {
-                if matches!(event, tauri::RunEvent::ExitRequested { .. }) {
-                    if let Some(manager) = app_handle.try_state::<Mutex<AgentManager>>() {
-                        if let Ok(mut manager) = manager.lock() {
-                            let _ = manager.stop(app_handle);
-                        }
+        .run(|app_handle, event| {
+            if matches!(event, tauri::RunEvent::ExitRequested { .. }) {
+                if let Some(manager) = app_handle.try_state::<Mutex<AgentManager>>() {
+                    if let Ok(mut manager) = manager.lock() {
+                        let _ = manager.stop(app_handle);
                     }
                 }
-            });
+            }
+        });
 }

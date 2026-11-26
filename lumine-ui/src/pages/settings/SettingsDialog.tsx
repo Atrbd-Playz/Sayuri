@@ -194,7 +194,7 @@ export function SettingsDialog({
       >
         <aside className="settings-rail">
           <header>
-            <p className="eyebrow">Lumine</p>
+            <p className="eyebrow">Sayu</p>
             <h2 id="settings-title">Settings</h2>
             <p id="settings-summary" className="settings-rail-summary">
               {current?.description}

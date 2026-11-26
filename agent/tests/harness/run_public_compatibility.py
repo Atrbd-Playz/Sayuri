@@ -279,7 +279,7 @@ async def _run() -> dict:
     return {
         "scope": "Public unauthenticated GET navigation, observation, and semantic heading lookup only.",
         "non_destructive": True,
-        "browser": "Lumine's own persistent profile, visible window",
+        "browser": "Sayu's own persistent profile, visible window",
         "site_count": len(results),
         "status_counts": counts,
         "results": results,

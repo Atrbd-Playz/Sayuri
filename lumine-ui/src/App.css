@@ -1,7 +1,7 @@
 /* ==========================================================================
    Tailwind entry point.
 
-   This is the only file that imports Tailwind. Lumine's own stylesheet
+   This is the only file that imports Tailwind. Sayu's own stylesheet
    follows, so the whole app is one cascade with one order. We avoid
    importing every weight/subset of the bundled fonts — the UI only uses
    400/500/700 and latin subsets, and a desktop app should not pull Cyrillic/
@@ -75,7 +75,7 @@
   /*
    * Depth, not borders.
    *
-   * Lumine's surfaces are separated by value and depth rather than by a stroke
+   * Sayu's surfaces are separated by value and depth rather than by a stroke
    * around each one: a panel that is a little lighter than the canvas behind it
    * reads as a panel without a single `border` in the cascade. These are the only
    * three depths in the app, so a rebuilt surface picks one and the whole thing

@@ -102,7 +102,7 @@ export function Sidebar({
             <Icon name={collapsed ? "expand" : "collapse"} size={15} />
           </span>
         </button>
-        <span>Lumine</span>
+        <span>Sayu</span>
       </div>
 
       <nav aria-label="Main navigation" className="sidebar-nav">

@@ -23,7 +23,7 @@
     },
     {
       "id": "lumine-default",
-      "name": "Lumine Default",
+      "name": "Sayu Default",
       "kind": "pipeline",
       "pipeline": {
         "stt": { "provider": "groq", "model": "whisper-large-v3-turbo", "language": "en" },

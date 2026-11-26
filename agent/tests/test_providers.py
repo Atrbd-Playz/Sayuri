@@ -71,7 +71,7 @@ class CatalogIntegrityTests(unittest.TestCase):
         self.assertTrue(live_voices.issubset({voice.id for voice in google.voices}))
 
     def test_the_current_lumine_voice_is_still_catalogued(self):
-        # Dropping it would silently change how Lumine sounds for anyone whose
+        # Dropping it would silently change how Sayu sounds for anyone whose
         # saved profile still references it.
         cartesia = PROVIDERS["cartesia"]
         self.assertIsNotNone(cartesia.get_voice("002622d8-19d0-4567-a16a-f99c7397c062"))
@@ -140,7 +140,7 @@ class CatalogIntegrityTests(unittest.TestCase):
     def test_preferred_providers_are_the_ones_the_worker_uses(self):
         # Groq for speech and language, Cartesia for the voice, Silero locally.
         # If this drifts from agent/.env, switching stack type in the settings
-        # screen silently moves Lumine to another vendor.
+        # screen silently moves Sayu to another vendor.
         self.assertEqual(PROVIDERS["groq"].preferred_for, ("stt", "llm"))
         self.assertEqual(PROVIDERS["cartesia"].preferred_for, ("tts",))
         self.assertEqual(PROVIDERS["silero"].preferred_for, ("vad",))
@@ -189,7 +189,7 @@ class CatalogIntegrityTests(unittest.TestCase):
         back to a settings field.
 
         The mapping is asserted, not just membership: `OptionDefinition.keyword`
-        is what exists precisely so Lumine can call these `voice` and `speed`
+        is what exists precisely so Sayu can call these `voice` and `speed`
         while still handing the plugin its own spelling.
         """
         try:
@@ -368,7 +368,7 @@ class LocalModelProviderTests(unittest.TestCase):
 
         A local 8B model is a worse conversation partner than a hosted one.
         Seeding a new stage onto it because it happens to be listed would be
-        Lumine making that trade on the user's behalf.
+        Sayu making that trade on the user's behalf.
         """
         self.assertEqual(self.provider.preferred_for, ())
         self.assertIsNone(self.provider.default_for("llm"))
@@ -467,7 +467,7 @@ class ProviderLookupTests(unittest.TestCase):
             for provider in providers:
                 model = provider.default_for(capability)  # type: ignore[arg-type]
                 if model is None:
-                    # Only legal if Lumine never seeds a stage from this provider.
+                    # Only legal if Sayu never seeds a stage from this provider.
                     # A default that exists but is not `preferred_for` still has to
                     # be usable, because a person can pick it by hand.
                     self.assertNotIn(
@@ -636,7 +636,7 @@ class PublicCatalogTests(unittest.TestCase):
             "requiresVad", "realtime", "nativeAudio", "textOnlyModality",
             "finishResponse", "proactivity", "affectiveDialog",
             "asyncFunctionCalling", "languages", "preferredFor", "thinkingLevels", "options",
-            # What Lumine can hand the model. The capability screen draws a matrix
+            # What Sayu can hand the model. The capability screen draws a matrix
             # from it and the camera control reads it, so a stage that silently
             # received nothing would be a control that silently lies.
             "inputModalities",

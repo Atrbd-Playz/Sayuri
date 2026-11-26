@@ -81,8 +81,8 @@ export const DEFAULT_THEME_PRESETS: Record<keyof ThemePalettes, Record<string, A
  * kind of detail that makes a presence feel like a template.
  */
 export const STATE_COPY: Record<LumineState, { eyebrow: string; title: string; detail: string }> = {
-  idle: { eyebrow: "Lumine · resting", title: "Here whenever you are, Master.", detail: "Start a call and I’ll be right with you." },
-  connecting: { eyebrow: "Reaching Lumine", title: "One moment, Master.", detail: "Waking the worker and joining the room." },
+  idle: { eyebrow: "Sayu · resting", title: "Here whenever you are, Master.", detail: "Start a call and I’ll be right with you." },
+  connecting: { eyebrow: "Reaching Sayu", title: "One moment, Master.", detail: "Waking the worker and joining the room." },
   online: { eyebrow: "Voice channel open", title: "I’m here.", detail: "Say anything — I’ll pick it up." },
   listening: { eyebrow: "Listening", title: "I’m listening.", detail: "Speak naturally — I’ll keep the context." },
   thinking: { eyebrow: "Thinking", title: "Working on it.", detail: "Putting the next best step together." },

@@ -11,7 +11,7 @@ import { Hint } from "./hint";
  * `true` into a field. That only works if you already know the field wants
  * `true` — and it is the one setting in the product where a typo is not
  * out-of-range but simply *the other setting*. Nothing rejects it: the field
- * accepts `ture`, the worker reads it as neither true nor false, and Lumine does
+ * accepts `ture`, the worker reads it as neither true nor false, and Sayu does
  * the other thing forever.
  *
  * ## This is not a third picker
@@ -35,7 +35,7 @@ export type SwitchProps = {
   /** `"true"` / `"false"` / `""` when the profile saved nothing. */
   value: string;
   onChange: (value: string) => void;
-  /** What Lumine does when nothing is saved. The catalog's own default. */
+  /** What Sayu does when nothing is saved. The catalog's own default. */
   fallback?: boolean;
   /** The explanation behind the `?`. */
   help?: string;
@@ -132,7 +132,7 @@ export function Switch({ label, value, onChange, fallback = false, help, hideLab
           Rendered inline rather than only in the tooltip, for the same reason
           every other caveat in the settings is: the tooltip is invisible to
           touch and absent from a screenshot, and this is the one case where the
-          saved value is not a value Lumine is using.
+          saved value is not a value Sayu is using.
         */}
         {trimmed !== "" && parsed === null && (
           <p className="max-w-[46ch] text-[11.5px] leading-relaxed text-faint">

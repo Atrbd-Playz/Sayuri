@@ -404,7 +404,7 @@ async def web_control(
     position: str = "",
     for_model: bool = False,
 ) -> str:
-    """Drive a page in Lumine's own browser by what the controls *are*.
+    """Drive a page in Sayu's own browser by what the controls *are*.
 
     Use this when a control has to be *found* rather than counted -- "the search
     box", "the second video", "the size dropdown". Use `browse` instead when you
@@ -425,7 +425,7 @@ async def web_control(
 
     Prefer the structured `read` result. Use `screenshot` only when appearance
     or visual content (such as a canvas, map, or chart) is needed beyond that
-    text; set `for_model=true` when Lumine herself needs to inspect the image.
+    text; set `for_model=true` when Sayu herself needs to inspect the image.
 
     **"open" reuses the tab in use; "tab new" adds one.** When the user wants to
     keep what is on screen, use "tab new" with the url -- "open" navigates the
@@ -442,7 +442,7 @@ async def web_control(
 
     Every action checks what it did and reports it. A click that does not move the
     page says so rather than claiming it worked. Submitting a form always asks
-    first, and password fields are refused -- Lumine never types passwords.
+    first, and password fields are refused -- Sayu never types passwords.
     References go stale after any action; `read` again before the next one.
 
     Open shadow roots are included in discovery, and an iframe can be selected

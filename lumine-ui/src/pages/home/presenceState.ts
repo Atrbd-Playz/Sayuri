@@ -1,6 +1,6 @@
 import type { LumineVoiceConnectionState } from "../../features/voice/useLumineVoice";
 import type { ConversationAgentStatus } from "./conversation/types";
-import type { LumineState } from "./types";
+import type { CompanionState, LumineState } from "./types";
 
 /**
  * The two mappings that decide what the user is told is happening.
@@ -85,4 +85,37 @@ export const CONVERSATION_STATUS_BY_PRESENCE: Record<LumineState, ConversationAg
   thinking: "thinking",
   speaking: "speaking",
   error: "error",
+};
+
+/**
+ * Companion lifecycle -> what the presence layer shows.
+ *
+ * The dashboard used to know only about *its own* voice session, so it could say
+ * nothing about a conversation happening in the island. The lifecycle event is
+ * the one answer both surfaces can render (ADR-0005), and this is the dashboard's
+ * translation of it.
+ *
+ * Seven of the eight map onto a face the presence layer already has. Two choices
+ * are deliberate and worth naming:
+ *
+ * - `EXECUTING` draws `thinking`. A tool running *is* thinking, from the user's
+ *   side: the difference between "considering" and "doing the thing" is exactly
+ *   the stage ledger's job, and the avatar is not the place to spend it.
+ * - `IDLE` draws `listening`, not `idle`. The companion only reaches `IDLE` while
+ *   awake and waiting for the next thing — that is a listening posture, and
+ *   drawing the resting `idle` face would claim she had gone when she has not.
+ *   `SLEEPING`, the actually-absent state, is `idle`.
+ *
+ * Total over `CompanionState`, so a state added to the Rust enum without a face
+ * fails the build here rather than rendering as whatever the fallback was.
+ */
+export const LUMINE_STATE_BY_COMPANION: Record<CompanionState, LumineState> = {
+  SLEEPING: "idle",
+  WAKING: "connecting",
+  LISTENING: "online",
+  THINKING: "thinking",
+  EXECUTING: "thinking",
+  SPEAKING: "speaking",
+  IDLE: "listening",
+  ERROR: "error",
 };

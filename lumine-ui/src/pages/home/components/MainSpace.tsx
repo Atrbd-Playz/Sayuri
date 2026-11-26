@@ -42,13 +42,13 @@ type MainSpaceProps = {
   /** Turn a source on or off. Publishes when the model is able to read it. */
   onMediaToggle: (source: "camera" | "screen") => void;
   /**
-   * The last screenshot Lumine's browser sent, or null.
+   * The last screenshot Sayu's browser sent, or null.
    *
    * A picture, so it is a prop of its own rather than something derived from the
    * conversation: it must not land in the transcript, which accumulates and would
    * then hold a base64 JPEG for the life of the session. Drawn above the
    * self-view and stacked with it rather than replacing it — a user sharing their
-   * screen *and* having Lumine browse are two facts, not one.
+   * screen *and* having Sayu browse are two facts, not one.
    */
   browserPreview: {
     image: string;
@@ -61,7 +61,7 @@ type MainSpaceProps = {
    * The window `desktop_control` is working in, when it is in use.
    *
    * Carried alongside `browserPreview` rather than replacing it: a user can
-   * plausibly have Lumine driving a desktop app *and* browsing at once, and
+   * plausibly have Sayu driving a desktop app *and* browsing at once, and
    * collapsing two different capabilities into one "what is she looking at"
    * question would lose whichever one was not rendered.
    */
@@ -200,9 +200,9 @@ export function MainSpace({
   const live = LIVE_STATES.includes(sessionStatus);
   // One source, because the room only ever uses one. `media.active` is already
   // exclusive, so the preview cannot be showing a different track from the one
-  // Lumine is looking at.
+  // Sayu is looking at.
   //
-  // This is a pass-through and nothing more. What Lumine can *see* — the
+  // This is a pass-through and nothing more. What Sayu can *see* — the
   // worker's phase, and the one sentence that says so — is decided inside
   // `VisionDeck`, which is the only thing that renders it; keeping the state
   // here produced a second reader of the same fact in the file that used to
@@ -278,7 +278,7 @@ export function MainSpace({
               onClick={onOpenBrowser}
               disabled={browserOpening}
               aria-busy={browserOpening}
-              aria-label={browserOpening ? "Opening Lumine's browser" : "Open Lumine's browser"}
+              aria-label={browserOpening ? "Opening Sayu's browser" : "Open Sayu's browser"}
               title={browserOpening ? "Opening browser…" : "Open browser"}
             >
               <Icon name="globe" size={16} />
@@ -334,7 +334,7 @@ export function MainSpace({
         </div>
 
         {/*
-          Everything Lumine is looking at, in one column.
+          Everything Sayu is looking at, in one column.
 
           This used to be four separate surfaces: a full-width `.share-strip`
           under the header, and three absolutely-positioned cards (self-view,
@@ -360,7 +360,7 @@ export function MainSpace({
         {/*
           Live tool activity and a task's steps, on the left of the avatar.
 
-          This is where "Lumine is working" belongs to live: a ledger beside the
+          This is where "Sayu is working" belongs to live: a ledger beside the
           stage rather than a toast in the bottom-left stack, because the toast
           stack is persistent and six calls in one turn bury the only line a
           person needed. It renders null when there is nothing running, so the

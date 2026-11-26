@@ -170,7 +170,8 @@ fn render(provider: &str, fragment: Value, text: Option<String>) -> Result<Voice
             payload["phrase"] = Value::String(text);
         }
     }
-    let request = serde_json::to_string(&payload).map_err(|err| format!("Could not read the voice settings: {err}"))?;
+    let request = serde_json::to_string(&payload)
+        .map_err(|err| format!("Could not read the voice settings: {err}"))?;
 
     let mut command = Command::new(python_env::python_bin()?);
     command
@@ -237,7 +238,8 @@ fn render(provider: &str, fragment: Value, text: Option<String>) -> Result<Voice
             // Not our JSON, so the script failed before it could report properly.
             // Its last stderr line is the traceback's conclusion, which is more
             // use than "invalid output".
-            return Err(last_line(&err).unwrap_or_else(|| "The voice preview did not return audio.".to_string()));
+            return Err(last_line(&err)
+                .unwrap_or_else(|| "The voice preview did not return audio.".to_string()));
         }
     };
 
@@ -334,7 +336,8 @@ mod tests {
     #[test]
     fn the_last_stderr_line_is_the_cause_not_the_traceback() {
         // A traceback's final line is the exception; the ones above it are frames.
-        let stderr = b"Traceback (most recent call last):\n  File \"x\", line 1\nRuntimeError: no key\n";
+        let stderr =
+            b"Traceback (most recent call last):\n  File \"x\", line 1\nRuntimeError: no key\n";
         assert_eq!(last_line(stderr).as_deref(), Some("RuntimeError: no key"));
     }
 
@@ -381,8 +384,10 @@ mod tests {
         // The script is the only thing that knows whether a rejected value was a
         // missing key, a bad emotion name, or a rate out of range. Replacing its
         // message with a generic one would throw away the part the user can act on.
-        let err = judge(envelope(r#"{"ok":false,"error":"CARTESIA_API_KEY is not set"}"#))
-            .expect_err("a failure");
+        let err = judge(envelope(
+            r#"{"ok":false,"error":"CARTESIA_API_KEY is not set"}"#,
+        ))
+        .expect_err("a failure");
         assert_eq!(err, "CARTESIA_API_KEY is not set");
     }
 

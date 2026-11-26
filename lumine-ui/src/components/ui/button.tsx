@@ -5,7 +5,7 @@ import { cn } from "cn"
 /**
  * The shared button primitive.
  *
- * Colours come from Lumine's own tokens rather than the shadcn defaults, so a
+ * Colours come from Sayu's own tokens rather than the shadcn defaults, so a
  * primitive dropped into the app inherits the active palette — including a
  * custom one — instead of arriving as a grey rectangle from another theme.
  */

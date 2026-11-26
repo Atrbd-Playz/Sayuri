@@ -1,4 +1,4 @@
-"""Deterministic local HTTP test server for Lumine browser certification.
+"""Deterministic local HTTP test server for Sayu browser certification.
 
 Two instances of this server are used by the suite. One is the "same origin"
 origin for the fixtures; a second instance is a *different port*, which makes it
@@ -134,7 +134,7 @@ class CertificationServerHandler(BaseHTTPRequestHandler):
 
         if path == "/api/download":
             filename = query.get("file", ["test_download.txt"])[0]
-            content = b"Lumine browser certification test download payload"
+            content = b"Sayu browser certification test download payload"
             self._send(
                 200,
                 content,
@@ -221,7 +221,7 @@ class CertificationServerHandler(BaseHTTPRequestHandler):
             elif "multipart/form-data" in content_type:
                 response["upload_markers"] = {
                     "filename": b'filename="' in body,
-                    "file_bytes": body.count(b"Lumine synthetic upload"),
+                    "file_bytes": body.count(b"Sayu synthetic upload"),
                 }
             self._json(response)
             return

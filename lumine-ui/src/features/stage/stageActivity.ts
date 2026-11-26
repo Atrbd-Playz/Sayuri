@@ -1,5 +1,5 @@
 /**
- * What Lumine is doing, right now, as one small model the stage can draw.
+ * What Sayu is doing, right now, as one small model the stage can draw.
  *
  * ## Why this is a store and not a hook's state
  *

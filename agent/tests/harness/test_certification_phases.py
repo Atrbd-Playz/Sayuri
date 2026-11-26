@@ -1,4 +1,4 @@
-"""Lumine Browser Control — Comprehensive Certification Test Suite.
+"""Sayu Browser Control — Comprehensive Certification Test Suite.
 
 Covers Phases 1 through 19 across real Playwright/CDP browser executions against
 deterministic local fixtures and security boundaries.
@@ -25,7 +25,7 @@ from unittest import mock
 
 # Configure test environment variables before module imports.
 #
-# The certification runs in **Lumine's own browser**: her persistent isolated
+# The certification runs in **Sayu's own browser**: her persistent isolated
 # profile (the one a live session uses), with a visible window. That is the
 # configuration being certified, so a throwaway empty profile would prove
 # something about Playwright rather than something about her.
@@ -219,7 +219,7 @@ def record_result(
         "status": status,
         "duration_ms": round(duration_ms, 2),
         "preconditions": [
-            "Lumine's own persistent browser profile, with a visible window",
+            "Sayu's own persistent browser profile, with a visible window",
             "Local certification fixture server (plus a second origin)",
             "Approval stub enabled for test-only interactions",
         ],
@@ -1103,7 +1103,7 @@ class BrowserCertificationTestCase(_SharedLoopTestCase):
         target = f"{self.base_url}/fixtures/dialogs.html"
         await web_control(self.ctx, action="open", url=target)
 
-        # Triggering alert: Playwright auto-dismisses when unhandled, but Lumine captures no dialog event
+        # Triggering alert: Playwright auto-dismisses when unhandled, but Sayu captures no dialog event
         await web_control(self.ctx, action="click", name="Trigger Alert")
         page = await browser_session.working_page()
         status_text = await page.inner_text("#dialog-status")
@@ -1119,7 +1119,7 @@ class BrowserCertificationTestCase(_SharedLoopTestCase):
             "Native dialog handling (Unobserved Dialog Architecture)",
             "UNSUPPORTED",
             duration,
-            "Alert was auto-dismissed by driver without Lumine observing or recording message",
+            "Alert was auto-dismissed by driver without Sayu observing or recording message",
             "No dialog listener registered in session.py to capture or reply to prompts",
         )
 
@@ -1912,7 +1912,7 @@ class BrowserCertificationTestCase(_SharedLoopTestCase):
     # PHASE 10 (continued): native dialogs
     # -------------------------------------------------------------------------
     async def test_10_03_native_dialogs_use_the_driver_default(self) -> None:
-        """confirm() and prompt() are answered by the driver, not by Lumine, and navigation survives."""
+        """confirm() and prompt() are answered by the driver, not by Sayu, and navigation survives."""
         start = time.perf_counter()
         await web_control(self.ctx, action="open", url=self.fixture("dialogs.html"))
         page = await self.current_page()
@@ -1936,7 +1936,7 @@ class BrowserCertificationTestCase(_SharedLoopTestCase):
             f"confirm={confirm_state!r}; prompt={prompt_state!r}; navigation through beforeunload={navigated}",
             (
                 "The dialog was dismissed by the driver's default (cancel/null) and never observed "
-                "or answered by Lumine; beforeunload does not block navigation."
+                "or answered by Sayu; beforeunload does not block navigation."
             ),
         )
 

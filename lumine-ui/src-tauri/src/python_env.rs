@@ -44,7 +44,11 @@ pub struct PythonEnv {
 
 impl PythonEnv {
     fn from_process() -> Self {
-        let read = |name: &str| std::env::var(name).ok().filter(|value| !value.trim().is_empty());
+        let read = |name: &str| {
+            std::env::var(name)
+                .ok()
+                .filter(|value| !value.trim().is_empty())
+        };
         Self {
             explicit: read("LUMINE_PYTHON_BIN"),
             venv: read("VIRTUAL_ENV"),
@@ -104,7 +108,10 @@ fn resolve_python(env: &PythonEnv) -> Result<String, String> {
         }
     }
 
-    Err("Could not resolve a Python interpreter. Set LUMINE_PYTHON_BIN or activate a venv.".to_string())
+    Err(
+        "Could not resolve a Python interpreter. Set LUMINE_PYTHON_BIN or activate a venv."
+            .to_string(),
+    )
 }
 
 /// Run a script from `agent/` and return its stdout.
@@ -254,7 +261,11 @@ mod tests {
 
     #[test]
     fn an_explicit_override_is_honoured() {
-        let marker = if cfg!(windows) { "C:/fake/python.exe" } else { "/fake/python" };
+        let marker = if cfg!(windows) {
+            "C:/fake/python.exe"
+        } else {
+            "/fake/python"
+        };
         let env = PythonEnv {
             explicit: Some(marker.to_string()),
             venv: None,
@@ -286,7 +297,10 @@ mod tests {
     fn blank_environment_values_are_ignored() {
         let env = PythonEnv::from_process();
         for value in [&env.explicit, &env.venv].into_iter().flatten() {
-            assert!(!value.trim().is_empty(), "blank values must be filtered out");
+            assert!(
+                !value.trim().is_empty(),
+                "blank values must be filtered out"
+            );
         }
     }
 

@@ -127,7 +127,7 @@ async function hasPermission(): Promise<boolean> {
 
 /** `send_whatsapp` -> `send whatsapp`. A toast title is not an identifier. */
 function headline(request: VoicePermissionRequest): string {
-  return `Lumine · ${request.tool.replace(/_/g, " ")}`;
+  return `Sayu · ${request.tool.replace(/_/g, " ")}`;
 }
 
 /**

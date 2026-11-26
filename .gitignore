@@ -330,3 +330,28 @@ agent/lumine_audit.jsonl
 # an accident, and the names are random enough that `.gitignore` is the only
 # thing standing between an interrupted run and a junk blob in history.
 /tmp*.txt
+
+# ---------------------------------------------------------------------------
+# Vendored wake assets: models, voices and reference clips
+#
+# `agent/wake/` holds ~200 MB of third-party binaries fetched for the Q2
+# measurement: the sherpa-onnx KWS model (19 MB), the offline ASR model
+# (26 MB), the Piper TTS runtime and its voices (152 MB, used only to synthesise
+# the bench corpus), and the reference clips (1.6 MB). None of it is source and
+# all of it is redownloadable, so committing it would put a fifth of a gigabyte
+# into every clone -- and an accidental `git add -A` would do exactly that,
+# since the directory arrives as one untracked entry.
+#
+# The keyword *lists* are text, they are the thing the detector is actually
+# tuned by, and they are the Q2 decision itself, so they stay tracked. So does
+# the README that says where the rest comes from. `wake.rs` resolves these
+# paths at runtime and its tests skip when the models are absent, so a fresh
+# clone builds and its suite stays green.
+agent/wake/**
+!agent/wake/README.md
+!agent/wake/keywords_*.txt
+
+# Playwright MCP screenshot dumps. The `.playwright/` rule above covers the
+# runner's own output; this is the MCP server's separate scratch directory,
+# and it writes a `.png` plus a `.yml` per page it visits.
+.playwright-mcp/

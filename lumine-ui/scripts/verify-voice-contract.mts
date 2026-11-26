@@ -151,7 +151,7 @@ check(
 
 const unknownKeys = Object.keys(bridge.map).filter((key) => !bridge.canonical.includes(key));
 check(
-  "every mapped emotion is one Lumine can actually demonstrate",
+  "every mapped emotion is one Sayu can actually demonstrate",
   unknownKeys.length === 0,
   `not canonical: ${JSON.stringify(unknownKeys)}`,
 );

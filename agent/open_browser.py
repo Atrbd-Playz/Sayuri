@@ -1,4 +1,4 @@
-"""Open or focus Lumine's browser without opening duplicate tabs.
+"""Open or focus Sayu's browser without opening duplicate tabs.
 
 **The launch lives in `session.py` now, and that is a fix rather than a tidy-up.**
 This module already had the healthy shape -- start Chromium as an ordinary
@@ -85,7 +85,7 @@ def open_browser() -> str:
     engine = session._configured_browser_engine()
     if session.headless_default():
         raise RuntimeError(
-            "Lumine's browser is configured to run without a window. Turn off headless mode, then try again."
+            "Sayu's browser is configured to run without a window. Turn off headless mode, then try again."
         )
 
     endpoint_file = session._endpoint_file(engine)
@@ -101,7 +101,7 @@ def open_browser() -> str:
         directory.mkdir(parents=True, exist_ok=True)
     except OSError:
         raise RuntimeError(
-            "Lumine couldn't access its browser profile. Check folder permissions."
+            "Sayu couldn't access its browser profile. Check folder permissions."
         ) from None
 
     # A browser already using this directory may have started before its endpoint
@@ -114,13 +114,13 @@ def open_browser() -> str:
         return engine
 
     # **One directory, hers, no spare.** With full isolation (2026-11-04) the
-    # user's own Brave never shares a directory with Lumine, so there is no
+    # user's own Brave never shares a directory with Sayu, so there is no
     # contention to route around and no lock question to ask the user. The one
     # check left is Windows' own: a second `brave.exe` against a held directory
     # hands off and exits 0, which the wait below would report as a bare
     # timeout. `profile_in_use` asks first -- its attempted delete is also the
     # stale-lock cleanup a crash needs -- and a genuinely held directory can
-    # only be a browser *of Lumine's* that stopped answering, so the refusal
+    # only be a browser *of Sayu's* that stopped answering, so the refusal
     # describes her own window and never the user's.
     if session.profile_in_use(directory):
         raise RuntimeError(session.MSG_OWN_PROFILE_HELD)
@@ -154,4 +154,4 @@ def open_browser() -> str:
 
 if __name__ == "__main__":
     selected = open_browser()
-    print(f"Opened Lumine's {selected} browser.")
+    print(f"Opened Sayu's {selected} browser.")

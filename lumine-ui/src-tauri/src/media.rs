@@ -12,13 +12,13 @@
 //!
 //! Picking the wrong folder is silent. `D:\Music` when the music is in
 //! `D:\Music\Library` produces a settings screen that looks configured and a
-//! Lumine who answers "I couldn't find that" to everything. The count is the only
+//! Sayu who answers "I couldn't find that" to everything. The count is the only
 //! place that mistake can be caught, so the picker returns one rather than making
 //! the user ask for a song to find out.
 //!
 //! The count comes from `agent/media_probe.py`, which walks with the *same*
 //! scanner the tool plays from. A count computed here in Rust would be a count of
-//! a different thing, and the screen would say 40 when Lumine can find 3.
+//! a different thing, and the screen would say 40 when Sayu can find 3.
 
 use std::path::PathBuf;
 
@@ -177,7 +177,10 @@ pub async fn pick_music_folder(app: tauri::AppHandle) -> Result<Option<MusicFold
 /// the folder may have been filled, emptied or moved since it was chosen, and
 /// reporting a stale count as current is worse than reporting none.
 #[tauri::command]
-pub async fn inspect_music_folder(path: String, recursive: Option<bool>) -> Result<MusicFolder, String> {
+pub async fn inspect_music_folder(
+    path: String,
+    recursive: Option<bool>,
+) -> Result<MusicFolder, String> {
     let path = path.trim().trim_matches('"').to_string();
     if path.is_empty() {
         return Err("No folder was given.".to_string());
@@ -206,7 +209,7 @@ pub async fn inspect_music_folder(path: String, recursive: Option<bool>) -> Resu
 /// differently from the voice path would be the same class of bug as a search box
 /// that ranked differently from the matcher.
 ///
-/// No permission gate, on purpose: the gate's question is "may Lumine do this",
+/// No permission gate, on purpose: the gate's question is "may Sayu do this",
 /// and the person clicking is answering a different one â€” "may *I* play this".
 ///
 /// The webview only ever supplies a **subfolder name**. It cannot supply a path:
@@ -214,7 +217,10 @@ pub async fn inspect_music_folder(path: String, recursive: Option<bool>) -> Resu
 /// `tools.media.scanner` drops anything that fails the containment check before a
 /// track can reach the queue.
 #[tauri::command]
-pub async fn queue_music(folder: Option<String>, recursive: Option<bool>) -> Result<MusicQueue, String> {
+pub async fn queue_music(
+    folder: Option<String>,
+    recursive: Option<bool>,
+) -> Result<MusicQueue, String> {
     let folder = folder.unwrap_or_default().trim().to_string();
     let recursive = recursive.unwrap_or(true);
     crate::run_off_thread("Queueing your music", move || {
@@ -272,8 +278,8 @@ fn inspect(path: PathBuf, recursive: bool) -> Result<MusicFolder, String> {
 /// without a dialog, which is the only way to test the part that actually decides
 /// anything.
 fn judge(stdout: &[u8], path: &std::path::Path) -> Result<MusicFolder, String> {
-    let raw: RawInspection =
-        serde_json::from_slice(stdout).map_err(|err| format!("That folder could not be read: {err}"))?;
+    let raw: RawInspection = serde_json::from_slice(stdout)
+        .map_err(|err| format!("That folder could not be read: {err}"))?;
 
     let folders = raw
         .folders
@@ -429,7 +435,10 @@ mod tests {
         )
         .expect("a report");
         assert!(!report.ok);
-        assert_eq!(report.error.as_deref(), Some("That folder could not be read: denied"));
+        assert_eq!(
+            report.error.as_deref(),
+            Some("That folder could not be read: denied")
+        );
     }
 
     #[test]
@@ -445,8 +454,11 @@ mod tests {
         // A traceback on stdout, or a stray print. The screen must say the folder
         // could not be read rather than showing an empty library, because an
         // empty library and a broken probe look identical otherwise.
-        let err = judge(b"Traceback (most recent call last):", std::path::Path::new("C:/X"))
-            .expect_err("a failure");
+        let err = judge(
+            b"Traceback (most recent call last):",
+            std::path::Path::new("C:/X"),
+        )
+        .expect_err("a failure");
         assert!(err.contains("could not be read"), "{err}");
     }
 
@@ -464,13 +476,16 @@ mod tests {
 
     #[test]
     fn a_chosen_path_beats_the_probe_when_the_probe_omits_it() {
-        let report = judge(br#"{"ok":true,"path":"","trackCount":1}"#, std::path::Path::new("C:/Music"))
-            .expect("a report");
+        let report = judge(
+            br#"{"ok":true,"path":"","trackCount":1}"#,
+            std::path::Path::new("C:/Music"),
+        )
+        .expect("a report");
         assert_eq!(report.path, "C:/Music");
     }
 
     /// The exact bytes `agent/media_queue.py` writes on a good queue.
-    const GOOD_QUEUE: &str = r#"{"ok":true,"queued":9,"folder":"Lumine Media Folder",
+    const GOOD_QUEUE: &str = r#"{"ok":true,"queued":9,"folder":"Sayu Media Folder",
         "first":"Akhon Ami à¦à¦–à¦¨ à¦†à¦®à¦¿ Vocal song.mp3",
         "note":"Queued in order in your media player. Skip and stop are in that window."}"#;
 
@@ -482,7 +497,7 @@ mod tests {
         let queued = judge_queue(GOOD_QUEUE.as_bytes()).expect("a queue");
         assert!(queued.ok);
         assert_eq!(queued.queued, 9);
-        assert_eq!(queued.folder, "Lumine Media Folder");
+        assert_eq!(queued.folder, "Sayu Media Folder");
         assert!(queued.note.contains("media player"), "{}", queued.note);
     }
 
@@ -525,7 +540,11 @@ mod tests {
             std::path::Path::new("C:/M"),
         )
         .expect("a report");
-        let names: Vec<&str> = report.formats.iter().map(|(name, _)| name.as_str()).collect();
+        let names: Vec<&str> = report
+            .formats
+            .iter()
+            .map(|(name, _)| name.as_str())
+            .collect();
         assert_eq!(names, vec![".flac", ".mp3", ".wav"]);
     }
 }

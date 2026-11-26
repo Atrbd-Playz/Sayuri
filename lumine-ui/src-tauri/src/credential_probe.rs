@@ -131,13 +131,13 @@ fn probe(provider: String) -> Result<ProbeOutcome, String> {
         .get("providers")
         .and_then(serde_json::Value::as_array)
         .and_then(|providers| {
-            providers
-                .iter()
-                .find(|entry| entry.get("id").and_then(serde_json::Value::as_str) == Some(provider.as_str()))
+            providers.iter().find(|entry| {
+                entry.get("id").and_then(serde_json::Value::as_str) == Some(provider.as_str())
+            })
         })
         .cloned();
     let Some(declared) = declared else {
-        return Err(format!("{provider} is not a known Lumine provider."));
+        return Err(format!("{provider} is not a known Sayu provider."));
     };
 
     if declared.get("probe").is_none_or(serde_json::Value::is_null) {
@@ -190,7 +190,12 @@ fn probe(provider: String) -> Result<ProbeOutcome, String> {
         let has_env = python_env::run_agent_script("provider_probe.py", &[&provider])
             .ok()
             .and_then(|stdout| serde_json::from_str::<serde_json::Value>(&stdout).ok())
-            .and_then(|value| value.get("verdict").and_then(serde_json::Value::as_str).map(str::to_string))
+            .and_then(|value| {
+                value
+                    .get("verdict")
+                    .and_then(serde_json::Value::as_str)
+                    .map(str::to_string)
+            })
             .is_some_and(|verdict| verdict == "no_secret");
         if has_env {
             return Ok(ProbeOutcome::unprobed(
@@ -206,8 +211,8 @@ fn probe(provider: String) -> Result<ProbeOutcome, String> {
         .map(|(name, value)| (name.as_str(), value.as_str()))
         .collect();
     let stdout = python_env::run_agent_script_with_env("provider_probe.py", &[&provider], &owned)?;
-    let raw: RawOutcome =
-        serde_json::from_str(&stdout).map_err(|err| format!("The probe result was not readable: {err}"))?;
+    let raw: RawOutcome = serde_json::from_str(&stdout)
+        .map_err(|err| format!("The probe result was not readable: {err}"))?;
 
     Ok(ProbeOutcome {
         provider,

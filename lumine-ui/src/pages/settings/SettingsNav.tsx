@@ -7,6 +7,7 @@ export type SettingsSection =
   | "models"
   | "providers"
   | "permissions"
+  | "wake"
   | "diagnostics"
   | "about";
 
@@ -42,7 +43,7 @@ export type SettingsSectionDefinition = {
  *
  * An empty "Notifications" or "Privacy" page teaches a user the app has features
  * it does not, so those are left out until they exist rather than stubbed. Voice
- * and Models are separate sections for the same reason: voice is what Lumine
+ * and Models are separate sections for the same reason: voice is what Sayu
  * sounds like and which profile is speaking, models is which engines do the work,
  * and collapsing them produced one screen too long to read.
  */
@@ -50,7 +51,7 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
   {
     id: "appearance",
     label: "Appearance",
-    description: "Colour mode, type, and Lumine's presence",
+    description: "Colour mode, type, and Sayu's presence",
     icon: "spark",
     group: "General",
     tabs: [],
@@ -58,7 +59,7 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
   {
     id: "browser",
     label: "Browser",
-    description: "Which browser Lumine uses for her own pages",
+    description: "Which browser Sayu uses for her own pages",
     icon: "globe",
     group: "General",
     tabs: [],
@@ -86,7 +87,7 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
       {
         id: "llm",
         label: "Language",
-        help: "The model that decides what Lumine says, and how hard it thinks first.",
+        help: "The model that decides what Sayu says, and how hard it thinks first.",
       },
       {
         id: "tts",
@@ -96,14 +97,14 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
       {
         id: "vad",
         label: "Turn detection",
-        help: "How Lumine decides you have finished speaking, and what interrupts her.",
+        help: "How Sayu decides you have finished speaking, and what interrupts her.",
       },
     ],
   },
   {
     id: "providers",
     label: "Providers",
-    description: "Credentials for the services Lumine speaks through",
+    description: "Credentials for the services Sayu speaks through",
     icon: "check",
     group: "AI",
     tabs: [],
@@ -111,8 +112,16 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
   {
     id: "permissions",
     label: "Permissions",
-    description: "What Lumine is allowed to reach",
+    description: "What Sayu is allowed to reach",
     icon: "check",
+    group: "System",
+    tabs: [],
+  },
+  {
+    id: "wake",
+    label: "Wake & lifecycle",
+    description: "When Sayu listens, and how long she stays",
+    icon: "waveform",
     group: "System",
     tabs: [],
   },
@@ -126,8 +135,8 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
   },
   {
     id: "about",
-    label: "About Lumine",
-    description: "Who made Lumine, and what it is",
+    label: "About Sayu",
+    description: "Who made Sayu, and what it is",
     icon: "info",
     group: "System",
     tabs: [],

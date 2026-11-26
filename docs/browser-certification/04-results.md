@@ -168,9 +168,9 @@ registry.
 ### 10 — Dialogs & permissions: partial
 
 An in-page modal was found, named and dismissed. A native `alert` was
-auto-dismissed by the driver without Lumine observing its message; `confirm`
+auto-dismissed by the driver without Sayu observing its message; `confirm`
 returned `false`, `prompt` returned `null`, and navigation through
-`beforeunload` proceeded. The answers are the driver's, not a decision by Lumine.
+`beforeunload` proceeded. The answers are the driver's, not a decision by Sayu.
 
 ### 11 — Downloads & uploads: partial
 

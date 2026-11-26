@@ -49,7 +49,7 @@ import type { IconName } from "../types";
 
 const iconMap: Record<IconName, PhosphorIcon> = {
   home: House,
-  // A face, not an eye. The Avatar Lab is where Lumine's expression is built, so
+  // A face, not an eye. The Avatar Lab is where Sayu's expression is built, so
   // an eye — which is what this was — pointed at looking-at rather than at being.
   avatar: Smiley,
   spark: Sparkle,
@@ -124,7 +124,7 @@ const iconMap: Record<IconName, PhosphorIcon> = {
   expand: CaretRight,
 };
 
-/** Shared Phosphor icon surface; color remains controlled by Lumine theme tokens. */
+/** Shared Phosphor icon surface; color remains controlled by Sayu theme tokens. */
 export function Icon({
   name,
   size = 18,

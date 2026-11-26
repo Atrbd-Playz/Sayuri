@@ -1,4 +1,4 @@
-"""The library boundary: which files on this computer Lumine may play.
+"""The library boundary: which files on this computer Sayu may play.
 
 A path arrives from a language model. That is the whole threat model, and it is
 worth stating plainly: without a boundary, "play ``C:\\Windows\\System32\\config\\SAM``"
@@ -70,7 +70,7 @@ LIBRARY_VAR = "LUMINE_MEDIA_LIBRARY"
 DOCUMENT_SECTION = "media"
 DOCUMENT_KEY = "library"
 
-#: Media Lumine may play. Audio and video, and nothing else.
+#: Media Sayu may play. Audio and video, and nothing else.
 #:
 #: `.mkv` and `.avi` are here because they are ordinary video containers people
 #: actually have, and `.wma` because Windows wrote it by default for years.

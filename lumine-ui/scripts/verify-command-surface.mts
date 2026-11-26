@@ -6,7 +6,7 @@
 //
 //   - `presenceState.ts` used to be two ternaries whose fallback was `thinking`.
 //     Every status that was not `speaking` or `listening` drew a thoughtful face,
-//     so a room being joined and a call failing both looked like Lumine
+//     so a room being joined and a call failing both looked like Sayu
 //     considering a reply. Nothing in that could fail a build.
 //   - `fuzzy.ts` decides what a person's keystrokes found. A ranking that quietly
 //     returns the wrong top hit is not an error; it is a palette that feels
@@ -35,7 +35,7 @@ register("./ts-extension-resolver.mjs", import.meta.url);
 
 const { fuzzyMatch, fuzzyFilter, highlightRuns } = await import("../src/components/command/fuzzy.ts");
 const { buildCommands, commandHaystack, eventBinding } = await import("../src/components/command/commands.ts");
-const { PRESENCE_STATE_BY_STATUS, CONVERSATION_STATUS_BY_PRESENCE } = await import("../src/pages/home/presenceState.ts");
+const { PRESENCE_STATE_BY_STATUS, CONVERSATION_STATUS_BY_PRESENCE, LUMINE_STATE_BY_COMPANION } = await import("../src/pages/home/presenceState.ts");
 const { STATE_COPY, NAV_ITEMS, isWorkspaceNav } = await import("../src/pages/home/constants.ts");
 const { classifyActivity } = await import("../src/features/activity/activityFeed.ts");
 const { montageBehaviours, pickMontageAnimation, gapFor, surpriseAnimation } = await import(
@@ -92,6 +92,58 @@ check("the narrowing map is total too", Object.keys(CONVERSATION_STATUS_BY_PRESE
 check(
   "every voice status resolves to a state the transcript header also knows",
   Object.values(PRESENCE_STATE_BY_STATUS).every((state) => (CONVERSATION_STATUS_BY_PRESENCE as Record<string, string>)[state] !== undefined),
+);
+
+console.log("\nthe companion lifecycle");
+
+// The Rust enum is the authority; this list is the spec written out by hand, so
+// a rename on either side fails here rather than rendering whatever the object
+// happens to contain. `CompanionState` is deliberately not the same vocabulary
+// as `LumineVoiceStatus` (ADR-0012) — `SLEEPING` means "Sayu is not present",
+// which is the opposite of the worker's `AgentState::Sleeping`.
+const COMPANION_STATES = [
+  "SLEEPING",
+  "WAKING",
+  "LISTENING",
+  "THINKING",
+  "EXECUTING",
+  "SPEAKING",
+  "IDLE",
+  "ERROR",
+];
+
+check(
+  "the lifecycle map is total over the eight states",
+  Object.keys(LUMINE_STATE_BY_COMPANION).length === COMPANION_STATES.length,
+  Object.keys(LUMINE_STATE_BY_COMPANION),
+);
+check(
+  "the lifecycle map names exactly the states the runtime emits",
+  COMPANION_STATES.every((state) => state in LUMINE_STATE_BY_COMPANION) &&
+    Object.keys(LUMINE_STATE_BY_COMPANION).every((state) => COMPANION_STATES.includes(state)),
+  Object.keys(LUMINE_STATE_BY_COMPANION),
+);
+check(
+  "asleep draws the resting face and awake-but-waiting does not",
+  LUMINE_STATE_BY_COMPANION.SLEEPING === "idle" && LUMINE_STATE_BY_COMPANION.IDLE === "listening",
+  [LUMINE_STATE_BY_COMPANION.SLEEPING, LUMINE_STATE_BY_COMPANION.IDLE],
+);
+check(
+  "a tool running draws the same face as thinking",
+  LUMINE_STATE_BY_COMPANION.EXECUTING === LUMINE_STATE_BY_COMPANION.THINKING,
+  LUMINE_STATE_BY_COMPANION.EXECUTING,
+);
+check(
+  "waking is connecting rather than a face that claims she is here",
+  LUMINE_STATE_BY_COMPANION.WAKING === "connecting",
+  LUMINE_STATE_BY_COMPANION.WAKING,
+);
+check(
+  "every lifecycle state resolves to a state the transcript header also knows",
+  Object.values(LUMINE_STATE_BY_COMPANION).every(
+    (state) => (CONVERSATION_STATUS_BY_PRESENCE as Record<string, string>)[state] !== undefined,
+  ),
+  Object.values(LUMINE_STATE_BY_COMPANION),
 );
 
 console.log("\nevery state has something to say");
@@ -258,10 +310,10 @@ check("ids are unique", new Set(built.map((c) => c.id)).size === built.length);
 console.log("\nwhat is searchable is what was written down");
 
 const sample = buildCommands([
-  { id: "x", label: "Call Lumine", hint: "Open a room and say hello", group: "Call" as const, icon: "phone" as const, keys: ["mod+shift+c"], run: () => undefined },
+  { id: "x", label: "Call Sayu", hint: "Open a room and say hello", group: "Call" as const, icon: "phone" as const, keys: ["mod+shift+c"], run: () => undefined },
 ])[0];
 const haystack = commandHaystack(sample);
-check("the label is searchable", haystack.includes("Call Lumine"));
+check("the label is searchable", haystack.includes("Call Sayu"));
 check("the hint is searchable", haystack.includes("Open a room"));
 check("the binding is searchable", haystack.includes("mod+shift+c"));
 check("the group is searchable", haystack.includes("Call"));
@@ -419,8 +471,13 @@ check("an empty usage record is not a number", classifyActivity({ type: "session
 
 console.log("\nwhat the bands are for");
 
-const slow = classifyActivity({ type: "latency", stage: "llm", elapsed_ms: 1500 } as never);
-const quick = classifyActivity({ type: "latency", stage: "llm", elapsed_ms: 120 } as never);
+// `duration_ms`, not `elapsed_ms`: the feed bands on how long a stage *took*.
+// `elapsed_ms` is how far into the session the mark happened, and reading it as a
+// cost is the bug that once printed "300m 00s" for a profile built at three
+// hundred seconds. This check was written against the older field name, so it was
+// asserting a tone about a number the feed no longer looks at.
+const slow = classifyActivity({ type: "latency", stage: "llm", duration_ms: 1500 } as never);
+const quick = classifyActivity({ type: "latency", stage: "llm", duration_ms: 120 } as never);
 check("over a second is a warning", slow?.tone === "warn", slow);
 check("under a second is not", quick?.tone === "neutral", quick);
 check("a failed tool is bad, not warn", classifyActivity({ type: "tool_status", status: "failed", tool: "search_web" } as never)?.tone === "bad");

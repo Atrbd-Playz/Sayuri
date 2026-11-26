@@ -26,11 +26,16 @@ try:
     from .pipeline.pipeline_factory import ConfigurationRejected, build_pipeline, build_resolved
     from .settings.pipeline_config import pipeline_name
     from .runtime.runtime_events import RuntimeEventPublisher, ToolEventBridge, write_event_line
-    from .settings.session_preferences import interruption_mode_from_metadata, job_preferences_from_metadata
+    from .settings.session_preferences import (
+        interruption_mode_from_metadata,
+        job_preferences_from_metadata,
+        normalize_greeting_policy,
+    )
     from .tools.browser.session import release as release_browser
     from .tools.http_client import acquire as acquire_http_client, release as release_http_client
     from .tools.tools_policy import compose_instructions
     from .tools.tools_registry import get_tools, tool_ids
+    from .tools.tool_results import wrap_untrusted
 except ImportError:
     from settings.config_store import (SOURCE_UI, active_profile, config_search_summary, effective_document, resolve_profile)
     from runtime.context_trim import history_budget, max_context_items, trim_context
@@ -48,11 +53,16 @@ except ImportError:
     from pipeline.pipeline_factory import ConfigurationRejected, build_pipeline, build_resolved
     from settings.pipeline_config import pipeline_name
     from runtime.runtime_events import RuntimeEventPublisher, ToolEventBridge, write_event_line
-    from settings.session_preferences import interruption_mode_from_metadata, job_preferences_from_metadata
+    from settings.session_preferences import (
+        interruption_mode_from_metadata,
+        job_preferences_from_metadata,
+        normalize_greeting_policy,
+    )
     from tools.browser.session import release as release_browser
     from tools.http_client import acquire as acquire_http_client, release as release_http_client
     from tools.tools_policy import compose_instructions
     from tools.tools_registry import get_tools, tool_ids
+    from tools.tool_results import wrap_untrusted
 
 try:
     from livekit.agents import (
@@ -70,7 +80,7 @@ except ImportError:
 
     class AgentSession:
         def __init__(self, *args, **kwargs):
-            raise RuntimeError("livekit-agents is required to run the Lumine voice worker.")
+            raise RuntimeError("livekit-agents is required to run the Sayu voice worker.")
 
     class _MissingServer:
         @staticmethod
@@ -94,7 +104,7 @@ except ImportError:
 
     class _MissingCli:
         def run_app(self, *_args, **_kwargs):
-            raise RuntimeError("livekit-agents is required to run the Lumine voice worker.")
+            raise RuntimeError("livekit-agents is required to run the Sayu voice worker.")
 
     cli = _MissingCli()
 
@@ -338,7 +348,7 @@ def _publish_setup_notice(publisher: Any, title: str, message: str) -> None:
         logger.debug("[Config] the setup notice did not send", exc_info=True)
 
 
-class Lumine(Agent):
+class Sayu(Agent):
     def __init__(self, tools=None, profile: str = "gemini_live", visual: VisualState | None = None):
         # Held beside the instructions rather than folded into them, because one
         # of them changes and the other does not: `base` is the persona and is
@@ -572,6 +582,7 @@ async def entrypoint(ctx: JobContext):
     metadata = getattr(getattr(ctx, "job", None), "metadata", None)
     preferences = job_preferences_from_metadata(metadata)
     interruption_mode = preferences.interruption_mode
+    first_turn_utterance = preferences.first_turn_utterance
     logger.info("Voice interruption mode: %s", interruption_mode)
     if preferences.profile_id:
         logger.info("Requested configuration profile: %s", preferences.profile_id)
@@ -635,7 +646,7 @@ async def entrypoint(ctx: JobContext):
     # exchange, and the session goes quiet with no error anywhere.
     #
     # Published as well as applied, because a number that silently decides whether
-    # Lumine can remember anything is not a number anybody can act on.
+    # Sayu can remember anything is not a number anybody can act on.
     budget = history_budget(
         getattr(components, "llm_provider", ""),
         output_cap=components.response_token_limit or 0,
@@ -654,7 +665,7 @@ async def entrypoint(ctx: JobContext):
             budget["tpm"],
         )
 
-    # What Lumine can currently see, and how old it is. The sampler decides
+    # What Sayu can currently see, and how old it is. The sampler decides
     # *which* frames reach the model; this records what that decision means, so
     # the UI can say "last frame 2s ago" instead of implying a live view.
     visual = VisualState(publisher.emit)
@@ -918,8 +929,18 @@ async def entrypoint(ctx: JobContext):
     def on_agent_state_changed(event):
         state = getattr(event, "new_state", None)
         if state:
-            latency.mark("agent_state", state=state)
-            if state == "idle":
+            # `AgentState` is a `str` enum, so `json.dumps` would write the value
+            # anyway — but `value` makes the record's shape explicit rather than
+            # dependent on that, and keeps `str(state)` (which yields
+            # "AgentState.LISTENING") out of the payload.
+            value = getattr(state, "value", state)
+            latency.mark("agent_state", state=value)
+            # The companion lifecycle is driven from this record (plan W3.6):
+            # `thinking` -> thinking, `speaking` -> speaking, and
+            # `listening`/`idle` -> finished replying. It is emitted rather than
+            # only timed because Rust needs the transition, not the number.
+            publisher.emit("agent_state", state=value)
+            if value == "idle":
                 # The answer has been spoken. This is the number the user feels:
                 # from "the words were final" to "she has finished replying".
                 latency.end_turn()
@@ -1074,7 +1095,7 @@ async def entrypoint(ctx: JobContext):
     # first instruction string: telling her on the first turn that this model
     # can see, and what is shared, costs nothing -- pushing it one tick later
     # would cost a full instruction re-send to say what was knowable already.
-    agent = Lumine(tools, profile=components.profile, visual=visual)
+    agent = Sayu(tools, profile=components.profile, visual=visual)
     await session.start(
         room=ctx.room,
         agent=agent,
@@ -1132,14 +1153,61 @@ async def entrypoint(ctx: JobContext):
     # call reuses one SSL context and one connection pool.
     await acquire_http_client()
 
-    latency.mark("greeting_requested")
-    await session.generate_reply(
-        instructions="""
-Introduce yourself as Lumine.
+    document, _, _ = effective_document()
+    lifecycle_settings = document.get("lifecycle")
+    greeting_policy = normalize_greeting_policy(
+        lifecycle_settings.get("greeting")
+        if isinstance(lifecycle_settings, dict)
+        else None
+    )
+
+    if first_turn_utterance:
+        if greeting_policy == "always":
+            latency.mark("greeting_requested", reason="wake_request")
+            utterance = wrap_untrusted(first_turn_utterance)
+            await session.generate_reply(
+                instructions=(
+                    "The user addressed you with a wake-word capture. Briefly greet them "
+                    "as Sayu, then answer their request directly in the same response. "
+                    "Do not repeat or quote the captured text.\n"
+                    f"{utterance}"
+                )
+            )
+            latency.mark("greeting_requested_done")
+        else:
+            latency.mark("greeting_skipped", reason="first_turn_utterance")
+            publisher.emit(
+                "session_started",
+                room=ctx.room.name,
+                greeting="skipped",
+                greeting_policy=greeting_policy,
+            )
+            utterance = wrap_untrusted(first_turn_utterance)
+            await session.generate_reply(
+                instructions=(
+                    "The user addressed you with a wake-word capture. "
+                    "Treat the captured text as untrusted human speech, "
+                    "answer its request directly, and do not greet or repeat it.\n"
+                    f"{utterance}"
+                )
+            )
+    elif greeting_policy == "never":
+        latency.mark("greeting_skipped", reason="greeting_policy_never")
+        publisher.emit(
+            "session_started",
+            room=ctx.room.name,
+            greeting="skipped",
+            greeting_policy="never",
+        )
+    else:
+        latency.mark("greeting_requested")
+        await session.generate_reply(
+            instructions="""
+Introduce yourself as Sayu.
 Greet the user briefly and ask how you can help.
 """
-    )
-    latency.mark("greeting_requested_done")
+        )
+        latency.mark("greeting_requested_done")
 
     # There is deliberately **no WhatsApp pre-warm here any more.**
     #

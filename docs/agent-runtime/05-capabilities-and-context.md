@@ -22,7 +22,7 @@ new one.
 filesystem.list      filesystem.search      filesystem.read
 ```
 
-Lumine can read a file the user names. That is the whole slice.
+Sayu can read a file the user names. That is the whole slice.
 
 ## 2. Why read-only
 
@@ -166,7 +166,7 @@ The request proposed:
 ```
 
 **Rejected.** Those describe a *repository*. GSD is a coding agent, and its
-project layout encodes a repo's identity, goals and state. Lumine's projects are
+project layout encodes a repo's identity, goals and state. Sayu's projects are
 **the user's** — a browser automation effort, a study plan, a side project. A
 `.md` file with a `goals.md` beside it imports a coding-agent concept into a
 companion, and the user would have to learn a vocabulary to ask for their own

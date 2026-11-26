@@ -1,6 +1,6 @@
-"""Curated, capability-based catalog of the providers and models Lumine can use.
+"""Curated, capability-based catalog of the providers and models Sayu can use.
 
-This module is the single source of truth for "what can Lumine do with which
+This module is the single source of truth for "what can Sayu do with which
 model". It is deliberately:
 
 * **static and offline** - there is no cross-provider "list my models" API that
@@ -81,7 +81,7 @@ ModelStatus = Literal["available", "deprecated", "retired"]
 # It is still not in PROVIDERS, and that is now a narrower gap than it was. Local
 # inference did arrive, under the id `ollama` rather than `local`, because the
 # two names promise different things: `ollama` means "a server on this machine
-# that you started", and `local` would mean "weights bundled with Lumine, working
+# that you started", and `local` would mean "weights bundled with Sayu, working
 # with no process of your own". Shipping the first under the second's name would
 # have made a promise the app cannot keep -- someone would install it, expect a
 # bundled model, and find an empty chooser and a server they had to run.
@@ -227,7 +227,7 @@ class OptionDefinition:
             `values` and the numeric bounds. Needed for `voice`, whose choices
             come from the model's voice catalog rather than from `values`.
         keyword: The plugin's own parameter name, when it differs from `name`.
-            Lumine says `voice` and `speed` everywhere so a profile reads the
+            Sayu says `voice` and `speed` everywhere so a profile reads the
             same whichever provider is selected, but Google's TTS calls those
             `voice_name` and `speaking_rate`. Without this, a Google TTS profile
             passes a key the plugin does not accept and fails at construction.
@@ -246,7 +246,7 @@ class OptionDefinition:
 
             The provider's own default is not always expressible as an absent
             argument. Ollama's OpenAI-compatible server has no authentication, but
-            the OpenAI client refuses to construct without a key -- so Lumine
+            the OpenAI client refuses to construct without a key -- so Sayu
             sends the literal string ``"ollama"``, which the server ignores and
             which nobody should ever be asked to type. Declaring the default here
             is what keeps that out of the settings screen and out of a profile.
@@ -474,7 +474,7 @@ class ModelDefinition:
     requires_vad: bool = False
 
     # --- input modalities ---
-    # What Lumine can feed this model on the path it is reached by, which is not
+    # What Sayu can feed this model on the path it is reached by, which is not
     # always what the model could accept in principle. That distinction is the
     # whole point of the field: Google's Gemini 3 Flash takes images and video
     # through the Generative API, but the LiveKit LLM stage sends it a chat
@@ -633,7 +633,7 @@ class ProviderDefinition:
     #: Capabilities this provider is the application's own default for.
     #:
     #: The settings screen seeds a new stage from these, so switching stack type
-    #: lands on the stack Lumine already runs rather than on whichever provider
+    #: lands on the stack Sayu already runs rather than on whichever provider
     #: happens to sort first. Alphabetical order is not a product decision: it
     #: would put Google in front of Groq for speech recognition and quietly move
     #: the conversation onto a different vendor.
@@ -697,16 +697,16 @@ class ProviderDefinition:
 # ---------------------------------------------------------------------------
 
 _CARTESIA_VOICES = (
-    # This is the voice Lumine has always used, and it is the catalog's default so
-    # that a newly seeded profile sounds like Lumine. The plugin's own default
+    # This is the voice Sayu has always used, and it is the catalog's default so
+    # that a newly seeded profile sounds like Sayu. The plugin's own default
     # (Katie) is kept below for anyone who prefers it -- but marking that one
     # default here meant a fresh profile did not sound like the assistant it is
     # named after, and disagreed with `pipeline_config.DEFAULT_CARTESIA_VOICE`.
     VoiceDefinition(
         id="002622d8-19d0-4567-a16a-f99c7397c062",
-        label="Lumine",
+        label="Sayu",
         default=True,
-        notes="Lumine's own voice, and what the legacy cascade has used since it "
+        notes="Sayu's own voice, and what the legacy cascade has used since it "
         "was added.",
     ),
     VoiceDefinition(
@@ -963,7 +963,7 @@ _OPTION_SETS: dict[tuple[str, Capability], tuple[OptionDefinition, ...]] = {
     ),
     ("google", "stt"): (
         # Google's plugin spells this `languages` and takes a list, coercing a
-        # bare string, so Lumine's singular name maps across unchanged.
+        # bare string, so Sayu's singular name maps across unchanged.
         OptionDefinition(
             name="language",
             keyword="languages",
@@ -972,7 +972,7 @@ _OPTION_SETS: dict[tuple[str, Capability], tuple[OptionDefinition, ...]] = {
     ),
     ("google", "tts"): (
         OptionDefinition(name="language", notes="Spoken language, as a locale code."),
-        # Google's plugin names these differently. Lumine's names are kept so a
+        # Google's plugin names these differently. Sayu's names are kept so a
         # profile reads the same whichever provider is selected; `keyword`
         # translates on the way into the plugin.
         OptionDefinition(
@@ -981,7 +981,7 @@ _OPTION_SETS: dict[tuple[str, Capability], tuple[OptionDefinition, ...]] = {
             minimum=0.5,
             maximum=2.0,
             step=0.05,
-            notes="Rate of speech. Google accepts 0.25-4.0; Lumine offers a "
+            notes="Rate of speech. Google accepts 0.25-4.0; Sayu offers a "
             "narrower band because anything outside it is not worth hearing.",
         ),
         OptionDefinition(
@@ -1109,7 +1109,7 @@ _OPTION_SETS: dict[tuple[str, Capability], tuple[OptionDefinition, ...]] = {
     ),
     ("silero", "vad"): (
         # Turn detection is four overlapping timeouts. They matter -- get them
-        # wrong and Lumine either cuts you off mid-word or never notices you
+        # wrong and Sayu either cuts you off mid-word or never notices you
         # finished -- but they are tuning, not a choice somebody makes on purpose,
         # so all four sit behind the disclosure.
         OptionDefinition(name="min_speech_duration", advanced=True),
@@ -1252,7 +1252,7 @@ PROVIDERS: dict[str, ProviderDefinition] = {
     "livekit": ProviderDefinition(
         id="livekit",
         label="LiveKit",
-        # Lumine cannot speak to a user at all without this, so it is modeled as
+        # Sayu cannot speak to a user at all without this, so it is modeled as
         # a provider with a `transport` capability rather than left implicit.
         requires_key=True,
         key_env=("LIVEKIT_URL", "LIVEKIT_API_KEY", "LIVEKIT_API_SECRET"),
@@ -1286,7 +1286,7 @@ PROVIDERS: dict[str, ProviderDefinition] = {
                 label="LiveKit Cloud",
                 capability="transport",
                 default=True,
-                notes="The only transport Lumine currently supports.",
+                notes="The only transport Sayu currently supports.",
             ),
         ),
         probe=_PROBES["livekit"],
@@ -1501,7 +1501,7 @@ PROVIDERS: dict[str, ProviderDefinition] = {
         key_env=("GROQ_API_KEY",),
         setup_url="https://console.groq.com/keys",
         notes="Very fast STT and LLM inference. No TTS or realtime.",
-        # The speech recognition and language model Lumine has always run, and
+        # The speech recognition and language model Sayu has always run, and
         # therefore what a new profile should be seeded with.
         preferred_for=("stt", "llm"),
         models=(
@@ -1568,9 +1568,9 @@ PROVIDERS: dict[str, ProviderDefinition] = {
         key_env=("CARTESIA_API_KEY",),
         setup_url="https://play.cartesia.ai/keys",
         notes="Fast, expressive streaming TTS with aligned transcriptions.",
-        # The voice Lumine speaks with. Keep this in step with the legacy
+        # The voice Sayu speaks with. Keep this in step with the legacy
         # pipeline in pipeline_config.py, or a new profile will not sound like
-        # Lumine.
+        # Sayu.
         preferred_for=("tts",),
         voices=_CARTESIA_VOICES,
         models=(
@@ -1584,7 +1584,7 @@ PROVIDERS: dict[str, ProviderDefinition] = {
                 status="deprecated",
                 replaces="sonic-3.5",
                 notes=(
-                    "Deprecated and retires 2026-10-20. This is what Lumine's legacy "
+                    "Deprecated and retires 2026-10-20. This is what Sayu's legacy "
                     "cascade still hardcodes, so it needs migrating before then."
                 ),
             ),
@@ -1603,7 +1603,7 @@ PROVIDERS: dict[str, ProviderDefinition] = {
         requires_key=True,
         key_env=("OPENAI_API_KEY",),
         setup_url="https://platform.openai.com/api-keys",
-        notes="Installed but not used by any built-in Lumine pipeline yet.",
+        notes="Installed but not used by any built-in Sayu pipeline yet.",
         voices=_OPENAI_TTS_VOICES,
         models=(
             ModelDefinition(id="gpt-4.1", label="GPT-4.1", capability="llm", default=True),
@@ -1651,7 +1651,7 @@ PROVIDERS: dict[str, ProviderDefinition] = {
         # Not `preferred_for`: this is opt-in, not the app's default. A local
         # 8B model is a worse conversation partner than Groq's hosted one, and
         # quietly switching a saved profile onto it because it sorts first would
-        # be Lumine making that trade for the user.
+        # be Sayu making that trade for the user.
         models=(
             ModelDefinition(
                 id="llama3.2:3b",
@@ -1799,7 +1799,7 @@ def _model_public(model: ModelDefinition) -> dict[str, Any]:
         "replaces": model.replaces,
         "notes": model.notes,
         "requiresVad": model.requires_vad,
-        # What Lumine can hand this model. The settings screen draws a capability
+        # What Sayu can hand this model. The settings screen draws a capability
         # matrix from it, and the camera control reads it to decide whether to
         # offer itself -- a button that turns on a track nothing consumes is the
         # one control in the app that would be lying.
@@ -1840,7 +1840,7 @@ def _model_public(model: ModelDefinition) -> dict[str, Any]:
                 # `temperature` that is ordinary on one model can be meaningless on
                 # another, and the frontend cannot work that out from the name.
                 "advanced": definition.advanced,
-                # A value Lumine sends when the profile sets none, and a flag
+                # A value Sayu sends when the profile sets none, and a flag
                 # saying the settings screen should not draw the field at all.
                 # Together they are how a required argument that is not a choice
                 # -- Ollama's ignored `api_key` -- reaches the plugin without

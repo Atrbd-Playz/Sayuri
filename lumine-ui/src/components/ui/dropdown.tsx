@@ -3,7 +3,7 @@ import { Select } from "@base-ui/react/select";
 import { CaretDown, PencilSimple } from "@phosphor-icons/react";
 
 /**
- * A dropdown menu, in Lumine's colours.
+ * A dropdown menu, in Sayu's colours.
  *
  * ## Why this exists
  *
@@ -15,7 +15,7 @@ import { CaretDown, PencilSimple } from "@phosphor-icons/react";
  * screen that is otherwise warm and low-contrast gets a hard white rectangle the
  * moment someone opens it. That reads as a different application.
  *
- * So this is base-ui's listbox with Lumine's surfaces. Same keyboard model, same
+ * So this is base-ui's listbox with Sayu's surfaces. Same keyboard model, same
  * typeahead, and a popup that belongs to the same app.
  *
  * ## One control, everywhere

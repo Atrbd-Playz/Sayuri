@@ -342,7 +342,7 @@ class PermissionTests(unittest.TestCase):
             self.assertNotIn("browse", tools_registry.tool_ids(tools_registry.get_tools()))
 
     def test_an_unrecognised_value_is_read_as_on(self):
-        # This key exists to *reduce* what Lumine can do, so the only safe
+        # This key exists to *reduce* what Sayu can do, so the only safe
         # reading of an instruction we did not understand is to ignore it. The
         # opposite holds for `messaging.whatsapp.mode`, which fails closed.
         with self._document({"get_news": "maybe"}), patch.dict(os.environ, {}, clear=True):
@@ -428,8 +428,8 @@ class RegistrationTests(unittest.TestCase):
             # chat that need one more fact each, and neither is a second tool.
             "whatsapp_chats": ["action", "chat", "emoji", "message", "to"],
             "whatsapp_account": ["action", "call_type", "who"],
-            # `draft_only` is the difference between Lumine writing a message for
-            # the user to send and Lumine sending it, which is the whole consent
+            # `draft_only` is the difference between Sayu writing a message for
+            # the user to send and Sayu sending it, which is the whole consent
             # boundary of the send flow.
             "send_whatsapp": [
                 "attachment", "draft_only", "message", "recipient", "reply_to",

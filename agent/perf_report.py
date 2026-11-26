@@ -537,7 +537,7 @@ def _table_block(headers: Sequence[str], rows: Sequence[Sequence[Any]], aligns: 
 def render(summary: dict[str, Any], counts: dict[str, int], *, top: int = DEFAULT_TOP) -> str:
     """The report as text. Data in, lines out; no I/O, so it is testable."""
     out: list[str] = []
-    out.append("Lumine latency report")
+    out.append("Sayu latency report")
     out.append(
         f"  {counts.get('records', 0)} records parsed from {counts.get('lines', 0)} line(s)"
         + (f", {counts['ignored']} ignored" if counts.get("ignored") else "")

@@ -28,21 +28,26 @@ import { listen, type UnlistenFn } from "@tauri-apps/api/event";
  *   describes the process.
  *
  * Keeping them apart is what stops "the worker is running" from being read as
- * "Lumine is listening", which is the confusion that made the original agent
+ * "Sayu is listening", which is the confusion that made the original agent
  * bug so hard to see from the UI.
  */
 
-/** The states `agent_manager.rs` can report. Mirrors its `AgentState` enum. */
+/**
+ * The states `agent_manager.rs` can report. Mirrors its `AgentState` enum.
+ *
+ * Five, not nine. `listening` / `thinking` / `speaking` / `stopped` were
+ * declared here and never produced by Rust — plan W3.5 retired them from both
+ * sides at once, because a union that promises four states nobody sends is a
+ * switch with four dead positions. They are *companion* states and belong to
+ * the `lifecycle_state` stream (`CompanionState`), which is the authority for
+ * "is she listening"; this one answers "is the worker up". See ADR-0012.
+ */
 export type AgentState =
   | "booting"
   | "ready"
   | "sleeping"
-  | "listening"
-  | "thinking"
-  | "speaking"
   | "error"
-  | "shutting_down"
-  | "stopped";
+  | "shutting_down";
 
 /** One worker's status, as both `get_agent_status` and every `agent_*` event carry it. */
 export type AgentStatus = {

@@ -4,7 +4,7 @@ There are two architectures in this product and they cannot both be served by
 ``session.say``:
 
 * the **cascade** profile -- STT, an LLM, and a TTS stage. ``say()`` synthesises
-  the text and plays it, so Lumine can say *exactly* the sentence given to her.
+  the text and plays it, so Sayu can say *exactly* the sentence given to her.
 * the **realtime** profile (``gemini_live``, the default) -- one native-audio
   model. There is no TTS stage, and LiveKit is explicit about the consequence:
 

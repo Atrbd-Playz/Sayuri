@@ -2,7 +2,7 @@
 
 Two problems, one place to fix them.
 
-**Volume.** Lumine runs on provider tiers measured in tokens per *minute* — 8,000
+**Volume.** Sayu runs on provider tiers measured in tokens per *minute* — 8,000
 TPM for Groq's free chat models. Every token a tool injects is spent on every
 subsequent turn as well, because the result joins the conversation permanently. A
 generous tool return is therefore paid for repeatedly, for the rest of the session.

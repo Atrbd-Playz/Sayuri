@@ -15,7 +15,7 @@ import { Field } from "../components/Field";
 import { SettingsPageHeader } from "../components/SettingsPageHeader";
 
 /**
- * What Lumine is allowed to reach on this computer.
+ * What Sayu is allowed to reach on this computer.
  *
  * ## Why the Music tab became this screen
  *
@@ -27,7 +27,7 @@ import { SettingsPageHeader } from "../components/SettingsPageHeader";
  *   contents a *second* time with an empty query. Two round trips to render a
  *   settings screen.
  * - Most of what it drew was **not a setting**. A filename is not a preference. It
- *   was a second way of browsing music that Lumine already has a better way of
+ *   was a second way of browsing music that Sayu already has a better way of
  *   browsing — she searches by what you *said*, tolerates spelling, and reads
  *   "vocal" as a version rather than as part of a title. A text box matching
  *   characters was strictly worse at the only job the widget could do.
@@ -41,7 +41,7 @@ import { SettingsPageHeader } from "../components/SettingsPageHeader";
  *
  * ## The count is the reason this screen is allowed to load at all
  *
- * Pointing Lumine at `D:\Music` when the music is in `D:\Music\Library` is
+ * Pointing Sayu at `D:\Music` when the music is in `D:\Music\Library` is
  * completely silent: every voice request answers "I couldn't find that", and the
  * Music widget says only the folder's name. A count is the only thing on this
  * screen that can catch it, so exactly one inspection happens — here, once, on the
@@ -140,7 +140,7 @@ export function PermissionsPage() {
       <div className="settings-section">
         <h2 className="settings-section-title">Your music</h2>
         <p className="field-hint text-faint text-[11.5px] leading-[1.5]">
-          One folder on this computer. Lumine reads the names inside it to find a song you ask for, then hands
+          One folder on this computer. Sayu reads the names inside it to find a song you ask for, then hands
           the file — or an ordered queue of them — to whatever player you already use. She never changes, moves or
           deletes anything, and nothing about your music leaves the machine.
         </p>
@@ -150,7 +150,7 @@ export function PermissionsPage() {
         <div className="settings-block-head flex items-center gap-1.5">
           <h2>The folder she may read</h2>
           <Hint label="What this is">
-            The only place Lumine will look for music. Choose the folder your songs are actually in rather than
+            The only place Sayu will look for music. Choose the folder your songs are actually in rather than
             its parent — she searches inside it, so pointing her one level too high is the mistake that makes
             her say she cannot find things you can see.
           </Hint>
@@ -194,7 +194,7 @@ export function PermissionsPage() {
         </div>
 
         <Switch
-          label="Let Lumine play from it"
+          label="Let Sayu play from it"
           value={enabled ? "true" : "false"}
           onChange={(next) => void write({ ...settings, enabled: next === "true" ? "on" : "off" })}
           help="On by default, because the boundary is small: one folder you chose, and no verb that moves, renames or deletes anything. One thing is outside her reach — a song she starts keeps playing after the call ends, because the player's own window owns it. Skip, pause and stop are that window's controls."

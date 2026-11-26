@@ -37,7 +37,7 @@ pull a frame immediately instead of waiting out a 3.3 second silent interval.
 
 Two things sit *beside* those, and neither changes how often a frame is sent:
 
-* **A slot, not a buffer.** :class:`LatestFrame` holds the one frame Lumine
+* **A slot, not a buffer.** :class:`LatestFrame` holds the one frame Sayu
   would show somebody who asked "what is this?" now -- sequence, generation and
   arrival time on the same object, so an age can never describe the average of a
   queue. Frames arriving while the model is busy replace it.
@@ -128,7 +128,7 @@ MAX_QUIET_INTERVAL = 10.0
 #: failure this module exists to prevent.
 MAX_PENDING_AGE = 2.0
 
-#: How current the picture must be before Lumine acts on it.
+#: How current the picture must be before Sayu acts on it.
 #:
 #: Deliberately much stricter than :data:`MAX_PENDING_AGE`. Reading a stale
 #: screenshot is a bad answer; *clicking* based on one is a wrong action, and
@@ -326,7 +326,7 @@ def change_ratio(previous: tuple[int, ...] | None, current: tuple[int, ...] | No
 
 @dataclass(frozen=True)
 class LatestFrame:
-    """The one frame Lumine would show somebody who asked "what is this?" now.
+    """The one frame Sayu would show somebody who asked "what is this?" now.
 
     A *slot*, not a list. Frames arriving while the model is busy replace it, so
     there is no scenario in which frames 101-110 are held and frame 101 is the
@@ -651,7 +651,7 @@ class FreshnessVideoSampler:
         return self._latest
 
     def picture_age_ms(self, now: float | None = None) -> float | None:
-        """How old the picture Lumine holds is, in milliseconds.
+        """How old the picture Sayu holds is, in milliseconds.
 
         ``None`` when she holds no picture at all -- which is a different answer
         from "zero", and reporting it as zero would be the same class of lie as
@@ -717,7 +717,7 @@ class FreshnessVideoSampler:
         geometrically up to :data:`MAX_QUIET_INTERVAL`.
 
         **Only while the user is silent.** The speaking rate exists precisely
-        because somebody is talking to Lumine about the thing on screen, and
+        because somebody is talking to Sayu about the thing on screen, and
         backing off to ten seconds during that conversation trades a real answer
         for a few saved tokens. Silence is where the saving is free.
 
@@ -933,7 +933,7 @@ def need_picture(
     profile: str = "general",
     max_age: float = ACTION_MAX_AGE,
 ) -> dict[str, Any]:
-    """Is the picture Lumine holds good enough to act on? Ask for one if not.
+    """Is the picture Sayu holds good enough to act on? Ask for one if not.
 
     The pre-condition for a consequential act, and the only place the two
     freshness rules meet: `picture_is_current()` answers "is this still the
@@ -949,7 +949,7 @@ def need_picture(
     Never raises, and is meaningful with no sampler at all: a session with no
     share reports ``current=False`` with ``age_ms=None``, which is honest --
     there is no picture to act from, and saying otherwise would be the fake
-    "Lumine can see" claim this whole feature exists to avoid.
+    "Sayu can see" claim this whole feature exists to avoid.
     """
     report: dict[str, Any] = {
         "reason": reason if reason in REQUEST_REASONS else "action",

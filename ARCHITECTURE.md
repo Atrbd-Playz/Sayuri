@@ -1,15 +1,15 @@
-# Lumine — Architecture
+﻿# Sayu â€” Architecture
 
 Target architecture for the companion runtime, and an honest statement of which
 parts exist today. Recorded 2026-10-05.
 
 Read [`VISION.md`](VISION.md) first; this document assumes it. The phase-by-phase
 build order is [`ROADMAP.md`](ROADMAP.md). Every choice marked **Decision** has a
-record in [`docs/decisions/`](docs/decisions/), and the full gap list — including
-risks and open questions — is [`docs/gap-audit.md`](docs/gap-audit.md).
+record in [`docs/decisions/`](docs/decisions/), and the full gap list â€” including
+risks and open questions â€” is [`docs/gap-audit.md`](docs/gap-audit.md).
 
-Status tags used throughout: **[built]** exists and works · **[partial]** exists in
-a form that will have to change · **[absent]** does not exist.
+Status tags used throughout: **[built]** exists and works Â· **[partial]** exists in
+a form that will have to change Â· **[absent]** does not exist.
 
 ---
 
@@ -20,44 +20,44 @@ lifetimes, different failure costs, and different privacy boundaries. Collapsing
 them is the architectural mistake this project has to avoid.
 
 ```text
-┌──────────────────────────────────────────────────────────────────────┐
-│ 0. RESIDENT RUNTIME            always on, never visible              │
-│    supervises everything below; outlives every conversation           │
-├──────────────────────────────────────────────────────────────────────┤
-│ 1. WAKE / ATTENTION            local mic · keyword detection         │
-│    owns: the continuous audio path and nothing else                   │
-├──────────────────────────────────────────────────────────────────────┤
-│ 2. LIFECYCLE                   one state machine; the only authority  │
-│    owns: SLEEPING→…→ERROR, idle timeout, sleep command               │
-├──────────────────────────────────────────────────────────────────────┤
-│ 3. AGENT MANAGER               worker process lifecycle + readiness  │
-│    owns: start/stop/restart/recover the Python worker                 │
-├──────────────────────────────────────────────────────────────────────┤
-│ 4. VOICE AGENT (Python)        one room per conversation              │
-│    owns: STT/LLM/TTS, tools, memory, the persona                     │
-├──────────────────────────────────────────────────────────────────────┤
-│ 5. TOOL / ACTION SYSTEM        bounded capability                    │
-│    owns: browser, apps, media, messaging, desktop                     │
-├──────────────────────────────────────────────────────────────────────┤
-│ 6. PERMISSION SYSTEM           the only door into layer 5            │
-│    owns: action classes, approval, expiry, the audit trail           │
-├──────────────────────────────────────────────────────────────────────┤
-│ 7. TASK / PLANNER              multi-step work, cancellation         │
-│    owns: route → plan → execute → verify → report                     │
-├──────────────────────────────────────────────────────────────────────┤
-│ 8. MEMORY / CONTEXT            conversation + durable context        │
-│    owns: chat context budget, and later: persistent memory           │
-├──────────────────────────────────────────────────────────────────────┤
-│ SURFACES                                                                  │
-│ 9a. ISLAND UI                 transient, top-centre, appears on wake  │
-│ 9b. FULL UI                   her home; opened only on request        │
-│ 9c. TRAY                      manual wake / open / quit              │
-└──────────────────────────────────────────────────────────────────────┘
+â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+â”‚ 0. RESIDENT RUNTIME            always on, never visible              â”‚
+â”‚    supervises everything below; outlives every conversation           â”‚
+â”œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¤
+â”‚ 1. WAKE / ATTENTION            local mic Â· keyword detection         â”‚
+â”‚    owns: the continuous audio path and nothing else                   â”‚
+â”œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¤
+â”‚ 2. LIFECYCLE                   one state machine; the only authority  â”‚
+â”‚    owns: SLEEPINGâ†’â€¦â†’ERROR, idle timeout, sleep command               â”‚
+â”œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¤
+â”‚ 3. AGENT MANAGER               worker process lifecycle + readiness  â”‚
+â”‚    owns: start/stop/restart/recover the Python worker                 â”‚
+â”œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¤
+â”‚ 4. VOICE AGENT (Python)        one room per conversation              â”‚
+â”‚    owns: STT/LLM/TTS, tools, memory, the persona                     â”‚
+â”œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¤
+â”‚ 5. TOOL / ACTION SYSTEM        bounded capability                    â”‚
+â”‚    owns: browser, apps, media, messaging, desktop                     â”‚
+â”œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¤
+â”‚ 6. PERMISSION SYSTEM           the only door into layer 5            â”‚
+â”‚    owns: action classes, approval, expiry, the audit trail           â”‚
+â”œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¤
+â”‚ 7. TASK / PLANNER              multi-step work, cancellation         â”‚
+â”‚    owns: route â†’ plan â†’ execute â†’ verify â†’ report                     â”‚
+â”œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¤
+â”‚ 8. MEMORY / CONTEXT            conversation + durable context        â”‚
+â”‚    owns: chat context budget, and later: persistent memory           â”‚
+â”œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¤
+â”‚ SURFACES                                                                  â”‚
+â”‚ 9a. ISLAND UI                 transient, top-centre, appears on wake  â”‚
+â”‚ 9b. FULL UI                   her home; opened only on request        â”‚
+â”‚ 9c. TRAY                      manual wake / open / quit              â”‚
+â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
 ```
 
-Layers 5–7 are **[built]** and well-tested. Layers 8's conversation budget is
-**[built]**; durable memory is **[absent]**. Layers 0–3 and 9a–9c are
-**[absent]** or **[partial]**, and they are what Phases 1–3 are about.
+Layers 5â€“7 are **[built]** and well-tested. Layers 8's conversation budget is
+**[built]**; durable memory is **[absent]**. Layers 0â€“3 and 9aâ€“9c are
+**[absent]** or **[partial]**, and they are what Phases 1â€“3 are about.
 
 ### The dependency rule
 
@@ -68,12 +68,12 @@ Dependencies point **downward only**. Specifically:
 - The island knows about the lifecycle and the permission system. It does **not**
   know about LiveKit, Groq, Cartesia, or Gemini, and it never will.
 - The full UI may know about the lifecycle. It is not a prerequisite for it.
-- Nothing in layers 5–7 may call a surface. A tool announces through the layer it
+- Nothing in layers 5â€“7 may call a surface. A tool announces through the layer it
   is given (currently the data channel and `LUMINE_EVENT`), never by reaching for
   a window.
 
 **Decision:** the wake/attention layer is a separate component from the agent, and
-the island is a separate surface from the full UI —
+the island is a separate surface from the full UI â€”
 [ADR-0003](docs/decisions/0003-wake-layer-separation.md),
 [ADR-0006](docs/decisions/0006-island-as-primary-surface.md).
 
@@ -87,14 +87,14 @@ Three tiers, two of which are OS processes:
 
 ```text
 lumine.exe  (Rust: window, keyring, settings, worker supervision)
-   └── WebView2 (React 19 — the only window that exists, declared in
+   â””â”€â”€ WebView2 (React 19 â€” the only window that exists, declared in
                   tauri.conf.json, shown at launch)
-             │  invoke() / listen()  — 33 commands, 5 events
-             ▼
+             â”‚  invoke() / listen()  â€” 33 commands, 5 events
+             â–¼
 python.exe agent/agent.py dev      (persistent LiveKit AgentServer "lumine")
-             │  LUMINE_EVENT <json> on stdout  — 24 record types
-             ▼
-LiveKit cloud → STT / LLM / TTS providers
+             â”‚  LUMINE_EVENT <json> on stdout  â€” 24 record types
+             â–¼
+LiveKit cloud â†’ STT / LLM / TTS providers
 ```
 
 **[built]** The worker's lifecycle is owned by Rust (`agent_manager.rs`): idempotent
@@ -104,32 +104,32 @@ secret ever reaches the webview.
 
 **The load-bearing property today:** the app is correct only while a window is
 open. `run()`'s `ExitRequested` handler stops the worker, and the worker is only
-ever started by a button press. "The app is running" and "Lumine is available" are
+ever started by a button press. "The app is running" and "Sayu is available" are
 the same statement today, and the vision requires them to be different.
 
 ### Target
 
 ```text
 lumine-runtime.exe   resident, hidden, supervises everything
-   ├── wake service            local audio in, keyword detection out
-   ├── lifecycle state machine
-   ├── agent manager           start/stop/recover python.exe
-   └── island window           shown on demand, hidden otherwise
+   â”œâ”€â”€ wake service            local audio in, keyword detection out
+   â”œâ”€â”€ lifecycle state machine
+   â”œâ”€â”€ agent manager           start/stop/recover python.exe
+   â””â”€â”€ island window           shown on demand, hidden otherwise
 
-lumine.exe (full UI)  opened only when asked — a window, not a prerequisite
+lumine.exe (full UI)  opened only when asked â€” a window, not a prerequisite
 
 python.exe agent/agent.py      unchanged: persistent worker, one room per call
 ```
 
 **Decision:** the resident runtime is one process, with the island as its own
-webview entry point and *not* the dashboard's React tree —
+webview entry point and *not* the dashboard's React tree â€”
 [ADR-0002](docs/decisions/0002-single-resident-runtime.md). The full UI stays a
 separate process-quality surface, launched on request.
 
-The unresolved half — whether the resident runtime should be the existing Tauri
-binary or a new Rust binary that outlives it — is the first thing Phase 1 must
+The unresolved half â€” whether the resident runtime should be the existing Tauri
+binary or a new Rust binary that outlives it â€” is the first thing Phase 1 must
 decide, and it is recorded as an open question in
-[`docs/gap-audit.md`](docs/gap-audit.md) → *Open questions*.
+[`docs/gap-audit.md`](docs/gap-audit.md) â†’ *Open questions*.
 
 ---
 
@@ -145,26 +145,26 @@ and `is_awake` as independent booleans scattered across two languages.
 | `SLEEPING` | nobody addressed her; only the wake listener is live | worker stopped or unregistered | hidden | closed unless the user opened it |
 | `WAKING` | wake detected; the utterance is being preserved and handed on | worker starting / room connecting | appearing | unaffected |
 | `LISTENING` | capturing a request | room live, mic publishing | showing | open if the user opened it |
-| `THINKING` | model is working | turn in flight | showing | — |
-| `EXECUTING` | a tool or task is running | tool steps publishing | showing progress | — |
-| `SPEAKING` | she is talking | TTS active | showing | — |
-| `IDLE` | turn finished; conversation still alive | room still connected | still visible | — |
+| `THINKING` | model is working | turn in flight | showing | â€” |
+| `EXECUTING` | a tool or task is running | tool steps publishing | showing progress | â€” |
+| `SPEAKING` | she is talking | TTS active | showing | â€” |
+| `IDLE` | turn finished; conversation still alive | room still connected | still visible | â€” |
 | `ERROR` | something failed and the user should know | circuit may be open | showing the failure | toast |
 
 Transitions, and who owns each:
 
 ```text
-SLEEPING ──wake detected─────────────▶ WAKING        [wake service]
-WAKING ────utterance handed on───────▶ LISTENING     [lifecycle]
-LISTENING ──speech detected──────────▶ THINKING      [lifecycle]
-THINKING ──first tool step───────────▶ EXECUTING     [lifecycle]
-EXECUTING ──all steps verified───────▶ SPEAKING      [lifecycle]
-THINKING/EXECUTING ──reply ready─────▶ SPEAKING      [lifecycle]
-SPEAKING ──speech finished───────────▶ IDLE          [lifecycle]
-any ───────"sleep" / user stop──────▶ SLEEPING      [lifecycle]
-any ───────failure───────────────────▶ ERROR         [lifecycle]
-ERROR ──────recovered or reset───────▶ SLEEPING      [lifecycle]
-IDLE ───────idle timeout reached─────▶ SLEEPING      [lifecycle, timer suspended
+SLEEPING â”€â”€wake detectedâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â–¶ WAKING        [wake service]
+WAKING â”€â”€â”€â”€utterance handed onâ”€â”€â”€â”€â”€â”€â”€â–¶ LISTENING     [lifecycle]
+LISTENING â”€â”€speech detectedâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â–¶ THINKING      [lifecycle]
+THINKING â”€â”€first tool stepâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â–¶ EXECUTING     [lifecycle]
+EXECUTING â”€â”€all steps verifiedâ”€â”€â”€â”€â”€â”€â”€â–¶ SPEAKING      [lifecycle]
+THINKING/EXECUTING â”€â”€reply readyâ”€â”€â”€â”€â”€â–¶ SPEAKING      [lifecycle]
+SPEAKING â”€â”€speech finishedâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â–¶ IDLE          [lifecycle]
+any â”€â”€â”€â”€â”€â”€â”€"sleep" / user stopâ”€â”€â”€â”€â”€â”€â–¶ SLEEPING      [lifecycle]
+any â”€â”€â”€â”€â”€â”€â”€failureâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â–¶ ERROR         [lifecycle]
+ERROR â”€â”€â”€â”€â”€â”€recovered or resetâ”€â”€â”€â”€â”€â”€â”€â–¶ SLEEPING      [lifecycle]
+IDLE â”€â”€â”€â”€â”€â”€â”€idle timeout reachedâ”€â”€â”€â”€â”€â–¶ SLEEPING      [lifecycle, timer suspended
                                                        by THINKING/EXECUTING/
                                                        SPEAKING/waiting-for-
                                                        approval/waiting-for-
@@ -178,9 +178,9 @@ Two rules make this state machine honest:
    inference this removes.
 2. **Transitions are events.** Every transition is published once, in one shape,
    to every surface, so the island and the full UI cannot disagree about what
-   Lumine is doing.
+   Sayu is doing.
 
-**Decision:** one lifecycle authority, published as a single typed event —
+**Decision:** one lifecycle authority, published as a single typed event â€”
 [ADR-0005](docs/decisions/0005-single-lifecycle-authority.md).
 
 ### What exists today, and why it is not enough
@@ -197,7 +197,7 @@ The name collision is the dangerous part: **`AgentState::Sleeping` currently mea
 "there is no worker process."** In the target it means "the user did not ask for
 anything and the wake listener is all that is running." Those are opposite
 conditions. The process state and the companion state must be separate types with
-separate names — [ADR-0012](docs/decisions/0012-process-vs-companion-state.md).
+separate names â€” [ADR-0012](docs/decisions/0012-process-vs-companion-state.md).
 
 ---
 
@@ -218,12 +218,12 @@ carries the conversational topics: `lumine.permission`, `lumine.tool`,
 
 ### What is added
 
-New records, all of them additive — an older UI must not break on a newer worker:
+New records, all of them additive â€” an older UI must not break on a newer worker:
 
 | Record | Why |
 | --- | --- |
 | `lifecycle_state` | the one authoritative companion state, with the previous state and the cause |
-| `wake` | detected phrase, confidence, whether a usable utterance was captured, and its duration — the wake layer's only vocabulary |
+| `wake` | detected phrase, confidence, whether a usable utterance was captured, and its duration â€” the wake layer's only vocabulary |
 | `utterance` | the preserved text (and later audio) of the captured request, handed to the session as the first turn |
 | `idle_transition` | why the idle timer fired or suspended, so a surprising sleep is explainable |
 | `suppression` | self-audio protection engaged/disengaged, with the reason |
@@ -231,12 +231,12 @@ New records, all of them additive — an older UI must not break on a newer work
 ### What is forbidden
 
 - No LiveKit, provider, or model detail may cross into a surface. Surfaces get
-  lifecycle, tool status, permission requests, notices, and emotion — never
+  lifecycle, tool status, permission requests, notices, and emotion â€” never
   `gemini-3.8-live` or a token.
 - A surface may not command the worker into a state directly. It raises an
   *intent* (`request_sleep`, `request_wake`); the lifecycle decides.
 - A telemetry write may never raise. `runtime_events.write_event_line` already
-  guarantees this and must keep doing so — a dead pipe is how every session died
+  guarantees this and must keep doing so â€” a dead pipe is how every session died
   once.
 
 ---
@@ -258,7 +258,7 @@ Concretely it must provide:
   short continuation window, so nothing said immediately after the name is lost.
 - **A keyword/phonetic detector.** Not a transcript comparison.
 - **A confidence threshold and a post-speech cooldown.**
-- **Suppression while Lumine speaks**, so she cannot trigger herself.
+- **Suppression while Sayu speaks**, so she cannot trigger herself.
 
 ### What it must never do
 
@@ -267,7 +267,7 @@ Concretely it must provide:
 - Fail when the worker, the network, or the provider is down. Wake is the one
   subsystem with no upstream dependency.
 
-**Decision:** wake is local, continuous, and separated —
+**Decision:** wake is local, continuous, and separated â€”
 [ADR-0003](docs/decisions/0003-wake-layer-separation.md),
 [ADR-0004](docs/decisions/0004-wake-not-a-transcript.md),
 [ADR-0009](docs/decisions/0009-self-audio-protection.md).
@@ -279,18 +279,18 @@ Concretely it must provide:
 **This is a core acceptance criterion, not a future enhancement.**
 
 ```text
-user: "Hey Lumine, what's the weather?"
-   │
-   ├─ wake service is already capturing ── ring buffer holds the whole sentence
-   ├─ keyword fires on "Lumine"
-   ├─ utterance = buffer[pre-roll → endpoint]        ← nothing is lost here
-   ├─ island appears (immediate feedback)
-   ├─ lifecycle: WAKING
-   ├─ agent manager: ensure the worker is up          ← may take seconds; the
-   │                                                      utterance is already safe
-   ├─ session opens with `utterance` as its first turn
-   ├─ THINKING → (tool) → SPEAKING → IDLE
-   └─ no greeting: there was already a request
+user: "Hey Sayuri, what's the weather?"
+   â”‚
+   â”œâ”€ wake service is already capturing â”€â”€ ring buffer holds the whole sentence
+   â”œâ”€ keyword fires on "Sayu"
+   â”œâ”€ utterance = buffer[pre-roll â†’ endpoint]        â† nothing is lost here
+   â”œâ”€ island appears (immediate feedback)
+   â”œâ”€ lifecycle: WAKING
+   â”œâ”€ agent manager: ensure the worker is up          â† may take seconds; the
+   â”‚                                                      utterance is already safe
+   â”œâ”€ session opens with `utterance` as its first turn
+   â”œâ”€ THINKING â†’ (tool) â†’ SPEAKING â†’ IDLE
+   â””â”€ no greeting: there was already a request
 ```
 
 The load-bearing consequence: **the utterance must be captured locally and handed
@@ -302,14 +302,14 @@ The two acceptable ways to produce the utterance text, in order of preference:
 
 1. **Local STT on the captured buffer.** No network, no privacy cost, no provider
    latency. This is the target.
-2. **One cloud STT call on the captured utterance only** — after wake, never
+2. **One cloud STT call on the captured utterance only** â€” after wake, never
    before. Materially different from streaming silence to a provider, and
    permitted by the privacy rule, but it is a billable call and a latency cost,
    so it is a fallback rather than the design.
 
 Holding the audio buffer and replaying it into the room is a third option and is
 more faithful, but it complicates turn detection for no user-visible gain over
-option 1. Recorded, not chosen —
+option 1. Recorded, not chosen â€”
 [ADR-0007](docs/decisions/0007-one-shot-commands.md).
 
 ---
@@ -334,12 +334,12 @@ application, and the differences are the design:
 
 ### What the island renders
 
-1. **Acknowledgement** — within a few frames of the wake. Before anything else.
-2. **State** — listening / thinking / speaking / working, from the lifecycle.
-3. **Progress** — tool steps. The data already exists: `progress.py` publishes
+1. **Acknowledgement** â€” within a few frames of the wake. Before anything else.
+2. **State** â€” listening / thinking / speaking / working, from the lifecycle.
+3. **Progress** â€” tool steps. The data already exists: `progress.py` publishes
    `tool_status` records on `lumine.tool` with an `index` and a `total`.
 4. **The transcript of the current exchange**, briefly.
-5. **Permission requests** — the same `question` string the gate speaks, never a
+5. **Permission requests** â€” the same `question` string the gate speaks, never a
    paraphrase. Two wordings would let a user approve one action and believe they
    approved another.
 6. **Two actions**: answer a permission, or open the full UI.
@@ -355,9 +355,9 @@ The island must be able to mute or duck whatever the computer is playing, so she
 does not talk over the user's video. A `useVoiceDucking.ts` hook once did this for
 the Focus workspace's in-app music player, ducking local audio whenever a voice
 session was live; both it and the workspace are removed, so the island must not
-assume that hook still exists — the behaviour has to be rebuilt with the island.
+assume that hook still exists â€” the behaviour has to be rebuilt with the island.
 
-**Decision:** the island is the primary voice surface —
+**Decision:** the island is the primary voice surface â€”
 [ADR-0006](docs/decisions/0006-island-as-primary-surface.md).
 
 ---
@@ -371,12 +371,12 @@ HTTP client, a permission gate and a browser alive indefinitely.
 
 The target:
 
-- `IDLE → SLEEPING` after a configurable quiet period (default: short — this is a
+- `IDLE â†’ SLEEPING` after a configurable quiet period (default: short â€” this is a
   companion, not a conference call).
 - The timer **suspends** while `THINKING`, `EXECUTING`, `SPEAKING`, while an
   approval is pending, and while a task is running. A timeout that fires during
   work is a bug.
-- "Sleep, Lumine" forces `→ SLEEPING` immediately.
+- "Sleep, Sayu" forces `â†’ SLEEPING` immediately.
 - Sleeping disconnects or stops the agent. It does **not** close the full UI if the
   user opened it, and it never stops the wake listener.
 - Rust's current `child.kill()` is not a graceful stop: it never runs the worker's
@@ -384,7 +384,7 @@ The target:
   Phase 3 fixes this; until then, "the agent stopped" and "the agent ended
   cleanly" must not be conflated.
 
-**Decision:** idle and sleep are separate, and the timeout is smart —
+**Decision:** idle and sleep are separate, and the timeout is smart â€”
 [ADR-0008](docs/decisions/0008-idle-is-not-sleeping.md).
 
 ---
@@ -408,7 +408,7 @@ them correctly.
 
 What changes: the island renders permission requests, the lifecycle reports
 `EXECUTING`, and the wake layer can interrupt an `EXECUTING` state only by being
-refused — a task in flight is not something a wake word may abandon.
+refused â€” a task in flight is not something a wake word may abandon.
 
 ---
 
@@ -439,7 +439,7 @@ These already hold and are load-bearing. New subsystems do not get to relax them
 - **Fail closed on authority, fail open on convenience.** A capability key that
   *grants* power (`desktop.input`, `media.enabled`) reads an unrecognised value as
   `off` and reports an error; a key that only *reduces* power (`tools.<id>`) reads
-  it as `on`. Do not make these consistent — they are deliberately opposite.
+  it as `on`. Do not make these consistent â€” they are deliberately opposite.
 - **A broken selector must degrade to a refusal**, never to a plausible wrong
   action. This applies to wake detection, island rendering and tools alike.
 
@@ -451,8 +451,8 @@ These already hold and are load-bearing. New subsystems do not get to relax them
   decision, not a gap to be closed by reflex.
 - **No bundled media player.** Existing players, an `.m3u8` and a truthful "I
   cannot pause it" already cover the library.
-- **No cloud backend of Lumine's own.** LiveKit carries the audio and the config
-  document lives on disk; there is no Lumine server.
+- **No cloud backend of Sayu's own.** LiveKit carries the audio and the config
+  document lives on disk; there is no Sayu server.
 - **No plugin/MCP surface in the runtime.** Dev tooling exists in `opencode.json`
   for this repository; the shipped product ships no MCP servers.
 - **No multi-agent orchestration.** One companion, one room at a time.
@@ -466,11 +466,11 @@ checks via `npm run check`, Rust via `cargo check`. New layers add:
 
 - Wake: a **CLI probe** beside the existing probes (`agent/window_probe.py`,
   `agent/desktop_probe.py`) that prints what the detector heard, the score, and
-  whether suppression was engaged — read-only, no agent involved.
+  whether suppression was engaged â€” read-only, no agent involved.
 - Lifecycle: a pure transition table with a table-driven test, so an illegal
   transition fails a test rather than a demo.
 - Island: a state-to-visual mapping that is a total `Record`, like the existing
-  `Record<LumineState, …>` tables — adding a state then fails the build.
+  `Record<LumineState, â€¦>` tables â€” adding a state then fails the build.
 - End-to-end: an extended `desktop_smoke.py`-style staged check, where the
   `refuse` stage still runs **before** anything that touches the machine.
 

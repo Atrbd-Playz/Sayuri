@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, Manager};
 
 use crate::credential_injection;
 use crate::credentials;
@@ -15,18 +15,27 @@ use crate::python_env;
 
 const RUNTIME_EVENT_PREFIX: &str = "LUMINE_EVENT ";
 
+/// The **process** lifecycle: one child process, from spawn to exit.
+///
+/// `Listening`, `Thinking`, `Speaking` and `Stopped` used to be declared here
+/// and were never constructed by anything — which is not a harmless omission.
+/// They are *companion* states, and [ADR-0012](../../../docs/decisions/0012-process-vs-companion-state.md)
+/// exists because the two vocabularies being confusable is what made the
+/// original agent bug invisible: "the worker is running" is not "Sayu is
+/// listening". The three that matter now live in `lifecycle::CompanionState`,
+/// which is the authority for them; `Stopped` was a second word for
+/// `Sleeping`, which already means "there is no worker process".
+///
+/// Plan W3.5. Retired rather than given producers: restoring them would put
+/// two enums on screen claiming to say whether she is listening.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum AgentState {
     Booting,
     Ready,
     Sleeping,
-    Listening,
-    Thinking,
-    Speaking,
     Error,
     ShuttingDown,
-    Stopped,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -72,7 +81,7 @@ impl ReadinessOutcome {
         match self {
             ReadinessOutcome::Failed(message) => message.clone(),
             ReadinessOutcome::TimedOut => {
-                "Lumine worker did not register with LiveKit within 20 seconds.".to_string()
+                "Sayu worker did not register with LiveKit within 20 seconds.".to_string()
             }
             ReadinessOutcome::Registered => "Worker is ready.".to_string(),
         }
@@ -183,7 +192,9 @@ impl AgentManager {
         let agent_args = resolve_agent_args();
         {
             let (state, _) = &*self.readiness;
-            let mut state = state.lock().map_err(|err| format!("Worker readiness lock poisoned: {err}"))?;
+            let mut state = state
+                .lock()
+                .map_err(|err| format!("Worker readiness lock poisoned: {err}"))?;
             state.registered = false;
             state.error = None;
         }
@@ -224,12 +235,15 @@ impl AgentManager {
             let injected = credential_injection::inject_credentials(&mut command, &catalog, &store);
             if !injected.is_empty() {
                 // Provider ids only. A key value must never reach a log.
-                println!("[LUMINE][WORKER] injected stored credentials for: {}", injected.join(", "));
+                println!(
+                    "[LUMINE][WORKER] injected stored credentials for: {}",
+                    injected.join(", ")
+                );
             }
         }
 
         let child = command.spawn().map_err(|err| {
-            let message = format!("Failed to launch the Lumine Python agent: {err}");
+            let message = format!("Failed to launch the Sayu Python agent: {err}");
             self.status = AgentStatus {
                 state: AgentState::Error,
                 running: false,
@@ -237,10 +251,8 @@ impl AgentManager {
                 pid: None,
                 error: Some(message.clone()),
             };
-            app.emit("agent_error", &self.status)
-                .ok();
-            app.emit("agent_state_changed", &self.status)
-                .ok();
+            app.emit("agent_error", &self.status).ok();
+            app.emit("agent_state_changed", &self.status).ok();
             message
         })?;
 
@@ -421,7 +433,7 @@ fn resolve_agent_script() -> Result<PathBuf, String> {
     if candidate.exists() {
         Ok(candidate)
     } else {
-        Err("Lumine agent script not found. Set LUMINE_AGENT_PATH to the agent.py file.".to_string())
+        Err("Sayu agent script not found. Set LUMINE_AGENT_PATH to the agent.py file.".to_string())
     }
 }
 
@@ -443,8 +455,37 @@ fn resolve_agent_args() -> Vec<String> {
         .unwrap_or_else(|| vec!["dev".to_string()])
 }
 
-fn spawn_output_reader<R>(app: AppHandle, reader: R, stream: &'static str, readiness: Option<Arc<(Mutex<Readiness>, Condvar)>>)
-where
+/// Move the companion lifecycle from one worker record.
+///
+/// Plan step W3.6. The worker's event stream is the only thing that knows a turn
+/// started and a reply finished, so the record that is about to be forwarded is
+/// also the transition's cause. The lifecycle is a single shared machine
+/// (`lib.rs` manages it), so this is the one place `agent_runtime` records feed
+/// it — and it refuses every pair the transition table does not name, which is
+/// what keeps a **dashboard** session's records from raising the island: a
+/// dashboard room is joined while the companion is `Sleeping`, and listening,
+/// thinking, speaking and idle are all refused from there.
+///
+/// Failure is dropped, never propagated: a build without a managed lifecycle (a
+/// test harness, a stripped-down binary) or a poisoned lock must not stop a
+/// record from being forwarded. The same rule the frontend applies to a missing
+/// listener.
+fn apply_lifecycle_intent(app: &AppHandle, intent: crate::lifecycle::Intent) {
+    let Some(state) = app.try_state::<Arc<Mutex<crate::lifecycle::Lifecycle>>>() else {
+        return;
+    };
+    let Ok(mut lifecycle) = state.lock() else {
+        return;
+    };
+    crate::resident::publish_transition(app, &mut lifecycle, intent);
+}
+
+fn spawn_output_reader<R>(
+    app: AppHandle,
+    reader: R,
+    stream: &'static str,
+    readiness: Option<Arc<(Mutex<Readiness>, Condvar)>>,
+) where
     R: Read + Send + 'static,
 {
     std::thread::spawn(move || {
@@ -471,13 +512,20 @@ where
                                     state.registered = true;
                                     println!("[LUMINE][WORKER] registered");
                                 } else {
-                                    state.error = event.get("message").and_then(serde_json::Value::as_str).map(String::from);
+                                    state.error = event
+                                        .get("message")
+                                        .and_then(serde_json::Value::as_str)
+                                        .map(String::from);
                                 }
                                 signal.notify_all();
                             }
                         }
                     }
+                    let intent = crate::lifecycle::intent_for_record(&event);
                     let _ = app.emit("agent_runtime", event);
+                    if let Some(intent) = intent {
+                        apply_lifecycle_intent(&app, intent);
+                    }
                 }
             }
         }

@@ -1,6 +1,6 @@
 # Home feature
 
-This folder contains the pieces that make up Lumine's home screen.
+This folder contains the pieces that make up Sayu's home screen.
 
 - `../Home.tsx` is the page shell. It owns shared state such as the current voice state, theme, and settings dialog visibility.
 - `types.ts` contains the TypeScript shapes shared by more than one component.
@@ -27,4 +27,4 @@ The page shell should stay small. When a new feature grows beyond a few lines of
 
 When the real backend is ready, add a `ConversationService` adapter in `conversation/` and pass it to `useConversation({ service })` in `Home.tsx`. Keep LiveKit event listeners in that adapter or a dedicated integration hook, translating `USER_TRANSCRIPT`, `LUMINE_THINKING`, `LUMINE_RESPONSE`, `LUMINE_SPEAKING`, `LUMINE_FINISHED`, and `ERROR` into the hook actions. For streaming responses, call `addMessage` once and use `updateMessage` for each partial response.
 
-Conversation bubbles use the generated shadcn component at `src/components/ui/bubble.tsx`. The component owns structure and variants; `index.css` supplies Lumine's chat-specific colors and typography through the Appearance settings.
+Conversation bubbles use the generated shadcn component at `src/components/ui/bubble.tsx`. The component owns structure and variants; `index.css` supplies Sayu's chat-specific colors and typography through the Appearance settings.

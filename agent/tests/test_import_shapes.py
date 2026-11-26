@@ -46,7 +46,7 @@ AGENT_MODULES = [
     "whatsapp_send_probe",
     # The Music settings probe. It lives at the root because `python_env::
     # run_agent_script` resolves by filename, and it walks with the same scanner
-    # the tool plays from so the count it reports cannot disagree with what Lumine
+    # the tool plays from so the count it reports cannot disagree with what Sayu
     # would find.
     "media_probe",
     # The search behind the Music page's search box. A separate CLI rather than a

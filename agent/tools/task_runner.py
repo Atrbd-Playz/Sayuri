@@ -3,7 +3,7 @@
 ## What this is for
 
 Every symptom this project started with was a coordination failure, not a tool
-failure. Lumine opened Chrome and *then* opened her own browser. She opened Krita
+failure. Sayu opened Chrome and *then* opened her own browser. She opened Krita
 twice. She typed a WhatsApp message before the chat was the right one. In every
 case the individual tools worked; what was missing was a layer that decides
 *which* environment, *in what order*, and whether each step actually happened.
@@ -186,7 +186,7 @@ async def machine_facts(
 
 
 def _browser_has_page() -> bool:
-    """Whether Lumine's isolated browser already has a page.
+    """Whether Sayu's isolated browser already has a page.
 
     Read from `session`'s own holder rather than by asking Playwright: this runs
     on a worker thread, where a Playwright object belongs to a different loop and
@@ -232,7 +232,7 @@ def _configured_browser(document: Mapping[str, Any]) -> str:
 
 
 def _own_browser_default(document: Mapping[str, Any]) -> bool:
-    """Whether an unnamed "open a website" should mean Lumine's own browser.
+    """Whether an unnamed "open a website" should mean Sayu's own browser.
 
     Default ``False``. Asking the user is better than picking, and picking the
     *wrong* browser is the bug this whole layer exists to prevent. Both spellings
@@ -462,7 +462,7 @@ async def _search(query: str) -> list[tuple[str, str]]:
 
 
 async def _step_browser_open(ctx: StepContext) -> StepResult:
-    """Open a page in Lumine's isolated browser."""
+    """Open a page in Sayu's isolated browser."""
     url = str(ctx.step.args.get("url") or ctx.route.url or "").strip()
     if not url:
         return StepResult(verification.failed("open_page", "no address was given"))
@@ -617,7 +617,7 @@ async def _step_browser_search(ctx: StepContext) -> StepResult:
     One step for all three, and that is the fix for the reported failure rather
     than a style choice. Splitting "fill" and "submit" into two steps meant the
     second one could be lost, be skipped by a re-plan, or never be planned at all
-    -- so Lumine typed a search into YouTube and stopped, which reads to the user
+    -- so Sayu typed a search into YouTube and stopped, which reads to the user
     as "she cannot search".
 
     The work itself lives in :mod:`tools.browser.search`, because the
@@ -1425,7 +1425,7 @@ def _observer(narration: list[str] | None, session: Any = None):
     and the tool result carries the detail for anyone who looks.
 
     The publish side is not filtered like that. The desktop app draws a step
-    ledger on Lumine's stage while a task runs, and a ledger that showed three
+    ledger on Sayu's stage while a task runs, and a ledger that showed three
     of its six rows would be a list the reader cannot trust -- so every step is
     sent, read steps included, with its position and the task it belongs to.
     `session` is what reaches `progress.publish_step`; with none registered
@@ -1752,7 +1752,7 @@ async def run_task(context: RunContext, request: str, goal: str = "") -> str:
 
 @function_tool()
 async def cancel_task(context: RunContext) -> str:
-    """Stop whatever Lumine is currently doing on the computer.
+    """Stop whatever Sayu is currently doing on the computer.
 
     Use this when the user says to stop, cancel, or "never mind" while a task is
     running. It cancels the task and every step it had not finished, and it does

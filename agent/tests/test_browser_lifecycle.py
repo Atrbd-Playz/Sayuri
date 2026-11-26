@@ -26,10 +26,10 @@ fault:
 
 **Full isolation (2026-11-04).** The older tests in this file argued about
 sharing a *native* Brave profile and about a spare fallback beside it. Both
-shapes are gone: every engine launches into a user-data directory of Lumine's
+shapes are gone: every engine launches into a user-data directory of Sayu's
 own, the user's profiles are never read or held, and a held directory can only
 be one she started -- so the one refusal that remains names a browser of
-*Lumine's* (`MSG_OWN_PROFILE_HELD`) and never instructs the user.
+*Sayu's* (`MSG_OWN_PROFILE_HELD`) and never instructs the user.
 """
 
 from __future__ import annotations
@@ -455,7 +455,7 @@ class LaunchAndAttachTests(unittest.IsolatedAsyncioTestCase):
     def test_no_launch_ever_names_a_native_profile(self):
         """Full isolation: `--profile-directory` is a native-profile flag.
 
-        A user-data directory of Lumine's own has only `Default` in it, and
+        A user-data directory of Sayu's own has only `Default` in it, and
         naming any profile from the user's own browser here would quietly
         recreate that directory. The flag is not merely omitted for this
         call -- it is never produced at all.
@@ -526,15 +526,15 @@ class BrowserEngineSelectionTests(unittest.TestCase):
 
     def test_each_engine_has_its_own_shared_endpoint(self):
         with mock.patch.object(
-            session, "profile_dir", return_value=Path("C:/Lumine/browser-profile")
+            session, "profile_dir", return_value=Path("C:/Sayu/browser-profile")
         ):
             self.assertEqual(
                 session._endpoint_file("brave"),
-                Path("C:/Lumine/browser-cdp-brave.txt"),
+                Path("C:/Sayu/browser-cdp-brave.txt"),
             )
             self.assertEqual(
                 session._endpoint_file("chromium"),
-                Path("C:/Lumine/browser-cdp.txt"),
+                Path("C:/Sayu/browser-cdp.txt"),
             )
 
 
@@ -548,7 +548,7 @@ class ExplicitBrowserEngineTests(unittest.IsolatedAsyncioTestCase):
 
 
 class OwnDirectoryTests(unittest.TestCase):
-    """Every engine launches into a directory of Lumine's own.
+    """Every engine launches into a directory of Sayu's own.
 
     Full isolation (2026-11-04): the user's native Brave profiles are never
     read, never held, and never joined against. Per engine, for the same
@@ -592,10 +592,10 @@ class OwnDirectoryTests(unittest.TestCase):
 
     def test_an_explicit_override_covers_whichever_engine_is_selected(self):
         with mock.patch.dict(
-            os.environ, {session.PROFILE_VAR: "C:/Lumine/Browser"}
+            os.environ, {session.PROFILE_VAR: "C:/Sayu/Browser"}
         ):
-            self.assertEqual(session.profile_dir("brave"), Path("C:/Lumine/Browser"))
-            self.assertEqual(session.profile_dir("chromium"), Path("C:/Lumine/Browser"))
+            self.assertEqual(session.profile_dir("brave"), Path("C:/Sayu/Browser"))
+            self.assertEqual(session.profile_dir("chromium"), Path("C:/Sayu/Browser"))
 
 
 class ProfileInUseTests(unittest.TestCase):
@@ -634,7 +634,7 @@ class ProfileInUseTests(unittest.TestCase):
 
 
 class OwnDirectoryLaunchTests(unittest.IsolatedAsyncioTestCase):
-    """The launch always targets a directory of Lumine's own, with no spare.
+    """The launch always targets a directory of Sayu's own, with no spare.
 
     Full isolation (2026-11-04) removed the branch these older tests guarded:
     a launch was routed to a *spare* directory whenever the first choice was

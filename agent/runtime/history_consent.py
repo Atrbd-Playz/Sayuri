@@ -1,6 +1,6 @@
 """Consent to read message history, once per conversation.
 
-Lumine could not read a chat's messages before this, and that was a promise
+Sayu could not read a chat's messages before this, and that was a promise
 rather than an accident: the tool docstrings, the Tools page card, and the
 repository instructions all said so. Almost everything people actually want from
 their WhatsApp, though, needs it -- "did Afia reply?", "what was that address
