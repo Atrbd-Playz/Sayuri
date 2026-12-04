@@ -16,7 +16,7 @@ a gate on the honor system, which is why enforcement is code.
 
 ## The two channels, and why each is trusted
 
-- **UI card.** Published on the ``lumine.permission`` data topic. A response
+- **UI card.** Published on the ``sayuri.permission`` data topic. A response
   must carry the request's id: a random, single-use token minted at arm time
   and checked against *this session's* pending set. A response for another
   session's request, a replayed id, or a request already answered all fail to
@@ -96,12 +96,12 @@ try:
 except Exception:  # pragma: no cover - livekit-agents absent (tests and tooling)
     _AGENT_KIND = "agent"
 
-logger = logging.getLogger("lumine")
+logger = logging.getLogger("sayuri")
 
 #: The data topic the approval card travels on, and the topic its answer
-#: travels back on. Separate from ``lumine.notice``/``lumine.tool`` so a card
+#: travels back on. Separate from ``sayuri.notice``/``sayuri.tool`` so a card
 #: can never be confused with a status line.
-TOPIC = "lumine.permission"
+TOPIC = "sayuri.permission"
 
 #: The classes an action can have, mildest first. A tool declares its own
 #: class in code, at the call site -- a value the model never touches, which is
@@ -133,11 +133,11 @@ HANDLING_OFF = "off"
 PERMISSIONS_VAR = "LUMINE_PERMISSIONS"
 PERMISSION_TIMEOUT_VAR = "LUMINE_PERMISSION_TIMEOUT"
 
-#: Whether Lumine *speaks* the question as well as showing the card.
+#: Whether Sayu *speaks* the question as well as showing the card.
 #:
 #: On by default, and the reasoning is short: this is a voice conversation, and a
 #: question that only exists as a rectangle in the corner of a window is a question
-#: a person talking to Lumine will not notice. The card stays -- it is what carries
+#: a person talking to Sayu will not notice. The card stays -- it is what carries
 #: the exact recipient and wording, which a sentence cannot -- and the spoken part
 #: carries only the question.
 #:
@@ -794,7 +794,7 @@ class PermissionGate:
         differently from the spoken question would let a user answer "yes" to one
         and believe they had agreed to the other -- which is the failure this
         product cannot afford on the one screen where the user is deciding whether
-        Lumine may act in their name.
+        Sayu may act in their name.
         """
         return {
             "type": "permission_request",
@@ -972,7 +972,7 @@ class PermissionGate:
             return
         try:
             self.publisher.emit_and_publish(
-                "lumine.notice",
+                "sayuri.notice",
                 {
                     "type": "info",
                     "title": "Waiting for your yes or no",
@@ -987,7 +987,7 @@ class PermissionGate:
 
     @staticmethod
     def spoken_question(request: PermissionRequest) -> str:
-        """The sentence Lumine says.
+        """The sentence Sayu says.
 
         One short question naming the action and its consequence, ending so that a
         bare "yes" or "no" is a complete answer. The detail the card shows -- the
@@ -1002,7 +1002,7 @@ class PermissionGate:
         # that runs long stops being a sentence anybody answers.
         room = MAX_SPOKEN_QUESTION - len(_QUESTION_SUFFIX)
         if len(summary) > room:
-            summary = summary[: max(0, room - 1)].rstrip() + "…"
+            summary = summary[: max(0, room - 1)].rstrip() + "â€¦"
         return f"{summary}{_QUESTION_SUFFIX}"
 
     def _finish(
@@ -1315,3 +1315,4 @@ async def require_approval(
         summary=summary,
         target=target,
     )
+

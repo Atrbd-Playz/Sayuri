@@ -55,7 +55,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 
-AGENT_NAME = "lumine"
+AGENT_NAME = "sayuri"
 READY_TIMEOUT = 90.0
 #: Two frames a second is more than enough to be refused by a 1fps budget, and
 #: it is the rate that makes "latest wins" measurable rather than instantaneous.
@@ -258,7 +258,7 @@ class Publisher:
         self._room = rtc.Room()
         await self._room.connect(self._url, self._token)
         self._source = rtc.VideoSource(WIDTH, HEIGHT, is_screencast=self._screencast)
-        track = rtc.LocalVideoTrack.create_video_track("lumine-smoke", self._source)
+        track = rtc.LocalVideoTrack.create_video_track("sayuri-smoke", self._source)
         source_kind = (
             rtc.TrackSource.SOURCE_SCREENSHARE
             if self._screencast
@@ -316,7 +316,7 @@ async def speak(room, text: str, *, voice: str, sample_rate: int = 24000) -> Non
 
     tts = cartesia.TTS(model="sonic-3", voice=voice, language="en", sample_rate=sample_rate)
     source = rtc.AudioSource(sample_rate, 1)
-    track = rtc.LocalAudioTrack.create_audio_track("lumine-smoke-voice", source)
+    track = rtc.LocalAudioTrack.create_audio_track("sayuri-smoke-voice", source)
     await room.local_participant.publish_track(
         track, rtc.TrackPublishOptions(source=rtc.TrackSource.SOURCE_MICROPHONE)
     )
@@ -368,7 +368,7 @@ async def run(args: argparse.Namespace) -> int:
     url = os.environ["LIVEKIT_URL"]
 
     stages: list[Stage] = []
-    room_name = f"lumine-vision-smoke-{uuid.uuid4().hex[:8]}"
+    room_name = f"sayuri-vision-smoke-{uuid.uuid4().hex[:8]}"
     extra_env: dict[str, str] = {}
     if args.pipeline:
         # The saved document wins over the environment, so this only takes
@@ -732,7 +732,7 @@ def report(stages: list[Stage], log: WorkerLog) -> int:
         # difference between a red stage and a diagnosis.
         print("\nworker tail:\n")
         print(log.tail(80))
-    dump = Path(os.environ.get("TEMP", ".")) / "lumine-vision-smoke.log"
+    dump = Path(os.environ.get("TEMP", ".")) / "sayuri-vision-smoke.log"
     try:
         dump.write_text("\n".join(log.lines), encoding="utf-8")
         print(f"\nfull worker log: {dump}")
@@ -782,3 +782,4 @@ def build_parser() -> argparse.ArgumentParser:
 
 if __name__ == "__main__":
     raise SystemExit(asyncio.run(run(build_parser().parse_args())))
+

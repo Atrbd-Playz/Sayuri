@@ -33,12 +33,13 @@ The bound is written down rather than assumed, because this is the only place a
 page-presented fact *lowers* a class:
 
 - It requires a **positive** signal that the form is a search form --
-  ``<form role="search">``, a ``searchbox`` control, or the form's only text
-  field typed ``search``. A comment box, a checkout, a sign-in form and a
+  ``<form role="search">``, a ``searchbox`` control, the form's only text
+  field typed ``search``, or the field this site's own table names as its
+  search box. A comment box, a checkout, a sign-in form and a
   contact form all still ask, because none of them carries one.
 - What it moves is one class on one form. A hostile page gains what an ordinary
   click already gives it (``act``); it does not gain anybody's keystrokes,
-  because Lumine only types what the user dictated, a password field is refused
+  because Sayu only types what the user dictated, a password field is refused
   before the gate is reached (:func:`fill_deny_reason`), and every other
   submission is still ``sensitive``.
 - It never reaches ``read``. A search does put the query on the wire, so it is
@@ -57,9 +58,11 @@ from urllib.parse import urlsplit, urlunsplit
 try:
     from ..tools_text import clip
     from ..tool_results import as_payload, MAX_PAGE_READ_CHARS
+    from . import sites
 except ImportError:  # running as a top-level script with agent/ on sys.path
     from tools_text import clip
     from tool_results import as_payload, MAX_PAGE_READ_CHARS
+    from browser import sites  # type: ignore[no-redef]
 
 #: The only schemes this tool opens. Everything else -- ``file:``,
 #: ``javascript:``, ``data:``, ``chrome:`` -- reaches something that is not a
@@ -241,18 +244,24 @@ def is_search_control(
     in_form: object = False,
     form_role: object = "",
     sole_field: object = False,
+    field: object = "",
+    url: object = "",
 ) -> bool:
     """Whether this control is the search box of a search form.
 
     The narrowest question that answers "is submitting this a *search*?", asked
-    from structure only. Three ways to say yes, and a plain text input in a
+    from structure only. Four ways to say yes, and a plain text input in a
     plain ``<form>`` is none of them:
 
-    - the ``<form>`` itself declares ``role="search"`` -- YouTube, Google and
-      Amazon all do, and it is the strongest signal because it describes the
+    - the ``<form>`` itself declares ``role="search"`` -- Google and Amazon
+      all do, and it is the strongest signal because it describes the
       form rather than the field;
     - the control reports the ``searchbox`` role and is **not** a lone
-      ``type=search`` field in a larger form.
+      ``type=search`` field in a larger form;
+    - the field is the one the site table says a search goes into on *this*
+      host (:func:`.sites.is_named_search_field`) -- the signal for a site
+      too plain to declare anything, and measured rather than assumed:
+      YouTube's masthead form carries no ``role`` at all now.
 
     The sole-field requirement on ``type=search`` is the sharp edge, and it is
     needed because ``state``'s ``roleOf`` *derives* ``searchbox`` from
@@ -266,6 +275,13 @@ def is_search_control(
     shape -- Google's field is ``name="q"`` with nothing in its label that says
     "search", so a search box on the most-used search engine has no label to
     read and this is the only signal left.
+
+    ``field`` and ``url`` are the last signal, and they are the only pair here
+    that is not read off the element alone: the *site* decides, because the
+    question "is ``name="search_query"`` a search field" has the same answer on
+    every page of youtube.com and no answer anywhere else. See
+    :func:`.sites.is_named_search_field` for the measurement that made it
+    necessary.
     """
     if not in_form:
         # Nothing to submit, so the question is moot and the caller falls
@@ -277,7 +293,9 @@ def is_search_control(
     if typed == SEARCH_INPUT_TYPE:
         # Only when it is the form's sole field -- see the docstring.
         return bool(sole_field)
-    return str(role or "").strip().casefold() == SEARCH_ROLE
+    if str(role or "").strip().casefold() == SEARCH_ROLE:
+        return True
+    return sites.is_named_search_field(url, field)
 
 
 def classify_click(
@@ -337,7 +355,7 @@ def fill_deny_reason(*, tag: object, type_: object) -> str | None:
     cannot receive a keystroke in a password field.
     """
     if str(tag or "").casefold() == "input" and str(type_ or "").casefold() == "password":
-        return "that is a password field, and Lumine never types passwords"
+        return "that is a password field, and Sayu never types passwords"
     return None
 
 
@@ -661,6 +679,48 @@ def _target_in(words: list[str]) -> str | None:
     return None
 
 
+def _named_tab_target(raw: object) -> str | None:
+    """Return a title/site target from a tab name, with or without "tab"."""
+    text = " ".join(str(raw or "").split())
+    named = re.search(
+        r"\btab\s+(?:named|called)\s+(?P<name>[\w .&'’()-]{1,80})$",
+        text,
+        re.IGNORECASE,
+    )
+    if named:
+        candidate = named.group("name").strip(" .!?")
+        return f"title:{candidate}" if candidate else None
+
+    match = re.search(r"\b(?P<before>.+?)\s+tabs?\b", text, re.IGNORECASE)
+    if match:
+        candidate = match.group("before").strip()
+    else:
+        match = re.search(
+            r"\b(?:switch|jump|return|go)\s+(?:back\s+)?(?:to\s+)?"
+            r"(?P<name>[\w .&'’()-]{1,80})$",
+            text,
+            re.IGNORECASE,
+        )
+        if not match:
+            return None
+        candidate = match.group("name").strip()
+    candidate = re.sub(
+        r"^(?:(?:please|can|could|would|you|switch|go|jump|return|back|close|delete|remove|dismiss|"
+        r"quit|exit|kill|discard|shut|open|to|the|browser)\s+)+",
+        "",
+        candidate,
+        flags=re.IGNORECASE,
+    ).strip(" .!?")
+    if not candidate:
+        return None
+    if candidate.casefold() in {
+        "back", "browser", "close", "delete", "dismiss", "exit", "go", "jump",
+        "kill", "open", "quit", "remove", "return", "shut", "switch", "to",
+    }:
+        return None
+    return f"title:{candidate}"
+
+
 def _names_no_tab(words: list[str]) -> bool:
     """Whether the sentence tried to name a tab and did not manage it.
 
@@ -694,6 +754,8 @@ def parse_tab_request(raw: object) -> tuple[str, str]:
         return "list", ""
 
     target = _target_in(words)
+    if target is None:
+        target = _named_tab_target(raw)
     relative = target in ("+1", "-1")
     closing = bool(_CLOSE_WORDS & set(words))
 
@@ -731,7 +793,7 @@ def parse_tab_request(raw: object) -> tuple[str, str]:
         return "list", ""
 
     if target is not None:
-        # A bare "2" or "tab 3" is a switch, with no verb in front of it.
+        # A bare number or named page is a switch, with no verb in front of it.
         return "switch", target
 
     # Nothing recognisable. Not an error -- asking about tabs is the default
@@ -991,6 +1053,7 @@ def observe_payload(
     items: Sequence[object] = (),
     scroll: object = None,
     notice: object = None,
+    candidate_scan_truncated: bool = False,
     max_chars: int = MAX_PAGE_READ_CHARS,
 ) -> str:
     """The page as a compact payload: title, address, text, and controls.
@@ -1068,7 +1131,11 @@ def observe_payload(
         "url": clip(str(url or ""), URL_CHARS),
         "text": body,
         "controls": reported,
+        "controlsCount": len(controls),
+        "controlsOmitted": max(0, len(controls) - len(reported)),
     }
+    if candidate_scan_truncated:
+        payload["candidateScanTruncated"] = True
     # Only what the page actually answered with. A `fields` key naming selectors
     # that matched nothing is a claim that the site has no price, which is a
     # different statement from "we do not know where this site keeps one".

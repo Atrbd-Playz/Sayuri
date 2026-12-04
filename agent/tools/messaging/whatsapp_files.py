@@ -1,4 +1,4 @@
-"""The file boundary: which files on this computer Lumine may attach.
+"""The file boundary: which files on this computer Sayu may attach.
 
 A path arrives from a language model. That is the entire threat model, and it is
 worth being blunt about what it means: without a boundary, "attach

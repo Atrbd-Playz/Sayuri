@@ -1,13 +1,11 @@
-"""One isolated browser, started on demand, closable on demand.
+"""Sayu's personal browser, started on demand, closable on demand.
 
 Design rules worth keeping, because each one is a security or lifetime
 decision rather than a style:
 
-- **Isolated profile, never the user's browser.** A separate profile
-  directory with its own cookies, so nothing the model browses can read the
-  sessions the user keeps in their own browser. The profile persists on disk
-  between conversations -- so a login the *user* completes by typing it
-  themselves survives -- and is never seeded from the real profile.
+- **Brave uses its existing `Sayu` profile.** Its cookies, settings and
+  extensions are the user's; Brave must be closed before Sayu can launch it.
+  Playwright Chromium keeps a separate profile.
 - **Playwright is imported lazily.** The module must import on machines
   without it: the tool reports a setup step instead of the worker refusing
   to start.
@@ -35,15 +33,32 @@ decision rather than a style:
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import os
+import shutil
 import socket
+import subprocess
 import sys
 import threading
 import time
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterable, Iterator, Mapping, NamedTuple, Sequence
 from urllib.parse import parse_qs, urlsplit
+
+# `process_launch` lives one level above `tools`, so it cannot be reached
+# relatively when this module is imported as `tools.browser.session` -- which is
+# exactly how the worker loads it, with `agent/` (not the project root) on
+# `sys.path`. Resolving it inside the block below would make its ImportError
+# abort every sibling import in that block, including the ones that do resolve,
+# and the worker would die before it ever joined a room. So it gets its own
+# try/except, first.
+try:
+    from ...process_launch import popen as launch_popen
+    from ...process_launch import run as launch_run
+except ImportError:  # running as a top-level script with agent/ on sys.path
+    from process_launch import popen as launch_popen
+    from process_launch import run as launch_run
 
 try:
     from ..tools_compat import ToolError
@@ -51,16 +66,27 @@ try:
     from .actions import REF_RE, host_verdict, hostname_of, normalize_url, TITLE_CHARS, URL_CHARS
     from . import state as browser_state
 except ImportError:  # running as a top-level script with agent/ on sys.path
-    from tools_compat import ToolError
+    try:
+        from tools.tools_compat import ToolError
+    except ImportError:
+        from tools_compat import ToolError
     from tools_text import clip
     from browser.actions import REF_RE, host_verdict, hostname_of, normalize_url, TITLE_CHARS, URL_CHARS
     from browser import state as browser_state  # type: ignore[no-redef]
 
-logger = logging.getLogger("lumine")
+try:
+    from ...settings.config_store import effective_document
+except ImportError:  # running below the agent package on sys.path
+    from settings.config_store import effective_document
 
-#: Where the isolated profile lives. One conversation's cookies are the next
-#: conversation's cookies only for pages the *user* chose to log into.
+logger = logging.getLogger("sayuri")
+
+#: Where an engine's isolated user-data directory lives, per engine. Every
+#: browser Sayu starts runs on a directory of her own; the user's native
+#: Brave profiles are never read or held (2026-11-04, full isolation).
 PROFILE_VAR = "LUMINE_BROWSER_PROFILE"
+ENGINE_VAR = "LUMINE_BROWSER_ENGINE"
+BRAVE_EXECUTABLE_VAR = "LUMINE_BRAVE_EXECUTABLE"
 
 #: The documented escape hatch for people who want their assistant to reach
 #: a NAS or a local dev server. Off by default; see `actions.host_verdict`.
@@ -75,6 +101,14 @@ HEADLESS_VAR = "LUMINE_BROWSER_HEADLESS"
 #: claiming a page we never saw.
 NAV_TIMEOUT_MS = 15000
 
+#: A history step is confirmed the moment the tab commits to the entry (see
+#: `go_history`); this is only how long it may take the *document* to pick
+#: that moment up. The restored-entry case returns instantly -- the settle is
+#: unpicked after the hop is already true, so a slow page is reported as
+#: where it is going rather than held as a refusal, and the budget is short
+#: because it spends a voice turn's breath, not a navigation's.
+HISTORY_SETTLE_MS = 3000
+
 #: How long a key press waits for its control to become pressable. Far
 #: shorter than Playwright's 30-second default: this is a voice turn, and a
 #: control that will not take a key should be reported in a sentence the
@@ -85,6 +119,30 @@ PRESS_TIMEOUT_MS = 3000
 #: a page full of DNS lookups -- but a host that moves between two networks
 #: does not stay wrong for long either.
 DNS_CACHE_SECONDS = 60.0
+
+#: How long a *failed* resolution is remembered. Deliberately far shorter than
+#: the success TTL above, and this is the fix for a video that played for ~49
+#: seconds and then stopped with "Something went wrong. Refresh or try again
+#: later."
+#:
+#: The mechanism: YouTube serves its media from rotating segment hosts
+#: (``rr4---sn-abc.googlevideo.com``), and it rotates to a *new* one partway
+#: through a stream. A new host means a fresh lookup, one transient miss on that
+#: lookup is cached, and ``host_verdict`` refuses anything that did not resolve
+#: -- so the guard started aborting every segment from that host for a full
+#: minute, which is exactly a player that stops mid-video. A failure is the
+#: thing least worth caching: it is the state most likely to be transient, and
+#: the cost of a wrong retry is one more lookup.
+DNS_FAIL_CACHE_SECONDS = 2.0
+
+#: How long one lookup may take. Before this there was no bound at all, so a
+#: resolver that answered slowly held the guard -- and therefore the request --
+#: for however long the OS felt like waiting. A page makes many requests; each
+#: one waiting on DNS is the difference between a stream that buffers and one
+#: that stalls.
+DNS_TIMEOUT_SECONDS = 5.0
+YOUTUBE_MEDIA_HOST = "googlevideo.com"
+YOUTUBE_MEDIA_DNS_RETRIES = 2
 
 #: Where the WhatsApp automation path drives. Held here rather than in the
 #: messaging package because this module owns the browser it runs in, and the URL
@@ -137,7 +195,7 @@ def video_id_of(url: object) -> str:
 
 #: Wording that means the video is *there* and merely not for this viewer.
 #:
-#: This is the difference between "Lumine guessed the address" and "this is a
+#: This is the difference between "Sayu guessed the address" and "this is a
 #: private video", and the two need opposite replies. A guessed id gets "open the
 #: results and click it"; a private one gets "this link needs the owner's
 #: permission", and telling someone to go and search for a video they just handed
@@ -145,7 +203,7 @@ def video_id_of(url: object) -> str:
 #:
 #: Matched case-insensitively over the whole reason string. Over-matching is
 #: harmless here -- the cost of calling a genuinely absent video "restricted" is
-#: one sentence of advice, while the cost of the reverse is Lumine insisting she
+#: one sentence of advice, while the cost of the reverse is Sayu insisting she
 #: searched when she never did.
 RESTRICTED_VIDEO_WORDS = (
     "private",
@@ -204,11 +262,19 @@ MSG_NOT_INSTALLED = (
     "The browser engine is not installed yet, so nothing was opened. "
     "It is installed once with: python -m playwright install chromium"
 )
+MSG_BRAVE_NOT_FOUND = (
+    "Brave is not installed where Sayu can find it. Choose Auto or Chromium "
+    "in Settings â†’ Browser, or set LUMINE_BRAVE_EXECUTABLE. Nothing was opened."
+)
 MSG_OTHER_LOOP = "The browser is busy with another conversation. Nothing was done."
-MSG_PROFILE_LOCKED = (
-    "A Lumine browser window is already open, and this profile can only be used "
-    "by one at a time. Close that window -- or quit the Lumine app if it is the "
-    "one holding it -- and ask me again. Nothing was sent."
+#: Only reachable when something *holds Sayu's own* directory while its
+#: control port is dead -- practically, a browser that crashed mid-session or
+#: one started by hand against her directory. Nothing in this code shares a
+#: directory with the user's own browser any more, so "close your own browser
+#: first" is never an answer: whatever is held is hers.
+MSG_OWN_PROFILE_HELD = (
+    "Sayu's own browser directory is held by a browser that stopped answering "
+    "its control port. Ask me again in a few seconds. Nothing was done."
 )
 MSG_NO_PAGE = "No page is open yet -- open one first."
 MSG_UNKNOWN_REF = "I don't have that control -- observe the page again. Nothing was done."
@@ -241,14 +307,14 @@ _JS_OBSERVE = """(gen) => {
 """ + browser_state._JS_VIEWPORT_FN + """
 """ + browser_state._JS_ITEM_CONTEXT_FN + """
 """ + browser_state._JS_PAGE_ITEMS_FN + """
-  for (const el of document.querySelectorAll('[data-lumine-ref]')) {
-    el.removeAttribute('data-lumine-ref');
+  for (const el of document.querySelectorAll('[data-sayuri-ref]')) {
+    el.removeAttribute('data-sayuri-ref');
   }
   // The document is stamped with the read that produced these references. Every
   // later action checks it, so a reference cannot survive the page it was read
   // from -- see `_JS_STALE`.
   if (document.documentElement) {
-    document.documentElement.setAttribute('data-lumine-gen', String(gen));
+    document.documentElement.setAttribute('data-sayuri-gen', String(gen));
   }
   // Chrome, skipped. Not a site-specific list: a control in the page's own
   // furniture is furniture on *every* site, and spending a whole report on it is
@@ -400,7 +466,7 @@ _JS_OBSERVE = """(gen) => {
     const role = roleOf(el);
     if ((perRole[role] || 0) >= MAX_PER_ROLE) continue;
     const ref = 'r' + (minted + 1);
-    el.setAttribute('data-lumine-ref', ref);
+    el.setAttribute('data-sayuri-ref', ref);
     perRole[role] = (perRole[role] || 0) + 1;
     minted += 1;
     const label = nameOf(el, role);
@@ -447,14 +513,37 @@ _JS_OBSERVE = """(gen) => {
 #: its whole body -- is to ask the document itself.
 _JS_STALE = """
   const gen = document.documentElement
-    ? document.documentElement.getAttribute('data-lumine-gen')
+    ? document.documentElement.getAttribute('data-sayuri-gen')
     : null;
   if (gen !== String(expected)) return { ok: false, reason: 'stale' };
 """
 
+_JS_FIND_REF_FN = """
+  const findLumRef = (ref) => {
+    const selector = '[data-sayuri-ref="' + CSS.escape(String(ref)) + '"]';
+    const roots = [document];
+    let inspected = 0;
+    for (let cursor = 0; cursor < roots.length && cursor < 100; cursor++) {
+      const root = roots[cursor];
+      const found = root.querySelector(selector);
+      if (found) return found;
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT);
+      let host = walker.nextNode();
+      while (host && inspected < 10000 && roots.length < 100) {
+        inspected += 1;
+        if (host.shadowRoot) roots.push(host.shadowRoot);
+        host = walker.nextNode();
+      }
+      if (inspected >= 10000) break;
+    }
+    return null;
+  };
+"""
+
 _JS_FACTS = """
 ([ref, expected]) => {
-  const el = document.querySelector('[data-lumine-ref="' + ref + '"]');
+""" + _JS_FIND_REF_FN + """
+  const el = findLumRef(ref);
   if (!el) return { found: false, url: location.href };
   if (!el.isConnected) return { found: false, url: location.href };
 """ + _JS_STALE + """
@@ -495,6 +584,10 @@ _JS_FACTS = """
     role: role,
     formRole: formRole,
     soleField: soleField,
+    // The `name` attribute -- an identifier the page's author chose, never
+    // text a user sees -- because a site too plain to declare `role="search"`
+    // still has to be answerable, and the answer is a table keyed on the host.
+    field: (el.getAttribute('name') || '').slice(0, 60),
     sig: tag + '|' + type + '|' + (inForm ? '1' : '0'),
     url: location.href,
     label: (
@@ -533,7 +626,8 @@ _JS_PLAYABILITY = """
 
 _JS_CLICK = """
 ([ref, sig, expected]) => {
-  const el = document.querySelector('[data-lumine-ref="' + ref + '"]');
+""" + _JS_FIND_REF_FN + """
+  const el = findLumRef(ref);
   if (!el) return { ok: false, reason: 'gone' };
 """ + _JS_STALE + """
   const tag = el.tagName.toLowerCase();
@@ -556,7 +650,8 @@ _JS_CLICK = """
 
 _JS_FILL = """
 ([ref, value, expected]) => {
-  const el = document.querySelector('[data-lumine-ref="' + ref + '"]');
+""" + _JS_FIND_REF_FN + """
+  const el = findLumRef(ref);
   if (!el) return { ok: false, reason: 'gone' };
 """ + _JS_STALE + """
   const tag = el.tagName.toLowerCase();
@@ -593,7 +688,8 @@ _JS_FILL = """
 
 _JS_SELECT = """
 ([ref, sig, wanted, expected]) => {
-  const el = document.querySelector('[data-lumine-ref="' + ref + '"]');
+""" + _JS_FIND_REF_FN + """
+  const el = findLumRef(ref);
   if (!el) return { ok: false, reason: 'gone' };
 """ + _JS_STALE + """
   const tag = el.tagName.toLowerCase();
@@ -653,12 +749,38 @@ _JS_SCROLL = """
 """
 
 
-def profile_dir() -> Path:
-    """The isolated profile directory.
+def profile_dir(engine: str | None = None) -> Path:
+    """Sayu's OWN user-data directory for an engine -- the whole boundary.
 
-    An override wins, then the platform's per-user data directory. Nothing
-    here points at the user's real browser profile: the whole point of this
-    path is that it is somewhere else.
+    **Full isolation (2026-11-04).** Both engines launch into a directory of
+    Sayu's own. The user's native Brave profiles are never read, held or
+    launched against, and the earlier design -- Brave on the user's native
+    ``Sayu`` profile, with a spare fallback for when the user was using it --
+    is superseded rather than simplified: there is no contention to fall back
+    from. This directory is the only one her launches ever touch, so if it is
+    held, it is held by a browser *she* started, and the refusal can never ask
+    the user to close their own browser.
+
+    The cost is named rather than hidden: her browser is not signed in to
+    anything the user signed in to. WhatsApp in her window asks for a QR scan
+    once, and sites the user is logged into start logged out. That was true of
+    the spare already; it is now true of the whole browser, and the Settings
+    screen says so.
+
+    Two rules carry it, and neither is cosmetic:
+
+    - **It is named per engine**, for the same reason the endpoint files are
+      ``browser-cdp.txt`` and ``browser-cdp-brave.txt`` rather than one: two
+      browsers cannot share a user-data directory, and a settings switch that
+      changes engines must not turn the old engine's still-running browser
+      into a lock on the new engine's only directory.
+    - **``LUMINE_BROWSER_PROFILE`` overrides the selected engine's directory.**
+      One variable, one directory, whatever the engine -- a person who sets it
+      has taken ownership of the boundary, and the code does not second-guess
+      them.
+
+    Chromium keeps the historical path, so an existing installation's profile
+    survives this change untouched.
     """
     raw = (os.getenv(PROFILE_VAR, "") or "").strip()
     if raw:
@@ -669,17 +791,145 @@ def profile_dir() -> Path:
         base = str(Path.home() / "Library" / "Application Support")
     else:
         base = os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local" / "share")
-    return Path(base) / "lumine" / "browser-profile"
+    selected = engine or "chromium"
+    leaf = "browser-profile" if selected == "chromium" else f"browser-profile-{selected}"
+    return Path(base) / "sayuri" / leaf
+
+
+def profile_in_use(directory: Path) -> bool:
+    """Whether a running Chromium already holds *this* user-data directory.
+
+    With full isolation the question it answers shrank: Sayu's directory can
+    be held only by a browser she started with a dead control port, or one
+    started by hand against her directory -- so "held" can never again mean
+    "close your own browser first".
+
+    This is asked **before** a launch, and only on Windows, because there the
+    lock is invisible to the launch itself: a second ``brave.exe`` started
+    against a directory a running browser owns hands its command line to that
+    process and exits **0**. The launcher therefore sees a process that started
+    successfully and then spends its discovery window waiting for a DevTools port
+    that will never appear -- and there is no Chromium sentence to read, because no
+    second browser started to print one.
+
+    The lock itself is asked the way Windows answers it: Chromium holds
+    ``lockfile`` with an exclusive share mode, so deleting it fails with a
+    sharing violation and trying the delete *is* the test. A stale lock -- the
+    usual state after a crash -- simply deletes, and cleaning it up here means a
+    crash does not cost the directory either.
+
+    POSIX is deliberately not pre-checked. There the lock is a symlink whose
+    presence says nothing about whether the process behind it is alive, so a
+    stale one would refuse every launch; on POSIX the collision surfaces as a
+    launch that exits without an endpoint, which is `ProfileBusy`, retried and
+    then translated into `MSG_OWN_PROFILE_HELD` -- a held *Sayu* directory,
+    never a held user one.
+    """
+    if os.name != "nt":
+        return False
+    if not directory.is_dir():
+        return False
+    for name in ("lockfile", "SingletonLock"):
+        candidate = directory / name
+        if not candidate.exists():
+            continue
+        try:
+            os.remove(candidate)
+        except OSError:
+            return True
+    return False
+
+
+def brave_executable() -> Path | None:
+    """Find the installed Brave executable."""
+    override = (os.getenv(BRAVE_EXECUTABLE_VAR, "") or "").strip()
+    if override:
+        candidate = Path(override).expanduser()
+        if candidate.is_file():
+            return candidate
+        logger.warning("[Browser] %s does not point to a Brave executable", BRAVE_EXECUTABLE_VAR)
+
+    if sys.platform == "win32":
+        roots = [
+            os.getenv("PROGRAMFILES"),
+            os.getenv("PROGRAMFILES(X86)"),
+            os.getenv("LOCALAPPDATA"),
+        ]
+        candidates = [
+            Path(root) / "BraveSoftware" / "Brave-Browser" / "Application" / "brave.exe"
+            for root in roots
+            if root
+        ]
+    elif sys.platform == "darwin":
+        candidates = [
+            Path("/Applications/Brave Browser.app/Contents/MacOS/Brave Browser"),
+            Path.home() / "Applications/Brave Browser.app/Contents/MacOS/Brave Browser",
+        ]
+    else:
+        located = shutil.which("brave-browser") or shutil.which("brave-browser-stable") or shutil.which("brave")
+        candidates = [Path(located)] if located else []
+
+    return next((path for path in candidates if path.is_file()), None)
+
+
+def _browser_engine_preference(
+    document: Mapping[str, Any] | None,
+    environment: str,
+    *,
+    brave_available: bool,
+) -> str:
+    """Resolve the saved browser-engine choice, then the environment."""
+    desktop = (document or {}).get("desktop")
+    browsers = desktop.get("browsers") if isinstance(desktop, Mapping) else None
+    saved = browsers.get("personalEngine") if isinstance(browsers, Mapping) else None
+    raw = str(saved if saved is not None else environment or "auto").strip().casefold()
+    if raw not in {"auto", "brave", "chromium"}:
+        logger.warning("[Browser] unknown personal browser engine %r; using auto", raw)
+        raw = "auto"
+    if raw == "auto":
+        return "brave" if brave_available else "chromium"
+    return raw
+
+
+def _configured_browser_engine() -> str:
+    """Use the saved browser choice first, matching the settings precedence."""
+    document, _source, _diagnostics = effective_document()
+    return _browser_engine_preference(
+        document,
+        os.getenv(ENGINE_VAR, ""),
+        brave_available=brave_executable() is not None,
+    )
 
 
 async def _joined_start_page(context: Any) -> Any:
-    """Use an existing blank tab or create one without changing joined pages."""
+    """The tab a joining process works in -- borrowed, not manufactured.
+
+    A join hands back the most recently opened page that is not the WhatsApp
+    tab, and calls ``new_page()`` only when there is nothing to borrow. The
+    previous shape always created a fresh ``about:blank`` unless one was
+    already lying around, and that is the reported *"she opens the browser but
+    the tabs are blank"*: Chromium puts a new tab **in front**, so the shared
+    window flipped to a blank page, and a joining call that was a *read*
+    (``observe`` refuses on ``about:blank``) or whose navigation failed left
+    it blank with nobody ever navigating it.
+
+    Borrowing also removes the cross-process activation this exposed. A
+    ``new_page()`` raises the **owner's** ``context.on("page")`` handler too,
+    which adopts and activates the foreign page as the owner's own -- measured,
+    the owner's ``_page`` read the joiner's URL for the whole hold. With
+    nothing created, neither side's registry moves.
+
+    The WhatsApp tab is never borrowed: it is the consent-gated messaging
+    surface, and a work tab pointed at it would read messages around
+    ``messaging.whatsapp.history``. A browser holding only that tab gets one
+    tab of its own.
+    """
     pages = list(getattr(context, "pages", []) or [])
-    for page in pages:
+    for page in reversed(pages):
         try:
-            if str(page.url or "") == "about:blank":
+            if not _is_whatsapp(getattr(page, "url", "")):
                 return page
-        except Exception:  # noqa: BLE001 -- an unreadable page is not ours to navigate
+        except Exception:  # noqa: BLE001 -- an unreadable page is simply skipped
             continue
     try:
         return await context.new_page()
@@ -701,7 +951,7 @@ def allow_local() -> bool:
 # Sharing one browser between processes
 # ---------------------------------------------------------------------------
 #
-# Chromium takes an **exclusive lock** on a user-data directory. Two Lumine
+# Chromium takes an **exclusive lock** on a user-data directory. Two Sayu
 # processes therefore could not use one profile: the second failed with "Opening in
 # existing browser session", which reads like a product fault and whose real fix is
 # "somebody else has it". That is a hard ceiling on a *persistent* profile -- and
@@ -729,9 +979,11 @@ def allow_local() -> bool:
 # than interleaving two.
 
 
-def _endpoint_file() -> Path:
-    """Where the running browser's DevTools endpoint is published."""
-    return profile_dir().parent / "browser-cdp.txt"
+def _endpoint_file(engine: str | None = None) -> Path:
+    """Where an engine's running browser endpoint is published."""
+    selected = engine or _configured_browser_engine()
+    name = "browser-cdp-brave.txt" if selected == "brave" else "browser-cdp.txt"
+    return profile_dir().parent / name
 
 
 #: How long `_close_remote` waits for the endpoint it just closed to stop
@@ -758,73 +1010,341 @@ _LAUNCH_ATTEMPTS = 3
 _LAUNCH_RETRY_SECONDS = 0.7
 
 
-def _profile_locked(message: str) -> bool:
-    """Chromium's two spellings of "this profile is already in use".
+#: How long a launch waits for the browser to publish its control endpoint. The
+#: same budget `open_browser.py` has always used: a cold Brave on a full profile is
+#: several seconds, and anything past this is a launch that did not happen rather
+#: than one that is still happening.
+LAUNCH_TIMEOUT_SECONDS = 15.0
 
-    Lower-cased on both sides: the message comes from the browser, and matching it
-    case-sensitively meant a capitalised variant slipped past and became the
-    generic "I couldn't start the browser" instead of the sentence that tells the
-    user which window to close.
+#: Spacing between endpoint probes, and between the probes that watch a browser
+#: exit after it has been asked to close.
+LAUNCH_POLL_SECONDS = 0.1
+
+#: How long ``Browser.close`` is given to actually close the browser before the
+#: process is ended. Measured: Chromium is gone well inside a second, and the
+#: window closing is what the user is waiting on.
+SHUTDOWN_GRACE_SECONDS = 3.0
+
+
+class ProfileBusy(RuntimeError):
+    """A launch produced no browser, because something already owns the directory.
+
+    **This exists because the lock can no longer be read out of the launch.** A
+    browser started as a normal process reports nothing: on Windows the child
+    hands its command line to the running instance and exits **0**, so the only
+    evidence is that no endpoint ever appeared. Same condition, different
+    witness. With full isolation the directory it names is always a browser of
+    Sayu's own, so its caller translates this into `MSG_OWN_PROFILE_HELD`
+    rather than ever asking about the user's browser. On POSIX the collision
+    surfaces the same way: Chromium refuses a held `SingletonLock`.
     """
-    lowered = str(message or "").lower()
-    return "existing browser session" in lowered or "user data directory is already in use" in lowered
 
 
-async def _launch_persistent(playwright: Any, directory: Path) -> Any:
-    """Launch the profile's browser, retrying a lock that is on its way out.
+class LaunchTimeout(RuntimeError):
+    """The browser started but never published its control endpoint."""
 
-    **A lock that is *being* released looks exactly like one somebody holds**, and
-    this is the path that has to reopen the browser in the same session: `release`
-    has just closed the previous one, and the teardown it schedules onto the owning
-    loop is not awaited by the caller -- so the next `ensure` can arrive while
-    Chromium is still letting go of the directory. One attempt would translate that
-    into `MSG_PROFILE_LOCKED`, which tells the user to go and close a window that is
-    already closing, and the reopen would fail for a reason that is no longer true.
 
-    Only the locked outcome is retried, and only a bounded number of times. A lock
-    genuinely held by another window does not clear, and every extra attempt is time
-    the user spends waiting for a refusal that was correct on the first try -- so
-    `_LAUNCH_ATTEMPTS` and `_LAUNCH_RETRY_SECONDS` keep that under two seconds, and
-    anything else (a missing executable, a broken profile) is raised on the first
-    attempt exactly as before.
+def free_debug_port() -> int:
+    """A debugging port our side picks, so Chromium does not have to choose.
+
+    The flag above was ``--remote-debugging-port=0`` -- "OS, assign the port" --
+    for the same defence written in its comment: two launches can never want
+    the same number. That is what made it the **YouTube stall**. Measured
+    today, side by side, holding engine, flags, profile state and attach style
+    constant: a launch carried by port ``0`` stalled video at the same ~40 s
+    mark in all ten runs (two fresh profiles, the reused spare, and the real
+    `ensure()` tool path), and a launch carried by an **explicit** port played
+    past a minute in all seven. Same command but for one number.
+
+    So the number is picked here: bind an OS-assigned port, read it, close the
+    socket, pass the value through. The old defence survives the right way --
+    this side never hardcodes a number, and two calls still cannot *want* the
+    same one by construction -- while the milliseconds between this bind
+    closing and Chromium opening its own listener are the honest cost of being
+    explicit. A collision there shows up as a :class:`LaunchTimeout` from
+    `wait_for_devtools`, which names itself rather than going quietly.
     """
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        probe.bind(("127.0.0.1", 0))
+        return int(probe.getsockname()[1])
+
+
+def browser_command(
+    engine: str,
+    executable: str,
+    user_data_dir: Path,
+    *,
+    extra_args: Iterable[str] = (),
+    start_url: str | None = None,
+    debug_port: int | None = None,
+) -> list[str]:
+    """The command line for a browser that a person opened.
+
+    **Sayu launches the browser herself and only then attaches to it**, and this
+    is the whole of the YouTube fix. Playwright's ``launch_persistent_context``
+    starts Chromium through its driver over ``--remote-debugging-pipe``, and a
+    browser started that way stalls YouTube playback at ~40 s: the player clears
+    its source, shows "Something went wrong. Refresh or try again later.", and the
+    media request comes back **401**. Measured side by side, the launch mode is the
+    only variable -- the same profile, the same flags, the same engine. Every run
+    Playwright launched stalled; every run started as an ordinary process and
+    merely attached to over a debugging *port* played past a minute, including the
+    user's own signed-in ``Sayu`` Brave profile. Playwright cannot launch over a
+    port (measured: it times out even with Chromium already listening), so the
+    launch has to happen here and ``connect_over_cdp`` does the attaching.
+
+    **The port number is the second half, and it was found later.** Even in this
+    healthy shape the stall returned, and it followed one flag: port ``0`` (the
+    OS assigned it every launch) stopped video at the same ~40 s mark in every
+    run, on fresh profiles and the reused spare alike, while an explicit number
+    played. See `free_debug_port` -- the port is chosen by us now, and "two
+    launches cannot collide" is still true by construction, not by luck.
+
+    Three things follow, and they are why this is one shared function rather than
+    two shapes: no Playwright default flags are applied (so Brave's own features
+    and extensions are no longer switched off), and ``open_browser.py`` -- the
+    "Open browser" button, which has always been healthy -- calls this, so the
+    button and the tool cannot drift apart. ``--profile-directory`` is gone with
+    the native-profile design: every launch targets a user-data directory of
+    Sayu's own, which holds only ``Default``.
+
+    ``debug_port`` is written into the flag so the same number survives the
+    launch: callers that must wait for the endpoint by *polling the number*
+    pick it with `free_debug_port` and hand it here as well, because a
+    Chromium that was not asked to choose its port does not write the port
+    file this module otherwise reads (measured: explicit port, endpoint live,
+    no ``DevToolsActivePort`` at all). Without it a fresh OS-assigned number
+    is used and the caller's `wait_for_devtools` finds it in the file, the
+    older route.
+    """
+    command = [
+        executable,
+        f"--user-data-dir={user_data_dir}",
+        f"--remote-debugging-port={debug_port if debug_port is not None else free_debug_port()}",
+        "--no-first-run",
+        "--no-default-browser-check",
+        *extra_args,
+    ]
+    command.append(start_url or "about:blank")
+    return command
+
+
+def launch_detached(command: Sequence[str]) -> subprocess.Popen[bytes]:
+    """Start the browser as its own process, with no pipe back to this one.
+
+    The Windows flags come from `process_launch` rather than from here: a second
+    copy of the flag arithmetic is how `DETACHED_PROCESS` ended up opening a
+    console window on every launch (see that module's docstring for the
+    measurement).
+    """
+    options: dict[str, object] = {
+        "stdin": subprocess.DEVNULL,
+        "stdout": subprocess.DEVNULL,
+        "stderr": subprocess.DEVNULL,
+        "close_fds": True,
+    }
+    if sys.platform != "win32":
+        options["start_new_session"] = True
+    return launch_popen(list(command), **options)
+
+
+def wait_for_devtools(
+    user_data_dir: Path, process: Any, owned_port: int | None = None
+) -> int:
+    """Block until the browser publishes a live endpoint, and return its port.
+
+    Chromium writes the port it actually bound -- asked for ``0``, so two launches
+    cannot both want 9222 -- into ``DevToolsActivePort``. Reading the file *and*
+    checking the socket is what separates a fresh port from a stale file left by a
+    browser that has already gone.
+
+    **A launch that was handed an explicit number cannot be read this way:**
+    Chromium only writes that file when it chose the port itself (measured: an
+    explicit port runs, lives, and the file is never created), so the caller
+    passes it as ``owned_port`` and this polls the socket directly. The file
+    route stays for a launch whose port arrived the old way.
+    """
+    deadline = time.monotonic() + LAUNCH_TIMEOUT_SECONDS
+    while time.monotonic() < deadline:
+        if owned_port is not None:
+            port = owned_port if _endpoint_alive(f"http://127.0.0.1:{owned_port}") else 0
+        else:
+            port = _discover_devtools_port(user_data_dir, attempts=1)
+            if port and _endpoint_alive(f"http://127.0.0.1:{port}"):
+                pass
+            else:
+                port = 0
+        if port:
+            return port
+        if process.poll() is not None:
+            raise ProfileBusy(
+                "The browser closed before its local control endpoint was ready. "
+                "Something else may be using this profile."
+            )
+        time.sleep(LAUNCH_POLL_SECONDS)
+    raise LaunchTimeout(
+        "The browser did not publish its local control endpoint in time. "
+        "Nothing else was opened."
+    )
+
+
+def terminate_process(process: Any, *, timeout: float = 3.0) -> None:
+    """End a browser process we started. Never raises, never waits forever."""
+    try:
+        if process is None or process.poll() is not None:
+            return
+        process.terminate()
+        try:
+            process.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait(timeout=timeout)
+    except Exception as exc:  # noqa: BLE001 - teardown must not raise
+        logger.info("[Browser] could not end the browser process: %s", exc)
+
+
+class _Launched(NamedTuple):
+    """A browser this process started, and the Playwright client attached to it."""
+
+    context: Any
+    browser: Any
+    process: Any
+    port: int
+
+
+def launch_args() -> list[str]:
+    """The flags a Sayu-owned window starts with.
+
+    ``_window_args`` plus headlessness, and nothing from Playwright: this is the
+    command line Chromium would have been given by hand, which is the shape that
+    plays video normally. See `browser_command`.
+    """
+    args = list(_window_args())
+    if headless_default():
+        args.append("--headless=new")
+    return args
+
+
+async def launch_and_attach(
+    playwright: Any,
+    *,
+    executable: str,
+    engine: str,
+    directory: Path,
+) -> _Launched:
+    """Start the browser as its own process, then attach to it over CDP.
+
+    **A profile that is *being* released looks exactly like one somebody holds**,
+    and this path has to reopen the browser in the same session: `release` closes
+    the previous window and the next `ensure` can arrive while Chromium is still
+    letting go of the directory. On Windows that launch hands off to the running
+    instance and exits 0, so the outcome is `ProfileBusy` and no endpoint -- one
+    attempt would turn a window that is already closing into a refusal, which
+    tells the user to do something when the launch was ours and the next try
+    succeeds.
+
+    Only that outcome is retried, and only a bounded number of times: a directory
+    genuinely held never clears, and every extra attempt is time spent waiting
+    for a refusal that was correct on the first try. A missing executable raises
+    on the first attempt, exactly as before.
+    """
+    # The port is picked once, before the launch, so the number in the
+    # command line is the number the endpoint is waited on: Chromium does not
+    # write the port file for a port it did not choose, so the older
+    # file-discovery route cannot see this launch (see `wait_for_devtools`).
+    port = free_debug_port()
+    command = browser_command(
+        engine,
+        executable,
+        directory,
+        extra_args=launch_args(),
+        start_url="about:blank",
+        debug_port=port,
+    )
+    process: Any = None
     attempts = 0
     while True:
         attempts += 1
+        process = launch_detached(command)
         try:
-            return await playwright.chromium.launch_persistent_context(
-                str(directory),
-                headless=headless_default(),
-                # Downloads are cancelled at the source: a browser the
-                # assistant drives is not a browser that drops files on the
-                # user's disk without a conversation about it.
-                accept_downloads=False,
-                # There is no synthetic viewport: the browser window is the
-                # viewport, and its default appearance is explicitly dark.
-                no_viewport=True,
-                color_scheme="dark",
-                args=_window_args()
-                # A DevTools endpoint, so another process can *join* this
-                # browser instead of failing against its lock. Port 0 lets the
-                # OS choose it, because two processes launching at once would
-                # otherwise both ask for the same fixed one -- and the endpoint
-                # is published from `DevToolsActivePort` once it is known.
-                + ["--remote-debugging-port=0"],
+            port = await asyncio.to_thread(
+                wait_for_devtools, directory, process, port
             )
-        except Exception as exc:  # noqa: BLE001 - re-raised unless locked
-            if attempts >= _LAUNCH_ATTEMPTS or not _profile_locked(str(exc)):
+        except ProfileBusy:
+            await asyncio.to_thread(terminate_process, process)
+            if attempts >= _LAUNCH_ATTEMPTS:
                 raise
             logger.info(
-                "[Browser] the profile is still busy; launch attempt %d/%d in %.1fs",
+                "[Browser] no endpoint from the launch; attempt %d/%d in %.1fs",
                 attempts + 1,
                 _LAUNCH_ATTEMPTS,
                 _LAUNCH_RETRY_SECONDS,
             )
             await asyncio.sleep(_LAUNCH_RETRY_SECONDS)
+            continue
+        except BaseException:  # a cancelled launch must not leave a browser behind
+            await asyncio.to_thread(terminate_process, process)
+            raise
+        break
+
+    endpoint = f"http://127.0.0.1:{port}"
+    try:
+        browser = await playwright.chromium.connect_over_cdp(endpoint)
+    except Exception as exc:  # noqa: BLE001 - translated into a sentence
+        await asyncio.to_thread(terminate_process, process)
+        raise ToolError(
+            f"I started the browser but couldn't attach to it: {clip(str(exc), 120)}"
+        ) from None
+    contexts = list(getattr(browser, "contexts", []) or [])
+    if not contexts:
+        await asyncio.to_thread(terminate_process, process)
+        raise ToolError(
+            "The browser I started is not serving any window I can use. "
+            "Nothing was opened."
+        )
+    logger.info("[Browser] started %s on %s (port %d)", engine, directory, port)
+    return _Launched(contexts[0], browser, process, port)
 
 
-def _publish_endpoint(port: int) -> None:
-    target = _endpoint_file()
+async def shutdown_launched(browser: Any, process: Any) -> None:
+    """Close a browser this process launched and attached to. Never raises.
+
+    **Neither `context.close()` nor `playwright.stop()` closes a CDP browser.**
+    That is measured on the installed Playwright, not assumed: after each one,
+    ``/json/version`` still answers and the page is still there. The old comment
+    here claimed the opposite, and it never mattered before because the browser
+    was always started through ``launch_persistent_context``, whose ``close()``
+    *does* end it. It matters now.
+
+    So the browser is asked to close over CDP -- Chromium's own shutdown path,
+    which writes the profile on the way out -- and the process is ended only if
+    that does not land inside the grace period. A window that refuses to close
+    is still closed; the difference is only whether it was tidy about it.
+    """
+    if browser is not None:
+        try:
+            session = await browser.new_browser_cdp_session()
+            try:
+                await session.send("Browser.close")
+            finally:
+                try:
+                    await session.detach()
+                except Exception:  # noqa: BLE001 -- the browser is going away
+                    pass
+        except Exception as exc:  # noqa: BLE001 - falls through to the process
+            logger.info("[Browser] could not ask the browser to close: %s", exc)
+    if process is None:
+        return
+    deadline = time.monotonic() + SHUTDOWN_GRACE_SECONDS
+    while time.monotonic() < deadline:
+        if process.poll() is not None:
+            return
+        await asyncio.sleep(LAUNCH_POLL_SECONDS)
+    await asyncio.to_thread(terminate_process, process)
+
+
+def _publish_endpoint(port: int, target: Path | None = None) -> None:
+    target = target or _endpoint_file()
     try:
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(f"http://127.0.0.1:{port}\n", encoding="utf-8")
@@ -832,7 +1352,7 @@ def _publish_endpoint(port: int) -> None:
         logger.info("[Browser] could not publish the DevTools endpoint: %s", exc)
 
 
-def _read_endpoint() -> str:
+def _read_endpoint(target: Path | None = None) -> str:
     """The published endpoint, or ``""``.
 
     Read rather than written by a lock file, and validated against the socket
@@ -840,7 +1360,7 @@ def _read_endpoint() -> str:
     to a dead port has to be indistinguishable from there having never been one.
     """
     try:
-        text = _endpoint_file().read_text(encoding="utf-8").strip()
+        text = (target or _endpoint_file()).read_text(encoding="utf-8").strip()
     except OSError:
         return ""
     if not text.startswith("http://127.0.0.1:"):
@@ -870,9 +1390,9 @@ def _endpoint_alive(endpoint: str) -> bool:
             pass
 
 
-def _forget_endpoint() -> None:
+def _forget_endpoint(target: Path | None = None) -> None:
     try:
-        _endpoint_file().unlink()
+        (target or _endpoint_file()).unlink()
     except OSError:
         pass
 
@@ -920,7 +1440,7 @@ def sharing_endpoint() -> tuple[str, bool]:
 def _discover_devtools_port(profile: Path, attempts: int = 40) -> int:
     """The port Chromium actually bound, from ``DevToolsActivePort``.
 
-    Asked for port ``0`` so the OS picks a free one -- two Lumine processes racing
+    Asked for port ``0`` so the OS picks a free one -- two Sayu processes racing
     to launch must not both try 9222 -- and Chromium writes the real one here.
     Reading the file rather than guessing is what makes "whichever agent got there
     first owns the endpoint" work without a coordinator.
@@ -937,24 +1457,200 @@ def _discover_devtools_port(profile: Path, attempts: int = 40) -> int:
     return 0
 
 
+def _held_browser_port(directory: Path) -> int:
+    """The port of a live browser still holding *this* directory, or 0.
+
+    **Why process enumeration, not a marker file.** Brave and Playwright
+    Chromium do not write ``DevToolsActivePort`` even when launched with an
+    explicit ``--remote-debugging-port`` (measured: the port answers CDP but
+    no marker file appears), so a held directory can only be located by
+    enumerating running processes and matching their command lines.
+
+    Two rules carry it, and neither is cosmetic:
+
+    - **We only ever look at *Sayu's* directory.** The match is on
+      ``--user-data-dir=<directory>`` resolved against *this* directory, so
+      the user's own Brave on their personal profile is never touched and
+      never reported as held. A held directory can only mean a browser *of
+      Sayu's* (hers with a dead control port, or one started by hand
+      against her directory), which is why the refusal names her own window
+      and never instructs the user to close theirs.
+    - **The endpoint must actually answer.** A process holding the directory
+      may be mid-shutdown or may not be serving CDP; ``_endpoint_alive`` is
+      the same probe every join decision in this module uses, so a stale or
+      silent process degrades to the refusal about her own browser, never to
+      a join that fails.
+
+    The marker file is still read first as a cheap fast path: any Chromium
+    build that *does* write ``DevToolsActivePort`` is found without process
+    enumeration. The enumeration below covers the measured case where it
+    does not.
+
+    Windows uses a single PowerShell call via ``Get-CimInstance Win32_Process``
+    (``wmic`` is removed on Win11 24H2 and ``psutil`` is deliberately not a
+    dependency); POSIX walks ``/proc/*/cmdline``.
+    """
+    directory = directory.resolve()
+
+    # Fast path: a Chromium build that writes DevToolsActivePort.
+    marker = directory / "DevToolsActivePort"
+    try:
+        first = marker.read_text(encoding="utf-8").splitlines()[0].strip()
+    except (OSError, IndexError):
+        first = ""
+    if first.isdigit():
+        port = int(first)
+        if _endpoint_alive(f"http://127.0.0.1:{port}"):
+            return port
+
+    # Slow path: correlate the holding process with its debugging port.
+    wanted = os.path.normcase(str(directory))
+    for _pid, cmdline in _iter_process_cmdlines():
+        data_dir = _flag_value(cmdline, "--user-data-dir")
+        if not data_dir:
+            continue
+        try:
+            if os.path.normcase(str(Path(data_dir).resolve())) != wanted:
+                continue
+        except OSError:
+            continue
+        port = _flag_value(cmdline, "--remote-debugging-port")
+        if not port or not port.isdigit():
+            continue
+        port = int(port)
+        if _endpoint_alive(f"http://127.0.0.1:{port}"):
+            return port
+    return 0
+
+
+def _iter_process_cmdlines() -> Iterator[tuple[int, str | list[str]]]:
+    """Yield ``(pid, command-line)`` for every running process.
+
+    The command line is a raw string on Windows (PowerShell returns it that
+    way) and an argv list on POSIX (NUL-separated ``/proc/*/cmdline``).
+    """
+    if sys.platform == "win32":
+        yield from _windows_process_cmdlines()
+    else:
+        yield from _posix_process_cmdlines()
+
+
+def _windows_process_cmdlines() -> Iterator[tuple[int, str]]:
+    """Enumerate process command lines on Windows without wmic or psutil.
+
+    ``Get-CimInstance Win32_Process`` is the wmic-free replacement (wmic was
+    removed in Windows 11 24H2). One PowerShell call returns every process's
+    id and full command line, which is what lets us match on
+    ``--user-data-dir`` and ``--remote-debugging-port`` without adding a
+    dependency.
+    """
+    try:
+        out = launch_run(
+            [
+                "powershell",
+                "-NoProfile",
+                "-Command",
+                "Get-CimInstance Win32_Process | Select-Object ProcessId, CommandLine | ConvertTo-Json -Depth 1",
+            ],
+            capture_output=True,
+            text=True,
+            timeout=8,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return
+    if not out.stdout.strip():
+        return
+    try:
+        rows = json.loads(out.stdout)
+    except (json.JSONDecodeError, ValueError):
+        return
+    if isinstance(rows, dict):
+        rows = [rows]
+    for row in rows:
+        pid = row.get("ProcessId")
+        cmdline = row.get("CommandLine") or ""
+        if pid is not None and cmdline:
+            yield int(pid), cmdline
+
+
+def _posix_process_cmdlines() -> Iterator[tuple[int, list[str]]]:
+    """Enumerate process command lines on POSIX via /proc/*/cmdline."""
+    try:
+        entries = Path("/proc").iterdir()
+    except OSError:
+        return
+    for entry in entries:
+        if not entry.name.isdigit():
+            continue
+        try:
+            raw = (entry / "cmdline").read_bytes()
+        except OSError:
+            continue
+        if not raw:
+            continue
+        argv = [part.decode("utf-8", "replace") for part in raw.split(b"\x00") if part]
+        if argv:
+            yield int(entry.name), argv
+
+
+def _flag_value(cmdline: str | list[str], flag: str) -> str | None:
+    """Extract ``--flag=VALUE`` or ``--flag VALUE`` from a command line.
+
+    Works on a raw Windows command-line string or a POSIX argv list. Returns
+    ``None`` when the flag is absent or valueless.
+    """
+    flag_lower = flag.casefold()
+    if isinstance(cmdline, list):
+        for index, part in enumerate(cmdline):
+            part_lower = part.casefold()
+            if part_lower == flag_lower:
+                if index + 1 < len(cmdline):
+                    return cmdline[index + 1]
+                return None
+            if part_lower.startswith(flag_lower + "="):
+                return part[len(flag) + 1 :]
+        return None
+    # Raw Windows command-line string.
+    lowered = cmdline.casefold()
+    for form in (flag_lower + "=", flag_lower + " "):
+        index = lowered.find(form)
+        if index == -1:
+            continue
+        rest = cmdline[index + len(form) :]
+        if form.endswith(" "):
+            rest = rest.lstrip(" \t")
+        if not rest:
+            continue
+        if rest.startswith('"'):
+            end = rest.find('"', 1)
+            return rest[1:end] if end != -1 else rest[1:]
+        end = len(rest)
+        for ch in (" ", "\t"):
+            position = rest.find(ch)
+            if position != -1:
+                end = min(end, position)
+        return rest[:end]
+    return None
+
+
 # ---------------------------------------------------------------------------
 # How the window looks
 # ---------------------------------------------------------------------------
 #
 # Two things were wrong with the window, both reported as "it looks kinda odd".
 #
-# **It overflowed the screen.** With no viewport and no window geometry,
-# `launch_persistent_context` sizes the window itself, and the result is a window
-# that can be wider than the display and offset by whatever was on screen before.
-# The fix is to size it to the *screen*, from the screen, and to turn off Playwright
-# viewport emulation so the page sees the real window size rather than a
-# substituted one.
+# **It overflowed the screen.** With no window geometry the browser sizes itself,
+# and the result is a window that can be wider than the display and offset by
+# whatever was on screen before. The fix is to size it to the *screen*, from the
+# screen. There is also no viewport emulation any more, because there is no
+# Playwright launch to ask for one: the window is the viewport.
 #
-# **It changed the theme.** Playwright's default for `color_scheme` is `light`, so
-# the browser rendered every site in light regardless of what the machine is set to
-# -- which is why WhatsApp looked unlike the user's own browser. Playwright accepts
-# `None` for "emulate nothing", which is the honest setting: the browser follows the
-# OS like any other window the user opened.
+# **It changed the theme.** Playwright's default for `color_scheme` was `light`,
+# so the browser rendered every site in light regardless of what the machine is
+# set to -- which is why WhatsApp looked unlike the user's own browser. With the
+# launch in our hands the honest answer is a flag rather than an emulation
+# setting, and `--force-dark-mode` is what the previous `color_scheme="dark"`
+# meant.
 #
 # `device_scale_factor` is left alone deliberately. Forcing 1.0 makes everything
 # small on a HiDPI display; leaving it alone makes the window agree with the rest of
@@ -965,18 +1661,27 @@ def _discover_devtools_port(profile: Path, attempts: int = 40) -> int:
 #: slow, and two LiveKit rooms reaching it at once is two windows fighting over the
 def _window_args() -> list[str]:
     """Chromium flags for the default browser size, dark theme and playback.
-    Playwright already passes `--disable-background-timer-throttling`,
-    `--disable-backgrounding-occluded-windows` and `--disable-renderer-backgrounding`
-    (read out of the driver's own switch list). The media-suspend flag prevents
-    Chromium from suspending audio/video when its window loses focus.
+
+    **These replace Playwright's default switch list, rather than adding to it.**
+    The browser is launched by this process now (see `browser_command`), so the
+    three throttling flags Playwright used to pass -- including
+    ``--disable-background-timer-throttling``, which is not spelled out in the old
+    comment because we never passed it -- have to be named here. Without the last
+    one a background tab's timers are clamped to once a second, which is a
+    media player's progress bar moving in visible steps.
     """
     return [
         "--window-size=960,680",
         "--window-position=0,0",
         "--disable-features=CalculateNativeWinOcclusion",
+        "--disable-background-timer-throttling",
         "--disable-backgrounding-occluded-windows",
         "--disable-renderer-backgrounding",
         "--disable-background-media-suspend",
+        # Playwright used to pass this for us. A page opened to play something is
+        # a page the user asked to play, and without it Chromium's default policy
+        # refuses the first sound until the page sees a click.
+        "--autoplay-policy=no-user-gesture-required",
         "--force-dark-mode",
     ]
 
@@ -1004,7 +1709,7 @@ class _OwnerLock:
       loop's callback queue through `call_soon_threadsafe`, which this path does
       not use, so the loser's selector never wakes again.
 
-    The waiter then never returns. That is the reported bug: Lumine's browser
+    The waiter then never returns. That is the reported bug: Sayu's browser
     "keeps crashing when she tried to open" -- in truth the opening call hangs
     forever, holding the room, so nothing further is ever heard.
 
@@ -1049,7 +1754,7 @@ class _Tab:
     ``generation`` is **per tab**, which is the whole reason this class exists.
 
     References are stamped into the document that minted them
-    (``data-lumine-gen``) and every later action compares against that stamp, so
+    (``data-sayuri-gen``) and every later action compares against that stamp, so
     a counter shared by the browser has a failure mode tabs introduce: observe
     tab 1, open tab 2, and the counter has moved -- so tab 1's perfectly good
     references now read as stale and every action on it is refused. The model
@@ -1110,6 +1815,7 @@ class _Browser:
     def __init__(self) -> None:
         self._pw: Any = None
         self._context: Any = None
+        self._endpoint_path: Path | None = None
         self._page: Any = None
         self._wa_page: Any = None
         #: Every page the model may act on, and which one it is looking at.
@@ -1141,6 +1847,19 @@ class _Browser:
         #: "detach from the browser" from "close the context", which for a CDP
         #: connection are very different operations.
         self._joined_browser: Any = None
+        #: The same handle for a browser **this process launched** and then attached
+        #: to. Kept separately from `_joined_browser` because the two need opposite
+        #: teardown: a guest detaches, an owner closes. See `shutdown_launched`.
+        self._cdp_browser: Any = None
+        #: The detached Chromium process, when this process started it. The handle
+        #: is what makes "close Sayu's own window" a fact rather than a hope --
+        #: `context.close()` and `playwright.stop()` both leave a CDP browser
+        #: running (measured), so the window is closed by asking the browser to
+        #: shut down and, if it will not, by ending this process.
+        self._process: Any = None
+        self._route_handler: Any = None
+        self._preserved_clients: list[tuple[Any, Any]] = []
+        self._preserve_whatsapp = False
         self._loop: asyncio.AbstractEventLoop | None = None
         #: Guards the ownership fields above. A `threading.Lock`, *not* an
         #: `asyncio.Lock` -- see `_OwnerLock` for why an asyncio lock deadlocks
@@ -1249,14 +1968,11 @@ class _Browser:
         )
         return self._tabs[(index + offset) % len(self._tabs)]
 
-    def _resolve_target(self, which: object) -> "_Tab | None":
+    async def _resolve_target(self, which: object) -> "_Tab | None":
         """The tab a request names, however it named it.
 
-        Four spellings, because the request arrives as a sentence rather than a
-        number: nothing at all means the tab in use, ``+1``/``-1`` mean next and
-        previous, ``last`` means the last one opened, and digits mean that tab.
-        ``last`` is its own marker and not ``-1`` because "the last tab" is a
-        *specific* tab and "the previous one" is a direction.
+        A target may be a title or site, as well as a number, relative direction,
+        or the current tab. Names resolve only when exactly one tab matches.
         """
         self._prune()
         text = str(which if which is not None else "").strip()
@@ -1268,6 +1984,36 @@ class _Browser:
             return self._step(-1)
         if text == "last":
             return self._tabs[-1] if self._tabs else None
+        if text.casefold().startswith("title:"):
+            requested = text[len("title:"):].strip().casefold()
+            if not requested:
+                return None
+            tabs: list[tuple[_Tab, str, str]] = []
+            for tab in self._tabs:
+                title = await self._title(tab.page)
+                host = hostname_of(tab.url()).casefold()
+                tabs.append((tab, title.casefold(), host))
+            exact = [
+                tab
+                for tab, title, host in tabs
+                if requested == title or requested == host
+            ]
+            matches = exact or [
+                tab
+                for tab, title, host in tabs
+                if requested in title or requested in host
+            ]
+            if len(matches) == 1:
+                return matches[0]
+            if len(matches) > 1:
+                raise ToolError(
+                    "I found more than one tab matching that name. Which page title "
+                    "or site should I use?"
+                )
+            raise ToolError(
+                f"I couldn't find a tab matching {clip(requested, 50)}. "
+                "Ask what tabs are open, or name a page title or site."
+            )
         return self._tab_by_key(text)
 
     def _register(self, page: Any, *, activate: bool = True) -> _Tab:
@@ -1357,7 +2103,19 @@ class _Browser:
     # -- the guard ---------------------------------------------------------
 
     async def _resolve(self, host: str) -> list[str]:
-        """Addresses for a host, cached. Literal IPs short-circuit."""
+        """Addresses for a host, cached. Literal IPs short-circuit.
+
+        A **failure** is cached for :data:`DNS_FAIL_CACHE_SECONDS` rather than
+        :data:`DNS_CACHE_SECONDS`. Both facts matter and neither is decoration:
+
+        - YouTube's media arrives from rotating segment hosts, so a stream
+          meets a *new* host partway through. One transient miss there used to
+          be remembered for a minute, and every segment from that host was
+          refused for it -- the reported ~49-second playback stop.
+        - The lookup itself is bounded by :data:`DNS_TIMEOUT_SECONDS`, because
+          an unbounded ``getaddrinfo`` on the request path is a page that waits
+          on the resolver rather than on the network.
+        """
         host = host.strip("[]")
         try:
             import ipaddress
@@ -1368,14 +2126,32 @@ class _Browser:
             pass
         now = time.monotonic()
         cached = self._dns.get(host)
-        if cached and now - cached[0] < DNS_CACHE_SECONDS:
-            return cached[1]
+        if cached:
+            age = now - cached[0]
+            if not cached[1]:
+                # Empty answer: a failure. Short window only.
+                if age < DNS_FAIL_CACHE_SECONDS:
+                    return []
+            elif age < DNS_CACHE_SECONDS:
+                return cached[1]
         loop = asyncio.get_running_loop()
-        try:
-            infos = await loop.getaddrinfo(host, None, type=socket.SOCK_STREAM)
-            addresses = list(dict.fromkeys(info[4][0] for info in infos))
-        except (socket.gaierror, OSError):
-            addresses = []
+        media_host = host == YOUTUBE_MEDIA_HOST or host.endswith(f".{YOUTUBE_MEDIA_HOST}")
+        attempts = 1 + (YOUTUBE_MEDIA_DNS_RETRIES if media_host else 0)
+        addresses: list[str] = []
+        for attempt in range(attempts):
+            try:
+                infos = await asyncio.wait_for(
+                    loop.getaddrinfo(host, None, type=socket.SOCK_STREAM),
+                    timeout=DNS_TIMEOUT_SECONDS,
+                )
+                addresses = list(dict.fromkeys(info[4][0] for info in infos))
+                break
+            except socket.gaierror:
+                if media_host and attempt + 1 < attempts:
+                    continue
+                break
+            except (OSError, asyncio.TimeoutError):
+                break
         self._dns[host] = (now, addresses)
         return addresses
 
@@ -1407,10 +2183,26 @@ class _Browser:
             else:
                 await route.continue_()
             return
+        if scheme in ("brave", "chrome"):
+            parts = urlsplit(url)
+            if request.is_navigation_request() and parts.netloc == "newtab":
+                await route.continue_()
+            else:
+                await route.abort()
+            return
         ok, _why = await self.allowed(url)
         if ok:
             await route.continue_()
         else:
+            host = (urlsplit(url).hostname or "").casefold()
+            if host == YOUTUBE_MEDIA_HOST or host.endswith(f".{YOUTUBE_MEDIA_HOST}"):
+                logger.warning(
+                    "[Browser] YouTube media request blocked for %s (%s)",
+                    host,
+                    _why,
+                )
+            else:
+                logger.debug("[Browser] blocked request to %s (%s)", host, _why)
             await route.abort()
 
     # -- lifetime ----------------------------------------------------------
@@ -1449,6 +2241,34 @@ class _Browser:
         self._register(page, activate=True)
 
     @staticmethod
+    def _refuse_download(download: Any) -> None:
+        """Cancel a download a page we are driving started, and delete the file.
+
+        Chromium writes the body to a temp path before anyone can inspect it, so
+        "refuse" means cancel the transfer and then remove what landed. Both are
+        best-effort and neither may raise: this runs as an event handler on a loop
+        that has a conversation on it.
+
+        The *reason* is the one the constructor option carried: a browser the
+        assistant drives is not a browser that drops files on the user's disk
+        without a conversation about it. `whatsapp_files` is the only path that may
+        hand a file to a page, and it is an allowlist.
+        """
+
+        async def cancel() -> None:
+            for step in (download.cancel, download.delete):
+                try:
+                    await step()
+                except Exception as exc:  # noqa: BLE001 - see the docstring
+                    logger.info("[Browser] could not refuse a download: %s", exc)
+
+        try:
+            asyncio.get_running_loop().create_task(cancel())
+        except RuntimeError:  # noqa: BLE001 - no loop; nothing can be cancelled
+            pass
+        logger.info("[Browser] refused a download the page started")
+
+    @staticmethod
     async def _close_quietly(page: Any) -> None:
         try:
             await page.close()
@@ -1468,7 +2288,7 @@ class _Browser:
         conditions, and why each is enough:
 
         - **Blank, and blank is why this is safe.** A blank page has no document,
-          so there is nothing in it that could carry a `data-lumine-ref`. Adopting
+          so there is nothing in it that could carry a `data-sayuri-ref`. Adopting
           it cannot invalidate a reference the model is holding -- which is the
           reason the obvious version of this check ("is it a registered tab?")
           refused, since `_start` registers that first page like any other. There
@@ -1601,6 +2421,18 @@ class _Browser:
                 self._owner_token = None
                 self._start_lock = None
                 self._wa_lock = None
+                # The browser is a **detached process** now, so it outlives the
+                # loop that started it -- which is why these are dropped rather
+                # than closed. The published endpoint is still alive and the
+                # takeover joins it as a guest (below), which is the same
+                # arrangement `open_browser.py` leaves behind. What must not
+                # survive is `_cdp_browser`: that client belongs to the dead
+                # loop, and touching it from this one is the `MSG_OTHER_LOOP`
+                # bug in a quieter form.
+                self._cdp_browser = None
+                self._process = None
+                self._joined_browser = None
+                self._endpoint_path = None
             # The page we would hand out is settled here rather than at every
             # call site: the window is the user's, so a tab can be closed from
             # its toolbar at any moment, and a registry entry for a page that no
@@ -1629,12 +2461,35 @@ class _Browser:
             if self._context is not None:
                 # The browser is running; it is the *tab* that ran out, which is
                 # what closing the last one looks like. Going back to `_start`
-                # here would launch a second Chromium against a profile the first
-                # one still holds, and fail with "existing browser session" -- the
-                # exact sentence `MSG_PROFILE_LOCKED` exists to translate.
+                # here would launch a second Chromium against a directory the
+                # first one still holds.
                 page = await self._page_on(self._context)
                 return self._register(page, activate=True).page
             return await self._start(loop, background=background)
+
+    async def _join_cdp(self, playwright: Any, endpoint: str) -> Any:
+        """Attach to the running browser at *endpoint* and return its context.
+
+        `connect_over_cdp` returns a **Browser**, not a BrowserContext -- and
+        everything below this line is written against a context (`route`,
+        `on("page")`, `pages`). Asking the joined browser for a context and
+        handing that back keeps one shape for the rest of `_start`. It also
+        makes the mistake visible: with the Browser passed straight through,
+        the very next line raises
+        `AttributeError: 'Browser' object has no attribute 'route'` -- and the
+        failure handler then stops Playwright, which tears down a browser
+        belonging to *another process*. Verified by doing it: the holder's nine
+        Chromium processes went to zero.
+        """
+        joined = await playwright.chromium.connect_over_cdp(endpoint)
+        contexts = list(getattr(joined, "contexts", []) or [])
+        if not contexts:
+            raise ToolError(
+                "The Sayu browser I found is not serving any window I "
+                "can use. Nothing was sent."
+            )
+        self._joined_browser = joined
+        return contexts[0]
 
     async def _start(self, loop: asyncio.AbstractEventLoop, *, background: bool = False) -> Any:
         try:
@@ -1642,80 +2497,192 @@ class _Browser:
         except ImportError:
             raise ToolError(MSG_NOT_INSTALLED) from None
 
-        directory = profile_dir()
+        selected_engine = _configured_browser_engine()
+        brave_path = brave_executable() if selected_engine == "brave" else None
+        if selected_engine == "brave" and brave_path is None:
+            raise ToolError(MSG_BRAVE_NOT_FOUND)
+        endpoint_path = _endpoint_file(selected_engine)
+
+        directory = profile_dir(selected_engine)
         try:
             directory.mkdir(parents=True, exist_ok=True)
         except OSError as exc:
             raise ToolError(
-                f"I can't use {clip(str(directory), 60)} for the browser profile: {clip(str(exc), 80)}"
+                f"I can't use {clip(str(directory), 60)} for the browser profile: "
+                f"{clip(str(exc), 80)}"
             ) from None
 
         playwright = await async_playwright().start()
         shared = False
+        process: Any = None
+        cdp_browser: Any = None
         try:
             # Share the browser if one is already running for this profile.
             #
             # Chromium holds an exclusive lock on the profile directory, so a
-            # second `launch_persistent_context` cannot succeed -- and it failed
-            # with Chromium's own paragraph about sessions, which reads like a
-            # product fault. Connecting to the running one instead is what makes
+            # second browser started against it cannot own it -- and it used to
+            # fail with Chromium's own paragraph about sessions, which reads like
+            # a product fault. Connecting to the running one instead is what makes
             # the browser usable by the worker, the desktop app, every dispatched
             # room and a diagnostic CLI at the same time. See `_endpoint_file`.
-            existing = _read_endpoint()
-            if existing and _endpoint_alive(existing):
+            existing = _read_endpoint(endpoint_path)
+            if existing and not _endpoint_alive(existing):
+                # A crashed browser leaves its endpoint behind; treating that
+                # as "none" is the difference between recovering and refusing
+                # forever.
+                _forget_endpoint(endpoint_path)
+                existing = ""
+            if not existing:
+                # **The endpoint file is not the only witness.** With full
+                # isolation the held directory can only be a browser of
+                # Sayu's, so a held directory with no published endpoint is
+                # recovered from the browser itself: its port is on disk in
+                # ``DevToolsActivePort`` when Chromium writes it, and otherwise
+                # in the holding process's own command line
+                # (``--remote-debugging-port``). A browser with a dead control
+                # port answers nothing and falls to the launch's own refusal
+                # about *her* window.
+                harvested = await asyncio.to_thread(_held_browser_port, directory)
+                if harvested:
+                    existing = f"http://127.0.0.1:{harvested}"
+                    _publish_endpoint(harvested, endpoint_path)
+                    logger.info(
+                        "[Browser] recovered a DevTools endpoint on %s from %s",
+                        harvested,
+                        directory,
+                    )
+            context = None
+            if existing:
                 try:
-                    # `connect_over_cdp` returns a **Browser**, not a
-                    # BrowserContext -- and everything below this line is written
-                    # against a context (`route`, `on("page")`, `pages`).
-                    #
-                    # Asking the joined browser for a context and handing that back
-                    # keeps one shape for the rest of the function. It also makes
-                    # the mistake visible: with the Browser passed straight
-                    # through, the very next line raises
-                    # `AttributeError: 'Browser' object has no attribute 'route'`
-                    # -- and the failure handler then stops Playwright, which tears
-                    # down a browser belonging to *another process*. Verified by
-                    # doing it: the holder's nine Chromium processes went to zero.
-                    joined = await playwright.chromium.connect_over_cdp(existing)
-                    contexts = list(getattr(joined, "contexts", []) or [])
-                    if not contexts:
-                        raise ToolError(
-                            "The Lumine browser I found is not serving any window I "
-                            "can use. Nothing was sent."
-                        )
-                    context = contexts[0]
-                    self._joined_browser = joined
+                    context = await self._join_cdp(playwright, existing)
                     shared = True
                     logger.info("[Browser] joined the running browser at %s", existing)
                 except ToolError:
                     raise
                 except Exception as exc:  # noqa: BLE001 - fall through and launch
                     logger.info("[Browser] could not join %s (%s); launching", existing, exc)
-                    _forget_endpoint()
+                    _forget_endpoint(endpoint_path)
                     context = None
-            else:
-                if existing:
-                    # A crashed browser leaves its endpoint behind; treating that
-                    # as "none" is the difference between recovering and refusing
-                    # forever.
-                    _forget_endpoint()
-                context = None
 
             if context is None:
-                context = await _launch_persistent(playwright, directory)
-                port = _discover_devtools_port(directory)
-                if port:
-                    _publish_endpoint(port)
-                    logger.info("[Browser] published a DevTools endpoint on %s", port)
+                # **One directory, hers, no fallback.** The spare-profile branch
+                # existed because the first choice could be held by the user's
+                # own Brave; that sharing is gone (2026-11-04, full isolation),
+                # so there is nothing to fall back *from*. The launch targets
+                # `directory` always, and a held one is a refusal about the
+                # browser Sayu owns, never an instruction about the user's.
+                # Brave's own executable, or the Chromium Playwright installed.
+                # The second raises when the browsers were never installed, and
+                # the handler below turns that into the setup sentence.
+                executable = (
+                    str(brave_path)
+                    if brave_path is not None
+                    else playwright.chromium.executable_path
+                )
+
+                # Ask before launching, because Windows does not answer through
+                # the error. A second `brave.exe` against a directory a running
+                # browser owns hands off and exits **0**, so the launcher would
+                # wait out its full discovery window and report a launch that
+                # never happened. The call's own attempted delete is also the
+                # stale-lock cleanup: a lock left by a crash clears here, and a
+                # launch does not have to fight a file nothing alive holds.
+                #
+                # The release->ensure race -- the lock is on its way out because
+                # *we* closed the browser -- is not decided here; `launch_and_attach`
+                # retries `ProfileBusy` a bounded number of times, which covers a
+                # closing Chromium without putting any sync sleeping on this loop.
+                if await asyncio.to_thread(profile_in_use, directory):
+                    logger.info("[Browser] %s is held with no endpoint to join", directory)
+                    raise ToolError(MSG_OWN_PROFILE_HELD)
+                launched: _Launched | None = None
+                try:
+                    launched = await launch_and_attach(
+                        playwright,
+                        executable=executable,
+                        engine=selected_engine,
+                        directory=directory,
+                    )
+                except ProfileBusy:
+                    # Our launcher handed off to a browser already on the
+                    # directory and exited 0 without publishing anything.
+                    # The head-of-function harvest asked this question a
+                    # moment ago; a holder can have taken the directory since
+                    # -- most plausibly one *we* started whose marker has
+                    # just appeared -- so it is worth one more read before
+                    # the refusal. Joining wipes the launch failure out
+                    # entirely; refusing keeps it a sentence about *her*
+                    # directory, never an instruction about the user's.
+                    harvested = await asyncio.to_thread(_held_browser_port, directory)
+                    context = None
+                    if harvested:
+                        _publish_endpoint(harvested, endpoint_path)
+                        try:
+                            context = await self._join_cdp(
+                                playwright, f"http://127.0.0.1:{harvested}"
+                            )
+                            shared = True
+                            logger.info(
+                                "[Browser] joined the browser recovered on %s",
+                                harvested,
+                            )
+                        except ToolError:
+                            raise
+                        except Exception as exc:  # noqa: BLE001 - the refusal is still the answer
+                            logger.info(
+                                "[Browser] recovered a port on %s but could not join it (%s)",
+                                harvested,
+                                exc,
+                            )
+                    if context is None:
+                        raise ToolError(MSG_OWN_PROFILE_HELD) from None
+                except LaunchTimeout as exc:
+                    # A browser that started and never published is still
+                    # running; the launcher has already ended the process it
+                    # started, and the timeout already says what happened.
+                    raise ToolError(str(exc)) from None
+
+                if launched is not None:
+                    context = launched.context
+                    cdp_browser = launched.browser
+                    process = launched.process
+                    logger.info(
+                        "[Browser] started the %s engine on Sayu's own browser "
+                        "directory at %s",
+                        selected_engine,
+                        directory,
+                    )
+                    # The port Chromium actually bound. The endpoint published for
+                    # it is the *engine's*, so a later process joins this window.
+                    _publish_endpoint(launched.port, endpoint_path)
+                    logger.info(
+                        "[Browser] published a DevTools endpoint on %s", launched.port
+                    )
         except Exception as exc:  # noqa: BLE001 -- any launch failure becomes a sentence
-            # Detach, do not shut down, when we joined somebody else's browser.
+            if isinstance(exc, ToolError):
+                # The browser we started, if any, has to go with the failure.
+                if process is not None or cdp_browser is not None:
+                    await shutdown_launched(cdp_browser, process)
+                if not shared:
+                    try:
+                        await playwright.stop()
+                    except Exception:  # noqa: BLE001
+                        pass
+                raise
+            # A launch failure is ours, and so is the browser it started: left
+            # alone, a failed start leaves a window nobody can reach and a profile
+            # nobody can reopen.
             #
-            # `playwright.stop()` on a CDP connection closes the *remote* browser.
-            # Doing that in a failure handler -- which is where every unexpected
-            # shape arrives -- means the first error in a joining process kills the
-            # browser the agent that owns it is using. Measured: a holder with nine
-            # Chromium processes was at zero the moment a second process failed to
-            # attach. A launch failure is ours; the browser is not.
+            # A *joined* browser is a different thing entirely, and the guard is
+            # not decoration. `playwright.stop()` was once held responsible for
+            # tearing down a remote browser (a holder with nine Chromium processes
+            # was at zero after a second process failed to attach), and while that
+            # does not reproduce on the installed Playwright -- measured, a CDP
+            # connection survives `stop()` -- the ownership rule is the independent
+            # reason: our client leaving must never be the thing that ends a window
+            # another agent is using.
+            if process is not None or cdp_browser is not None:
+                await shutdown_launched(cdp_browser, process)
             if not shared:
                 try:
                     await playwright.stop()
@@ -1724,13 +2691,6 @@ class _Browser:
             message = str(exc)
             if "Executable" in message or "executable" in message:
                 raise ToolError(MSG_NOT_INSTALLED) from None
-            if _profile_locked(message):
-                # The profile is locked, which means a Lumine browser window is
-                # already open somewhere -- usually the Tauri app, or a probe that
-                # did not exit cleanly. Chromium's own wording here is a paragraph
-                # about profiles and about "Opening in existing browser session",
-                # and the actionable sentence is one line long.
-                raise ToolError(MSG_PROFILE_LOCKED) from None
             raise ToolError(
                 f"I couldn't start the browser: {clip(message, 120)}"
             ) from None
@@ -1752,14 +2712,16 @@ class _Browser:
         # not like.
         pages = list(getattr(context, "pages", []) or [])
         if shared:
-            # A joined context belongs to another process and may contain the
-            # user's active page. Reuse only an existing blank tab; otherwise
-            # create a Lumine tab instead of navigating somebody else's page to
-            # about:blank.
+            # A joined context belongs to another process. Borrow the tab in
+            # use -- its most recent non-WhatsApp page -- and create a tab
+            # only when there is nothing to borrow, so a join never drops a
+            # blank page in front of the user.
             try:
                 page = await _joined_start_page(context)
             except ToolError:
-                await self._close_remote(context, playwright, shared=True)
+                await self._close_remote(
+                    context, playwright, shared=True, endpoint_path=endpoint_path
+                )
                 raise
         elif pages:
             page = pages[0]
@@ -1776,6 +2738,7 @@ class _Browser:
             try:
                 page = await context.new_page()
             except Exception as exc:  # noqa: BLE001 -- translated into a sentence
+                await shutdown_launched(cdp_browser, process)
                 try:
                     await context.close()
                     await playwright.stop()
@@ -1785,13 +2748,27 @@ class _Browser:
                     f"I couldn't open a browser tab: {clip(str(exc), 100)}"
                 ) from None
 
-        await context.route("**/*", self._guard)
+        self._route_handler = self._guard
+        await context.route("**/*", self._route_handler)
         context.on("page", self._on_page)
+        # **A browser the assistant drives never drops files on the user's disk.**
+        # This used to be an option on `launch_persistent_context`
+        # (`accept_downloads=False`), and moving the launch into this process took
+        # the option with it -- a guarantee that exists only because a constructor
+        # argument was passed is a guarantee the next rewrite silently drops. The
+        # event is precise: it fires for the download itself, so the user's own
+        # saves in a browser we merely joined are untouched.
+        context.on("download", self._refuse_download)
 
         self._pw = playwright
         self._context = context
+        self._endpoint_path = endpoint_path
         self._loop = loop
         self._shared = shared
+        # The handle on the browser *we* started, and on its process. Both are
+        # dropped by `release`, which closes the window through them.
+        self._cdp_browser = cdp_browser
+        self._process = process
         # Registered rather than assigned, so the first tab is a tab like any
         # other and holds a document number of its own.
         self._register(page, activate=True)
@@ -2055,8 +3032,25 @@ class _Browser:
             return False
         return bool((state or {}).get("ready"))
 
+    def preserve_whatsapp_on_release(self) -> None:
+        """Keep a user-visible unsent WhatsApp draft available after this room."""
+        with self._lock:
+            if self._context is not None and self._wa_page is not None:
+                self._preserve_whatsapp = True
+
+    def existing_whatsapp_page(self) -> Any | None:
+        """Return the WhatsApp page if it is already open, without starting it."""
+        with self._lock:
+            page = self._wa_page
+        if page is None:
+            return None
+        try:
+            return None if page.is_closed() else page
+        except Exception:  # noqa: BLE001 -- an unreadable page is not reusable
+            return None
+
     async def release(self) -> None:
-        """Close the browser if we have one. Never raises: this runs in
+        """Release the browser if we have one. Never raises: this runs in
         teardown paths where an exception would cost more than a browser.
 
         **Ownership is dropped even when this cannot close anything.** The old
@@ -2068,7 +3062,7 @@ class _Browser:
         elsewhere is not the owning loop. The singleton kept pointing at a dead
         loop, so `ensure` refused every later room with `MSG_OTHER_LOOP` -- and
         because the browser is a process-wide singleton, "later rooms" meant
-        every room for the remaining life of the worker. Lumine's browser was
+        every room for the remaining life of the worker. Sayu's browser was
         permanently dead after one untidy teardown, with no way back.
 
         So: take the references under the lock and clear them unconditionally.
@@ -2078,27 +3072,35 @@ class _Browser:
         loop = asyncio.get_running_loop()
         with self._lock:
             context, playwright = self._context, self._pw
+            endpoint_path = self._endpoint_path
             owner = self._loop
             shared = self._shared
+            process = self._process
+            cdp_browser = self._cdp_browser
+            preserve_whatsapp = self._preserve_whatsapp
+            self._preserve_whatsapp = False
+            wa_page = self._wa_page
+            route_handler = self._route_handler
             self._context = self._page = self._pw = None
+            self._endpoint_path = None
             self._shared = False
+            self._process = None
+            self._cdp_browser = None
+            self._wa_page = None
+            self._route_handler = None
             # We are no longer attached to that browser, so nothing here may keep
             # a handle to it. Leaving `_joined_browser` set meant a later read of
             # "am I a guest?" answered yes for a browser we had already left.
             self._joined_browser = None
-            # The WhatsApp tab goes with everything else. Its *login* survives on disk
-            # in the profile, which is the part worth keeping; the open chat, the
-            # half-typed draft, and the search box somebody left filtered are all
-            # state a new conversation must not inherit.
+            # Ordinarily the WhatsApp tab goes with the room: only the profile and
+            # user-entered login survive. An explicitly unsent draft is the one
+            # exception, because the user needs that exact composer visible to
+            # review and send manually.
             #
-            # The tab is ours -- `whatsapp_page` created it -- so letting it outlive
-            # the conversation that used it means a persistent worker leaves one
-            # behind per conversation. That is not untidy, it is *broken*: the next
-            # conversation cannot see the old tab, so `whatsapp_page` opens another,
-            # and after a few rooms there are several copies of WhatsApp open at
-            # once. The search then runs against one while the press lands in
-            # another, which reads as "she can't open the chat" -- and the reaction
-            # to that failure is to open yet another tab.
+            # Keeping a draft also means dropping every room-bound callback and
+            # every non-WhatsApp tab before the room loop ends. The retained client
+            # keeps the headed browser alive; the next room joins its published
+            # endpoint rather than reusing Playwright objects from a dead loop.
             #
             # Best effort, and deliberately so: release runs on the way out of a
             # room and must not be the thing that fails. A close that does not land
@@ -2116,11 +3118,7 @@ class _Browser:
             # waiting its turn, and the close the first one is waiting on can then
             # never finish. Teardown is the one path that is not allowed to fail,
             # and it was failing against its own lock. See `_close_page_safe`.
-            wa_page = None
-            if not shared:
-                wa_page = self._wa_page
-                self._wa_page = None
-                self._wa_lock = None
+            self._wa_lock = None
             # Every tab goes with them, for the same reason: a page somebody was
             # halfway through reading is not state the next conversation should
             # inherit, and the numbers minted for it mean nothing to a browser
@@ -2133,6 +3131,50 @@ class _Browser:
             self._loop = None
             self._owner_token = None
             self._start_lock = None
+
+        if shared and context is not None:
+            if route_handler is not None:
+                try:
+                    await context.unroute("**/*", route_handler)
+                except Exception:  # noqa: BLE001 -- this client must not leave a dead route
+                    logger.warning("[Browser] could not remove the guest route guard")
+            try:
+                context.remove_listener("page", self._on_page)
+            except Exception:  # noqa: BLE001 -- this client is leaving the shared context
+                logger.debug("[Browser] could not remove the guest page listener")
+
+        if (
+            preserve_whatsapp
+            and context is not None
+            and not shared
+            and wa_page is not None
+            and not wa_page.is_closed()
+        ):
+            safe_to_preserve = playwright is not None
+            if route_handler is not None:
+                try:
+                    await context.unroute("**/*", route_handler)
+                except Exception:  # noqa: BLE001 -- do not strand a dead-loop route
+                    logger.warning("[Browser] could not remove the room's route guard; closing instead")
+                    safe_to_preserve = False
+            try:
+                context.remove_listener("page", self._on_page)
+            except Exception:  # noqa: BLE001 -- do not strand a dead-loop listener
+                logger.warning("[Browser] could not remove the room's page listener; closing instead")
+                safe_to_preserve = False
+            if safe_to_preserve:
+                pages = list(getattr(context, "pages", []) or [])
+                for page in pages:
+                    if page is wa_page:
+                        continue
+                    await _close_page_safe(page, "a non-WhatsApp browser tab")
+            if safe_to_preserve:
+                # A launched Playwright context owns its Chromium process. Stopping
+                # that client closes the window, so retain the client until the
+                # worker exits; the next room attaches through the published CDP
+                # endpoint as a guest. Only the WhatsApp tab survives this handoff.
+                self._preserved_clients.append((context, playwright))
+                return
 
         if wa_page is not None:
             if owner is not None and owner is not loop and not owner.is_closed() and owner.is_running():
@@ -2153,26 +3195,56 @@ class _Browser:
             if not owner.is_closed() and owner.is_running():
                 try:
                     asyncio.run_coroutine_threadsafe(
-                        self._close_remote(context, playwright, shared=shared), owner
+                        self._close_remote(
+                            context,
+                            playwright,
+                            shared=shared,
+                            endpoint_path=endpoint_path,
+                            process=process,
+                            browser=cdp_browser,
+                        ),
+                        owner,
                     )
                 except RuntimeError:  # pragma: no cover - loop died mid-handoff
                     pass
             return
-        await self._close_remote(context, playwright, shared=shared)
+        await self._close_remote(
+            context,
+            playwright,
+            shared=shared,
+            endpoint_path=endpoint_path,
+            process=process,
+            browser=cdp_browser,
+        )
 
     @staticmethod
-    async def _close_remote(context: Any, playwright: Any, *, shared: bool = False) -> None:
-        """Detach from a context and stop Playwright, ignoring every failure.
+    async def _close_remote(
+        context: Any,
+        playwright: Any,
+        *,
+        shared: bool = False,
+        endpoint_path: Path | None = None,
+        process: Any = None,
+        browser: Any = None,
+    ) -> None:
+        """Close, or detach from, the browser, ignoring every failure.
 
         **A shared browser is detached from, not closed.** This is the difference
-        between one agent leaving and the browser dying under everybody else.
-        `connect_over_cdp` hands back a context whose `close()` tears down the whole
-        browser -- including the WhatsApp tab another room is mid-read on, and the
-        window the user is looking at. So when we joined rather than launched, the
-        only thing we close is our own Playwright client.
+        between one agent leaving and the browser dying under everybody else. The
+        context belongs to another process, and the window is one the user is
+        looking at. So when we joined rather than launched, the only thing we close
+        is our own Playwright client, and the endpoint stays published: the browser
+        is still running and the next process should still find it.
 
-        It also does not unpublish the endpoint, for the same reason: the browser is
-        still running and the next process should still find it.
+        **A browser we launched is closed through the process we launched.** That
+        is not belt and braces; it is the only thing that works. A CDP context
+        survives both `context.close()` and `playwright.stop()` -- measured on the
+        installed Playwright, where the endpoint kept answering and the page was
+        still there afterwards. `shutdown_launched` asks the browser to close over
+        CDP and falls back to the process handle, so "close Sayu's browser" stays
+        true rather than becoming a window left behind with a forgotten endpoint.
+
+        The no-handles case is kept for callers that have only a context.
         """
         if shared:
             if playwright is not None:
@@ -2181,7 +3253,11 @@ class _Browser:
                 except Exception:  # noqa: BLE001
                     pass
             return
-        if context is not None:
+        if process is not None or browser is not None:
+            # A browser we started and attached to. See `shutdown_launched`: the
+            # context is not what ends it, and neither is Playwright.
+            await shutdown_launched(browser, process)
+        elif context is not None:
             try:
                 await context.close()
             except Exception:  # noqa: BLE001
@@ -2191,11 +3267,12 @@ class _Browser:
                 await playwright.stop()
             except Exception:  # noqa: BLE001
                 pass
-        if context is None:
+        closed_by_us = process is not None or browser is not None or context is not None
+        if not closed_by_us:
             # We had no browser of our own to close, so the published endpoint may
             # still be somebody else's: drop it only once nothing answers on it.
-            if not _endpoint_alive(_read_endpoint()):
-                _forget_endpoint()
+            if not _endpoint_alive(_read_endpoint(endpoint_path)):
+                _forget_endpoint(endpoint_path)
             return
         # We closed the browser, so its endpoint is no longer a way in.
         #
@@ -2212,10 +3289,10 @@ class _Browser:
         # *file for a dead browser* costs a whole session.
         deadline = time.monotonic() + _ENDPOINT_DEATH_SECONDS
         while time.monotonic() < deadline:
-            if not _endpoint_alive(_read_endpoint()):
+            if not _endpoint_alive(_read_endpoint(endpoint_path)):
                 break
             await asyncio.sleep(_ENDPOINT_POLL_SECONDS)
-        _forget_endpoint()
+        _forget_endpoint(endpoint_path)
 
     # -- page operations ---------------------------------------------------
     #
@@ -2424,6 +3501,7 @@ class _Browser:
             "ready": str(raw.get("ready") or "loading"),
             "controls": controls,
             "items": [item.to_dict() for item in items],
+            "candidateScanTruncated": bool(raw.get("candidateScanTruncated")),
         }
         # Every video the page just showed us is an id worth remembering. A
         # results page is the only place this happens, which is why it has to be
@@ -2490,7 +3568,7 @@ class _Browser:
         """Which tab this is, and what else is open.
 
         **Rides along with every read rather than being asked for.** The report
-        was that Lumine did not know which tab she was on or what else was open --
+        was that Sayu did not know which tab she was on or what else was open --
         and the fix is not a better instruction, it is that `observe` and `state`
         now *say* it. A model that has to remember to ask "which tab am I on"
         asks on the turn after she has already acted on the wrong one, which is the
@@ -2606,7 +3684,7 @@ class _Browser:
         if now != sig:
             return {"ok": False, "reason": "changed"}
         try:
-            await page.locator(f'[data-lumine-ref="{ref}"]').press(key, timeout=PRESS_TIMEOUT_MS)
+            await page.locator(f'[data-sayuri-ref="{ref}"]').press(key, timeout=PRESS_TIMEOUT_MS)
         except Exception:  # noqa: BLE001 - not visible, not actionable, gone mid-press
             return {"ok": False, "reason": "not pressable"}
         return {"ok": True}
@@ -2619,20 +3697,46 @@ class _Browser:
         return await page.evaluate(_JS_SCROLL, direction)
 
     async def go_history(self, direction: str) -> dict[str, Any]:
-        """One step back or forward in this tab's own history."""
+        """One step back or forward in this tab's own history.
+
+        **The wait is `commit`, and the reason is the back-forward cache.**
+        The browser this launcher starts keeps the cache, because the switch
+        that disables it -- `--disable-back-forward-cache`, first on Playwright's
+        own list with the comment *"Avoids surprises like main request not being
+        intercepted during page.goBack()"* -- is a launch-time default we
+        deliberately do not re-add: the launch is a person's command line (see
+        `browser_command`), and it is given to us by `open_browser.py` just as
+        often as we give it. Measured on the shape it actually starts:
+        on a restored entry `go_back(wait_until="domcontentloaded")` never
+        returns -- the restore hands over the *already loaded* document, no
+        `domContentLoaded` fires, and the verb hangs out its whole navigation
+        budget -- while `wait_until="commit"` answers in ~30 ms with the right
+        URL **in either launch mode**, because a commit is the one thing every
+        history step has. `commit` answers "where did the tab go", which is what
+        this verb must know; the window below gives the *document* a moment to
+        be readable only when the browser actually refetched it.
+        """
         page = await self.ensure()
         if page.url == "about:blank":
             raise ToolError(MSG_NO_PAGE)
+        # A belief about the tab waits for evidence. With the cache on and the
+        # route guard registered, a **restored** entry is a navigation
+        # Playwright cannot witness at all: the interception never fires (this
+        # is the footnote on `--disable-back-forward-cache` above), so
+        # `go_back` answers `null` even though the tab has moved. The URL is
+        # the only honest witness either way: `commit` leaves it updated, and
+        # a step that went nowhere leaves it exactly as it was.
+        before = page.url
         try:
             if direction == "back":
-                response = await page.go_back(wait_until="domcontentloaded", timeout=NAV_TIMEOUT_MS)
+                response = await page.go_back(wait_until="commit", timeout=NAV_TIMEOUT_MS)
             else:
-                response = await page.go_forward(wait_until="domcontentloaded", timeout=NAV_TIMEOUT_MS)
+                response = await page.go_forward(wait_until="commit", timeout=NAV_TIMEOUT_MS)
         except Exception as exc:  # noqa: BLE001 - timeout, blocked navigation, network
             raise ToolError(
                 f"I couldn't go {direction}: {clip(str(exc), 120)}"
             ) from None
-        if response is None:
+        if response is None and page.url == before:
             # Playwright answers `null` for "no entry" *and* for "cancelled"
             # (a form-resubmission confirmation, a page that refused to
             # unload). Saying which one it was would be a guess, so the
@@ -2640,6 +3744,18 @@ class _Browser:
             return {"moved": False, "url": page.url, "title": await self._title(page)}
         # A different document: the same reason `open_page` bumps it.
         self._new_document()
+        if response is not None:
+            # Only a **refetched** entry needs this -- a restored one arrives
+            # already loaded and has no lifecycle Playwright can watch (the
+            # `null` above). A page whose DOM never arrives has still *gone
+            # back*, the URL is committed and reported below, so the settle is
+            # best effort and never the refusal.
+            try:
+                await page.wait_for_load_state(
+                    "domcontentloaded", timeout=HISTORY_SETTLE_MS
+                )
+            except Exception:  # noqa: BLE001 - see above: the hop is confirmed
+                pass
         # The guard already refused anything inward on the way here; this is
         # the sentence for it, the same one `open_page` gives.
         ok, why = await self.allowed(page.url)
@@ -2742,7 +3858,7 @@ class _Browser:
         read tab 1, switch to tab 2, switch back, act on what tab 1 showed. A
         counter that moved on every switch would refuse all of it.
         """
-        tab = self._resolve_target(which)
+        tab = await self._resolve_target(which)
         if tab is None:
             raise ToolError(MSG_NO_TAB)
         self._activate(tab)
@@ -2755,8 +3871,8 @@ class _Browser:
         }
 
     async def close_tab(self, which: object = "") -> dict[str, Any]:
-        """Close one tab -- by number, by ordinal, by position, or the one in use."""
-        tab = self._resolve_target(which)
+        """Close one tab by title, site, number, ordinal, or current tab."""
+        tab = await self._resolve_target(which)
         if tab is None:
             raise ToolError(MSG_NO_TAB)
         key = tab.key
@@ -2847,6 +3963,14 @@ async def go_history(direction: str) -> dict[str, Any]:
 
 async def release() -> None:
     await _browser.release()
+
+
+def preserve_whatsapp_on_release() -> None:
+    _browser.preserve_whatsapp_on_release()
+
+
+def existing_whatsapp_page() -> Any | None:
+    return _browser.existing_whatsapp_page()
 
 
 async def tab_list() -> dict[str, Any]:
@@ -2942,3 +4066,4 @@ async def prewarm_whatsapp() -> bool:
     except Exception:  # noqa: BLE001 - a warm-up that fails is not a failure
         return False
     return True
+

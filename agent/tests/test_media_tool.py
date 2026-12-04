@@ -282,7 +282,7 @@ class PlayMediaTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.player.played, ["Boro Theko (Solo).mp3"])
 
     async def test_one_word_is_never_enough_on_its_own(self):
-        """A folder of one word -- and this library's is called "Lumine Media
+        """A folder of one word -- and this library's is called "Sayu Media
         Folder", in which the letter "a" occurs. A substring folder check made
         "play a" match everything, and the tool turned that into an ambiguity
         question about a single letter."""
@@ -456,7 +456,7 @@ class PlayMediaTests(unittest.IsolatedAsyncioTestCase):
 
 
 class SearchBoxTests(unittest.TestCase):
-    """The search box's own rule, which is *not* Lumine's.
+    """The search box's own rule, which is *not* Sayu's.
 
     She gets every match; a person looking at a list does not. The difference is
     `media_search.tighten`, and it is worth testing against the real library's

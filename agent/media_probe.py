@@ -9,7 +9,7 @@ the picker is the only place it can be caught.
 So this walks the folder with the *same* scanner the tool plays from
 (:mod:`tools.media.scanner`) rather than a second implementation. A count from a
 different walk would be a count of a different thing, and the screen would then
-say 40 when Lumine can find 3.
+say 40 when Sayu can find 3.
 
 It reports **names and counts only**. No file contents, and no absolute paths in
 the output beyond the folder the caller already supplied -- which matters because
@@ -49,7 +49,7 @@ def inspect(root: Path, *, recursive: bool = True) -> dict:
     asking a worker for a few thousand filenames in order to show a number.
 
     What survives is what answers *"did I point this at the right place?"*, and a
-    count is the only thing that can: point Lumine at ``D:\\Music`` when the music
+    count is the only thing that can: point Sayu at ``D:\\Music`` when the music
     is in ``D:\\Music\\Library`` and every voice request answers "I couldn't find
     that" with nothing on screen to explain it.
 

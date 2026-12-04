@@ -28,7 +28,7 @@ from pathlib import Path
 from livekit import api
 from dotenv import load_dotenv
 
-AGENT_NAME = "lumine"
+AGENT_NAME = "sayuri"
 ROUNDS = 3
 START_TIMEOUT = 60.0
 PATTERN = re.compile(r'LUMINE_EVENT \{"type":"session_started","room":"([^"]+)"')
@@ -43,7 +43,7 @@ def _log_path() -> Path:
     override = os.environ.get("LUMINE_WORKER_LOG")
     if override:
         return Path(override)
-    return Path(tempfile.gettempdir()) / "lumine-worker.log"
+    return Path(tempfile.gettempdir()) / "sayuri-worker.log"
 
 
 def started_rooms() -> set[str]:
@@ -54,7 +54,7 @@ def started_rooms() -> set[str]:
 
 
 async def one_round(lk: api.LiveKitAPI, index: int) -> bool:
-    room = f"lumine-retest-{index}-{uuid.uuid4().hex[:8]}"
+    room = f"sayuri-retest-{index}-{uuid.uuid4().hex[:8]}"
     joined = False
     try:
         await lk.room.create_room(api.CreateRoomRequest(name=room))
@@ -111,3 +111,4 @@ async def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(asyncio.run(main()))
+

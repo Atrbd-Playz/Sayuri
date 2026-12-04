@@ -208,6 +208,10 @@ class ThinkingLevelValidationTests(unittest.TestCase):
 
 
 class ThinkingLevelFactoryTests(unittest.TestCase):
+    def setUp(self):
+        from agent.pipeline.pipeline_factory import clear_stage_cache
+        clear_stage_cache()
+
     def test_no_level_is_invented_for_the_pipeline_llm(self):
         """The regression: a saved profile with no level must send no level.
 

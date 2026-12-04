@@ -57,7 +57,7 @@ try:
     from ..tool_results import MAX_PAGE_READ_CHARS, as_payload, wrap_untrusted
     from ..tools_compat import RunContext, ToolError, function_tool
     from ..tools_text import clip
-    from . import locators, preview, search, session as browser_session, state
+    from . import locators, preview, search, session as browser_session, sites, state
     from .actions import (
         parse_tab_request,
         TAB_ACTION_CLASS,
@@ -75,10 +75,16 @@ try:
     )
     from .engine import EngineAction, EngineError, GenerationGate, build_engine
 except ImportError:  # running as a top-level script with agent/ on sys.path
-    from tool_results import MAX_PAGE_READ_CHARS, as_payload, wrap_untrusted  # type: ignore[no-redef]
-    from tools_compat import RunContext, ToolError, function_tool
-    from tools_text import clip
-    from browser import locators, preview, search, session as browser_session, state
+    try:
+        from tools.tool_results import MAX_PAGE_READ_CHARS, as_payload, wrap_untrusted
+        from tools.tools_compat import RunContext, ToolError, function_tool
+        from tools.tools_text import clip
+        from tools.browser import locators, preview, search, session as browser_session, sites, state
+    except ImportError:
+        from tool_results import MAX_PAGE_READ_CHARS, as_payload, wrap_untrusted  # type: ignore[no-redef]
+        from tools_compat import RunContext, ToolError, function_tool
+        from tools_text import clip
+        from browser import locators, preview, search, session as browser_session, sites, state  # type: ignore[no-redef]
     from browser.actions import (
         parse_tab_request,
         TAB_ACTION_CLASS,
@@ -96,7 +102,7 @@ except ImportError:  # running as a top-level script with agent/ on sys.path
     )
     from browser.engine import EngineAction, EngineError, GenerationGate, build_engine
 
-logger = logging.getLogger("lumine")
+logger = logging.getLogger("sayuri")
 
 #: The verbs. Closed, because an unknown verb must be refused by name rather
 #: than passed through to a page.
@@ -197,7 +203,8 @@ READ_TEXT_CHARS = 1200
 
 MSG_BAD_ACTION = "Tell me one of: " + ", ".join(ACTIONS) + "."
 MSG_BAD_SCROLL = "Tell me where to scroll: down, up, top, or bottom. Nothing moved."
-MSG_NO_URL = "Tell me which page to open."
+#: No "tell me which page" message: `open` with nothing named opens the default
+#: search page instead of refusing (same rule as `browse`).
 MSG_BAD_URL = "I can only open web addresses (http or https) -- I won't open that. Nothing was shown."
 MSG_BAD_QUERY = "Tell me which control: its name, or a role and a name."
 MSG_NO_QUERY = "Tell me what to search for."
@@ -261,7 +268,10 @@ def _payload(**fields: Any) -> str:
     still a ceiling -- a read joins the context permanently and is re-billed on
     every later turn -- so it applies to this path and nothing else.
     """
-    return wrap_untrusted(as_payload(fields, max_chars=MAX_PAGE_READ_CHARS))
+    return wrap_untrusted(
+        as_payload(fields, max_chars=MAX_PAGE_READ_CHARS),
+        max_chars=MAX_PAGE_READ_CHARS,
+    )
 
 
 def _failure(action: str, detail: str) -> ToolError:
@@ -318,13 +328,12 @@ def _query(
 def _is_password(candidate: locators.Candidate) -> bool:
     """Whether the collected facts say this is a password field.
 
-    Read from the *name*, which for a password field is the only honest signal
-    available without a second page call: an ``aria-label``, a placeholder, a
-    ``name``, or an id the page chose. It errs toward refusing, which is the
-    correct direction for the one field this product never types into. The refusal
-    is unconditional and is made *before* the question, so there is no
-    "allow once" that would put a password into a page.
+    The collected input type is authoritative. The name heuristic remains a
+    second net for a page that labels a password box as ordinary text. The
+    refusal is unconditional and happens before approval.
     """
+    if str(candidate.detail.get("type") or "").casefold() == "password":
+        return True
     text = f"{candidate.name} {candidate.detail.get('value', '')}".casefold()
     return any(word in text for word in ("password", "passwd", "pass code", "pin"))
 
@@ -343,8 +352,17 @@ def _stamp(payload: Any, gate: GenerationGate | None) -> state.Snapshot:
     return store.stamp(payload)
 
 
-async def _observe(engine_obj: Any, *, gate: GenerationGate | None = None) -> state.Snapshot:
-    payload = await engine_obj.observe()
+async def _observe(
+    engine_obj: Any,
+    *,
+    gate: GenerationGate | None = None,
+    frame: str = "",
+) -> state.Snapshot:
+    payload = (
+        await engine_obj.observe(frame=frame)
+        if frame
+        else await engine_obj.observe()
+    )
     store = getattr(engine_obj, "gate", None) or gate
     return _stamp(payload, store)
 
@@ -392,7 +410,7 @@ async def web_control(
     position: str = "",
     for_model: bool = False,
 ) -> str:
-    """Drive a page in Lumine's own browser by what the controls *are*.
+    """Drive a page in Sayu's own browser by what the controls *are*.
 
     Use this when a control has to be *found* rather than counted -- "the search
     box", "the second video", "the size dropdown". Use `browse` instead when you
@@ -404,11 +422,16 @@ async def web_control(
     forward, reload, tab, pagetabs, state, screenshot, close.
 
     "tab" is the browser's own tabs, same as `browse`: say nothing to list them,
-    "new" to open one (give the address in url), a tab's number to switch to it,
-    or "close" to close one. "pagetabs" is the tab strip *on the page* -- a form's
+    "new" to open one (give the address in url), a page title or site name to
+    switch to a matching tab, or "close" with a title/site to close one. Numbers
+    are optional if names distinguish the tabs. "pagetabs" is the tab strip *on the page* -- a form's
     own sections, read out of the document. They were both called "tabs" once,
     which meant one word for two things; "tabs" still works and still means
     "pagetabs".
+
+    Prefer the structured `read` result. Use `screenshot` only when appearance
+    or visual content (such as a canvas, map, or chart) is needed beyond that
+    text; set `for_model=true` when Sayu herself needs to inspect the image.
 
     **"open" reuses the tab in use; "tab new" adds one.** When the user wants to
     keep what is on screen, use "tab new" with the url -- "open" navigates the
@@ -425,12 +448,18 @@ async def web_control(
 
     Every action checks what it did and reports it. A click that does not move the
     page says so rather than claiming it worked. Submitting a form always asks
-    first, and password fields are refused -- Lumine never types passwords.
+    first, and password fields are refused -- Sayu never types passwords.
     References go stale after any action; `read` again before the next one.
+
+    Open shadow roots are included in discovery, and an iframe can be selected
+    explicitly with `frame`. Browser chrome, closed shadow roots, and controls
+    beyond the bounded collection are not exposed; use `find` or a specific frame
+    rather than expecting one read to list an entire large page.
 
     Args:
         action: What to do. See the list above.
-        url: The page to open, for action "open".
+        url: The page to open, for action "open" (nothing named opens the
+            search page).
         name: What to find, for the element actions -- the visible text,
             accessible name, label, placeholder, alt text, or a partial match.
         role: What kind of control: button, link, textbox, searchbox, checkbox,
@@ -445,8 +474,8 @@ async def web_control(
         css: A CSS selector, as the last resort instead of name/role.
         index: Which of several matches, 1-based. Omit when you want the one
             unambiguous match.
-        frame: Which iframe, by name, url fragment, or index, when the control
-            is inside one.
+        frame: Which iframe, by name, URL fragment, or zero-based page-frame
+            index, when the control is inside one.
         position: Which match you mean when you say it in words -- "second",
             "third", "2". Redundant with index; either is fine.
         for_model: On action "screenshot", also show the picture to yourself, not
@@ -470,8 +499,12 @@ async def web_control(
     # -- reads ---------------------------------------------------------------
     if normalized == "open":
         raw = str(url or "").strip()
-        if not raw:
-            raise ToolError(MSG_NO_URL)
+        # Same rule as `browse open`: nothing named means the search page, not
+        # an error. The engine and the address are one answer, so a lookup that
+        # reached this tool without an address still happens.
+        opened_default = not raw
+        if opened_default:
+            raw = sites.DEFAULT_SEARCH_URL
         try:
             target = normalize_url(raw)
         except ValueError:
@@ -498,13 +531,22 @@ async def web_control(
             "generation": snapshot.generation,
             "status": "opened",
         }
+        if opened_default:
+            payload["note"] = (
+                f"You did not name a page, so I opened the search page "
+                f"({sites.DEFAULT_ENGINE}). Say what you want searched, or give "
+                f"me an address."
+            )
         tabs = await _tabs_note(engine_obj)
         if tabs.get("tab") is not None:
             payload["tab"] = tabs["tab"]
             if int(tabs.get("tabCount") or 0) > 1:
-                payload["note"] = (
+                replaced = (
                     f"This replaced the page in tab {tabs['tab']}. Use action 'tab' "
                     "with 'new' to open another instead."
+                )
+                payload["note"] = (
+                    f"{payload['note']} {replaced}" if payload.get("note") else replaced
                 )
         return _payload(**payload)
 
@@ -517,7 +559,11 @@ async def web_control(
             action_class=action_class,
             summary="Read the current page" if normalized == "read" else "Find a control on the page",
         )
-        raw = await engine_obj.observe()
+        raw = (
+            await engine_obj.observe(frame=frame)
+            if frame
+            else await engine_obj.observe()
+        )
         snapshot = _stamp(raw, gate)
         if normalized == "read":
             # Text and controls are budgeted *together*, on purpose. The read
@@ -530,10 +576,15 @@ async def web_control(
             return _payload(
                 title=clip(snapshot.title, 70),
                 url=clip(snapshot.url, 90),
+                **({"frame": raw["frame"]} if isinstance(raw.get("frame"), dict) else {}),
                 text=clip(snapshot.text, READ_TEXT_CHARS),
                 generation=snapshot.generation,
                 controls=[item.to_dict() for item in snapshot.candidates[:MAX_READ_CONTROLS]],
                 count=len(snapshot.candidates),
+                controlsOmitted=max(
+                    0, len(snapshot.candidates) - MAX_READ_CONTROLS
+                ),
+                candidateScanTruncated=snapshot.candidate_scan_truncated,
                 items=[item.to_dict() for item in snapshot.items[:8]],
                 # The per-site extraction, when the page's own map has one. A
                 # price under a stable name rather than a number inside a
@@ -954,7 +1005,7 @@ async def _element_action(
     *facts* and never its label, so a page cannot talk its way out of a
     classification by renaming a button.
     """
-    snapshot = await _observe(engine_obj, gate=gate)
+    snapshot = await _observe(engine_obj, gate=gate, frame=frame)
     resolution = state.locate(snapshot, query)
     chosen = _choose_or_refuse(resolution, index)
     if chosen is None:
@@ -965,7 +1016,9 @@ async def _element_action(
     on_host = f" on {host}" if host else ""
     target = clip(snapshot.url, 100)
 
-    action_class, verb_for_gate = _classify(verb, chosen, text=clip(text, 200), key=key)
+    action_class, verb_for_gate = _classify(
+        verb, chosen, text=clip(text, 200), key=key, url=str(snapshot.url or "")
+    )
 
     if verb in ("fill", "type") and _is_password(chosen):
         # Before the question, and without one. A card the user answers "yes" to
@@ -1030,13 +1083,22 @@ def _choose_or_refuse(resolution: locators.Resolution, index: int) -> locators.C
     return resolution.chosen
 
 
-def _classify(verb: str, chosen: locators.Candidate, *, text: str, key: str) -> tuple[str, str]:
+def _classify(
+    verb: str, chosen: locators.Candidate, *, text: str, key: str, url: str = ""
+) -> tuple[str, str]:
     """The action class, and the verb name the gate records.
 
     The class comes from DOM facts wherever the verb's class is not fixed:
     a submitter is a submission whichever way it was activated, and an ``Enter``
     inside a form is HTML's implicit submit. Facts only -- never the label,
     which is text the page chose.
+
+    ``url`` is the page the control was read from, and it is the one input that
+    is not a fact of the element itself: `is_search_control` uses it to ask the
+    site table whether *this host's* field of this name is its search box, which
+    is how a site whose form declares nothing (YouTube) stops asking permission
+    to search itself. Without it the answer is the structural signals alone --
+    the same answer `browse` gave before the measurement.
 
     ``type_`` reads ``detail["type"]`` and used to read ``detail["value"]``, which
     is the element's *value* attribute: `<input type="submit" value="Go">` was
@@ -1054,6 +1116,8 @@ def _classify(verb: str, chosen: locators.Candidate, *, text: str, key: str) -> 
         in_form=in_form,
         form_role=chosen.detail.get("formRole"),
         sole_field=bool(chosen.detail.get("soleField")),
+        field=chosen.detail.get("field"),
+        url=url,
     )
     if verb in ELEMENT_ACTIONS:
         action_class = classify_click(

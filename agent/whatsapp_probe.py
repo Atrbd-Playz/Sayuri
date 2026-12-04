@@ -65,7 +65,7 @@ except ImportError:  # running with `agent/` on sys.path rather than as a packag
 def _already_running() -> bool:
     """Whether a Chromium is holding the profile *and cannot be joined*.
 
-    **A running browser is no longer on its own a reason to refuse.** A Lumine
+    **A running browser is no longer on its own a reason to refuse.** A Sayu
     browser now publishes a DevTools endpoint beside the profile, and a second
     process joins it rather than failing against its lock -- that is what makes the
     worker, the desktop app and several rooms able to use one window. Refusing here
@@ -73,7 +73,7 @@ def _already_running() -> bool:
     single-use, and then unusable alongside anything else.
 
     What is still worth refusing is a locked profile with **no reachable endpoint**:
-    somebody's own Chromium, or a crashed Lumine holding a lock nobody will release.
+    somebody's own Chromium, or a crashed Sayu holding a lock nobody will release.
     No amount of connecting gets past that, and the fix is a different one.
 
     The lock is tested by trying to take it. Chromium takes an exclusive lock on
@@ -279,9 +279,9 @@ def main(argv: list[str] | None = None) -> int:
     if _already_running():
         report = {
             "error": (
-                "A Lumine browser window is already open and holding the profile "
+                "A Sayu browser window is already open and holding the profile "
                 f"at {profile_dir()}. This probe needs that profile to itself -- "
-                "close the window (or quit the Lumine app if it is the one holding "
+                "close the window (or quit the Sayu app if it is the one holding "
                 "it) and run this again."
             )
         }

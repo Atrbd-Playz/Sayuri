@@ -1,6 +1,6 @@
 """Ask a local OpenAI-compatible server which models it has.
 
-Lumine's catalog is a list Lumine knows about. A model server on the same machine
+Sayu's catalog is a list Sayu knows about. A model server on the same machine
 is a list that server knows about, and the two are not the same list: someone who
 has `qwen3:8b` pulled has never heard of it, and a chooser that does not offer it
 is a chooser that answers "no" to a model that is sitting right there.

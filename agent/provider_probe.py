@@ -111,7 +111,7 @@ def _livekit_token(url: str, api_key: str, api_secret: str) -> str:
     token.with_grants(api.VideoGrants(room_list=True))
     # An identity is required even for a service call; this one is never a
     # participant in a room, and never leaves this process.
-    token.identity = "lumine-credential-probe"
+    token.identity = "sayuri-credential-probe"
     token.ttl = datetime.timedelta(minutes=5)
     return token.to_jwt()
 

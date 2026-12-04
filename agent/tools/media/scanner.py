@@ -38,7 +38,7 @@ except ImportError:  # running as a top-level script with agent/ on sys.path
     )
     from tools.media.match import Track, track_for  # type: ignore[no-redef]
 
-logger = logging.getLogger("lumine")
+logger = logging.getLogger("sayuri")
 
 #: The most files a scan will return. A person with 40,000 tracks has a library
 #: that cannot be searched in a voice turn anyway -- the answer would be a

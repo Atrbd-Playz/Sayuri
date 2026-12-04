@@ -10,6 +10,7 @@ from typing import Any
 
 INTERRUPTION_MODES = ("finish_response", "barge_in")
 DEFAULT_INTERRUPTION_MODE = "barge_in"
+GREETING_POLICIES = ("auto", "always", "never")
 
 # A profile id is an opaque reference chosen by the desktop app. It travels in
 # dispatch metadata, so it is untrusted input like everything else there: keep it
@@ -33,6 +34,12 @@ def normalize_profile_id(value: object) -> str | None:
     return candidate if _PROFILE_ID.match(candidate) else None
 
 
+def normalize_greeting_policy(value: object) -> str:
+    """Return a supported greeting policy, defaulting safely to automatic."""
+    candidate = str(value or "").strip().lower()
+    return candidate if candidate in GREETING_POLICIES else "auto"
+
+
 @dataclass(frozen=True)
 class JobPreferences:
     """What the desktop app asked for when it dispatched this job.
@@ -44,6 +51,7 @@ class JobPreferences:
 
     interruption_mode: str
     profile_id: str | None = None
+    first_turn_utterance: str | None = None
 
     @property
     def uses_default_profile(self) -> bool:
@@ -83,10 +91,19 @@ def job_preferences_from_metadata(metadata: str | None = None) -> JobPreferences
     profile reference.
     """
     parsed = _parse_metadata(metadata) or {}
+    utterance = parsed.get("first_turn_utterance")
+    if not isinstance(utterance, str):
+        utterance = None
+    else:
+        utterance = utterance.strip()
+        if not utterance or len(utterance) > 4096:
+            utterance = None
+
     return JobPreferences(
         interruption_mode=normalize_interruption_mode(
             parsed.get("interruption_mode"),
             default=normalize_interruption_mode(os.getenv("LUMINE_INTERRUPTION_MODE")),
         ),
         profile_id=normalize_profile_id(parsed.get("profile_id")),
+        first_turn_utterance=utterance,
     )

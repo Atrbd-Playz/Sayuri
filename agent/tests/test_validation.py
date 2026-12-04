@@ -284,7 +284,7 @@ class ProfileShapeTests(unittest.TestCase):
 class DocumentValidationTests(unittest.TestCase):
     def setUp(self):
         self.document = json.loads(
-            (FIXTURES / "lumine.config.example.json").read_text(encoding="utf-8")
+            (FIXTURES / "sayuri.config.example.json").read_text(encoding="utf-8")
         )
 
     def test_shipped_example_config_has_no_blocking_errors(self):
@@ -452,6 +452,18 @@ class DesktopRoutingSettingsTests(unittest.TestCase):
         document["desktop"] = {"browsers": {"default": "chrome"}}
         self.assertEqual(self.codes(document), [])
 
+    def test_personal_browser_engine_accepts_each_supported_choice(self):
+        for engine in ("auto", "brave", "chromium"):
+            with self.subTest(engine=engine):
+                document = self.document()
+                document["desktop"] = {"browsers": {"personalEngine": engine}}
+                self.assertNotIn("desktop.browser_engine_invalid", self.codes(document))
+
+    def test_unknown_personal_browser_engine_is_reported(self):
+        document = self.document()
+        document["desktop"] = {"browsers": {"personalEngine": "edge"}}
+        self.assertIn("desktop.browser_engine_invalid", self.codes(document))
+
     def test_a_blank_browser_default_is_reported(self):
         document = self.document()
         document["desktop"] = {"browsers": {"default": "   "}}
@@ -483,5 +495,46 @@ class DesktopRoutingSettingsTests(unittest.TestCase):
         self.assertEqual(errors(validate_document(document, ALL_PRESENT)), [])
 
 
+class WakeLifecycleSettingsTests(unittest.TestCase):
+    def document(self) -> dict:
+        return {
+            "version": 1,
+            "activeProfileId": "p1",
+            "providers": {},
+            "profiles": [pipeline_profile()],
+        }
+
+    def codes(self, document) -> list[str]:
+        return codes(validate_document(document, ALL_PRESENT))
+
+    def test_wake_is_off_when_the_setting_is_absent(self):
+        self.assertEqual(self.codes(self.document()), [])
+
+    def test_enabled_wake_requires_non_empty_phrase_strings(self):
+        for phrases in ([], ["  "], ["hey sayuri", None]):
+            with self.subTest(phrases=phrases):
+                document = self.document()
+                document["wake"] = {"enabled": "on", "phrases": phrases}
+                self.assertIn("wake.phrases_empty", self.codes(document))
+
+    def test_a_valid_microphone_and_lifecycle_configuration_is_accepted(self):
+        document = self.document()
+        document["wake"] = {
+            "enabled": "on",
+            "phrases": ["hey sayuri"],
+            "inputDevice": "Virtual Mic (Virtual Mic for AudioRelay)",
+            "threshold": 0.05,
+            "cooldownMs": 1200,
+        }
+        document["lifecycle"] = {"idleTimeoutSeconds": 45, "greeting": "auto"}
+        self.assertEqual(self.codes(document), [])
+
+    def test_invalid_microphone_shape_is_rejected(self):
+        document = self.document()
+        document["wake"] = {"enabled": "off", "inputDevice": ["mic"]}
+        self.assertIn("wake.input_device_invalid", self.codes(document))
+
+
 if __name__ == "__main__":
     unittest.main()
+

@@ -307,7 +307,7 @@ class VisionLink:
         readable asks for ``detail``, and the answer to "which encoder?" is that
         the caller already said. Falling back to ``general`` for a frame with
         nothing pending is what keeps a scheduled frame on the catalogue
-        defaults rather than leaving Lumine on the sharper, more expensive
+        defaults rather than leaving Sayu on the sharper, more expensive
         setting forever after one detail question.
 
         Returns the profile now in force.

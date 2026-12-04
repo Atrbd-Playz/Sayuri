@@ -9,7 +9,7 @@ that is wrong. Nothing was modified as part of this audit.
 
 ---
 
-## 1. What Lumine is today, precisely
+## 1. What Sayu is today, precisely
 
 Three tiers, verified:
 

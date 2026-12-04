@@ -135,7 +135,7 @@ class VerdictTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_a_video_deleted_after_we_saw_it_is_not_a_fabrication(self):
         # The other half: an id read off a results page that has since been
-        # removed. The id was real once, so the cause is the owner, not Lumine.
+        # removed. The id was real once, so the cause is the owner, not Sayu.
         page = _FakePage(watch(REAL_ID), {"status": "ERROR", "videoId": REAL_ID, "reason": "Video unavailable"})
         browser = _browser(page)
         browser._seen_video_ids.add(REAL_ID)

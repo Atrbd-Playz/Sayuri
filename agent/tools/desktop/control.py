@@ -85,12 +85,12 @@ except ImportError:  # running as a top-level script with agent/ on sys.path
     from tools_text import clip  # type: ignore[no-redef]
     from desktop import capture, input as desktop_input, ops, uia  # type: ignore[no-redef]
 
-logger = logging.getLogger("lumine")
+logger = logging.getLogger("sayuri")
 
-#: Where the desktop preview travels. Separate from `lumine.tool` for the same
+#: Where the desktop preview travels. Separate from `sayuri.tool` for the same
 #: reason `browser.preview.TOPIC` is: a picture is not transient status text,
 #: and a dropped preview must never delay a step.
-TOPIC = "lumine.screen"
+TOPIC = "sayuri.screen"
 
 #: The record type the app switches on.
 RECORD_TYPE = "screen_preview"
@@ -204,7 +204,7 @@ def _preferred_tool_hint(hwnd: int) -> str:
 
 
 def _check_own_window(hwnd: int) -> None:
-    """Refuse to click Lumine's own windows. Still a hard refusal.
+    """Refuse to click Sayu's own windows. Still a hard refusal.
 
     An agent that can click anywhere can click the Tools page, switch
     ``desktop_control`` off mid-turn, and keep using it. Every other window is
@@ -240,7 +240,7 @@ def _resolve_target(
     """Where to aim, and which element (if any) justified it.
 
     The tree is re-read before an act returns, and that re-read is the only
-    thing that can detect movement since the observation â€” a generation token
+    thing that can detect movement since the observation Ã¢â‚¬â€ a generation token
     cannot, because the tool supplies that number itself. ``move`` skips it via
     :data:`UNVERIFIED_VERBS`, decided *here* rather than by the caller: a rule
     that lives at the call site is a rule the next caller forgets.
@@ -468,7 +468,7 @@ def _fresh_before_act(context: RunContext, verb: str) -> dict[str, Any]:
     An act is the one place freshness has a hard threshold rather than a
     preference: reading a stale screenshot is a bad answer, clicking one is a
     wrong action. So the age limit is :data:`ACTION_MAX_AGE` (0.5s) rather than
-    the two seconds a queued frame gets, and it is applied to the picture Lumine
+    the two seconds a queued frame gets, and it is applied to the picture Sayu
     is *holding*, not to the frame the gate is about to sample.
 
     ## Why `observe` does not ask
@@ -500,7 +500,7 @@ async def desktop_control(
 ) -> str:
     """Look at the screen, and click, type, or press keys on this computer.
 
-    This is Lumine's hands. Use it for anything on this machine that has no
+    This is Sayu's hands. Use it for anything on this machine that has no
     tool of its own: Notepad, Explorer, a settings dialog, a terminal, a
     browser window, an application nobody has built an adapter for.
 
@@ -520,7 +520,7 @@ async def desktop_control(
 
     A control whose own label reads as a submission or a deletion -- Send, Pay,
     Delete, Empty trash -- asks you first, and so does `press`. Everything else
-    runs. Lumine never types into a password field, and never drives her own
+    runs. Sayu never types into a password field, and never drives her own
     window.
 
     Args:
@@ -543,7 +543,7 @@ async def desktop_control(
     desktop().preflight()
 
     # Before the interruption latch, before any target is resolved: the picture
-    # Lumine is holding is checked against *this* screen, and a fresh one is
+    # Sayu is holding is checked against *this* screen, and a fresh one is
     # asked for if it is not. Deliberately not awaited -- see
     # `_fresh_before_act` for why waiting would not be the safety property.
     _fresh_before_act(context, verb)
@@ -576,7 +576,7 @@ def _target_window(hwnd: int) -> int:
 
     With no window named, this is :func:`capture.best_window` rather than the
     foreground handle -- see that function for why "the window I am looking at"
-    is not the foreground window while you are talking to Lumine.
+    is not the foreground window while you are talking to Sayu.
 
     A click carries its own position, so it lands correctly in a background
     window. Keystrokes do not: they go to the foreground, so acting on a window
@@ -637,7 +637,7 @@ async def _do_observe(context: RunContext, *, window: str = "") -> str:
     if not observation.dpi_aligned:
         # Reported rather than hidden: clicks will land at the scale factor's
         # distance from where they were aimed, and a user watching that happen
-        # needs to know why before they assume Lumine is broken.
+        # needs to know why before they assume Sayu is broken.
         logger.warning("[Desktop] process is not DPI aware; clicks may be offset")
     return _payload(
         ok=True,
@@ -947,3 +947,4 @@ def capability() -> dict[str, Any]:
 def operations_table() -> list[dict[str, Any]]:
     """The operation table as the catalog publishes it."""
     return [op.to_dict() for op in ops.OPERATIONS]
+

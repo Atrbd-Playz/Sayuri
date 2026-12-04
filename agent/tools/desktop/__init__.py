@@ -1,4 +1,4 @@
-"""Controlling this computer's mouse and keyboard, for applications Lumine
+"""Controlling this computer's mouse and keyboard, for applications Sayu
 has no dedicated tool for.
 
 Four modules, split by what changes:

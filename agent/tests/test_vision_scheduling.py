@@ -1,4 +1,4 @@
-"""Does Lumine look at the screen she is describing? A through J, actually tested.
+"""Does Sayu look at the screen she is describing? A through J, actually tested.
 
 The availability layer answered "can she see, and may she?" and it answered it
 correctly. It could not answer the question that matters: **did an image reach

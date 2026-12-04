@@ -45,7 +45,7 @@ try:
 except ImportError:  # running as a top-level module with agent/ on sys.path
     from tools.media import queue as media_queue  # type: ignore[no-redef]
 
-logger = logging.getLogger("lumine")
+logger = logging.getLogger("sayuri")
 
 MSG_NO_OPENER = (
     "I couldn't find anything on this computer that can open that kind of file. "
@@ -59,7 +59,7 @@ MSG_TOO_MANY = (
 
 #: A queue longer than this is refused rather than launched. It is not about the
 #: OS's ability to open 200 files -- it is that a request with 200 items in it is
-#: a request Lumine misunderstood, and answering it is worse than asking.
+#: a request Sayu misunderstood, and answering it is worse than asking.
 MAX_QUEUE = 50
 
 

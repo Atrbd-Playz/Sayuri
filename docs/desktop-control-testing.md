@@ -1,6 +1,6 @@
 # Testing `desktop_control`
 
-Mouse and keyboard control is the one capability in Lumine that reaches the
+Mouse and keyboard control is the one capability in Sayu that reaches the
 machine outside the app, so it needs more than "the unit tests pass". This is
 how to check it actually works on your machine, and how to read what it tells
 you when it does not.
@@ -28,14 +28,14 @@ front.
 Three things to look for:
 
 ```
-window      Lumine
+window      Sayu
 process     lumine.exe
 dpi aligned True
 elements    8
 
   #   role          name
   1   field        (no name)
-  2   tab          Lumine - Memory usage - 141 MB
+  2   tab          Sayu - Memory usage - 141 MB
 ```
 
 - **`dpi aligned True`** — the one that silently ruins everything if it is
@@ -49,7 +49,7 @@ elements    8
   the title bar and nothing else. Seeing only `Minimize` / `Maximize` / `Close`
   on a busy window is the signature of that.
 - **`elements 0`** is not a bug. A canvas, a game, or a terminal exposes no
-  names, and Lumine can still act on a coordinate — the weakest tier, which
+  names, and Sayu can still act on a coordinate — the weakest tier, which
   always asks first.
 
 Other flags:
@@ -143,7 +143,7 @@ Common ones:
 | `clicks may land at the scale factor's distance` | DPI awareness failed. Display scaling at 100%. |
 | `nothing exposes a name` | Expected on a canvas or terminal. Not a bug. |
 | `redirected to web_control` on an app you wanted | The app *is* a browser. Use `web_control`. |
-| `Windows refused that input` | You ran Lumine **as administrator** and the target is not. UIPI blocks injection downward. Run both at the same level. |
+| `Windows refused that input` | You ran Sayu **as administrator** and the target is not. UIPI blocks injection downward. Run both at the same level. |
 | `I couldn't bring that window to the front` | Something stole focus mid-run. Retry. |
 
 ---
@@ -213,7 +213,7 @@ Three rules that are enforced in code, so you do not have to remember them:
 
 1. **Always observe first.** `observe` lists what is clickable by number, and
    any act on a number from a screen that has since moved is **refused**. If
-   Lumine says the screen moved, that is a refusal, not an obstacle to retry
+   Sayu says the screen moved, that is a refusal, not an obstacle to retry
    around — she should observe again.
 2. **Only two things ever ask.** A control whose own label reads as a
    submission or a deletion — `Send`, `Pay`, `Delete`, `Empty trash` — and
@@ -231,15 +231,15 @@ is the moment to say something.
 ### Talking to it
 
 ```
-"Lumine, what can you click on right now?"     -> observe
-"Lumine, click 4."                             -> click
-"Lumine, move to 12."                          -> move
-"Lumine, type hello."                          -> type
-"Lumine, press ctrl+s."                        -> press
-"Lumine, click Save in Notepad."               <- naming the window is reliable
+"Sayu, what can you click on right now?"     -> observe
+"Sayu, click 4."                             -> click
+"Sayu, move to 12."                          -> move
+"Sayu, type hello."                          -> type
+"Sayu, press ctrl+s."                        -> press
+"Sayu, click Save in Notepad."               <- naming the window is reliable
 ```
 
-**Name the window when several are open.** Lumine reads the most *useful*
+**Name the window when several are open.** Sayu reads the most *useful*
 window, not the focused one — because while you are talking to her, the focused
 window is her. With one real application open she will find it every time.
 
@@ -271,7 +271,7 @@ The class is computed from the **control's own name**, and only ever raised by
 it. Clicking `Next` runs; clicking `Send` asks; clicking `Delete` asks hardest.
 A control called `Sender` is a column heading and does not ask.
 
-**No window is off limits** except Lumine's own. A browser or WhatsApp window
+**No window is off limits** except Sayu's own. A browser or WhatsApp window
 is driven like any other — the approval card just adds a note that
 `web_control` would be steadier there. That used to be a hard refusal, and it
 made the tool useless for anything the dedicated tools could not phrase for.
@@ -290,7 +290,7 @@ be asked which one.
 
 **She says she can only see a blank page.** That was a real bug, now fixed:
 she used to read whichever window had focus, which while you are talking to
-her is *Lumine*, and which an always-on-top clock widget can steal without you
+her is *Sayu*, and which an always-on-top clock widget can steal without you
 doing anything — and a clock widget exposes zero controls. She now skips any
 window with nothing in it. If you still see it, run `desktop_probe.py`, and if
 the window you meant genuinely exposes no names (a canvas, a terminal, a game)
@@ -313,7 +313,7 @@ refuses for 60. `python agent/whatsapp_probe.py` is the same worker; a wedged
 WhatsApp cools down desktop control too, which is correct — the worker is one
 thread.
 
-**Windows refuses input.** You are running Lumine elevated and the target is
+**Windows refuses input.** You are running Sayu elevated and the target is
 not, or the other way round. UIPI blocks injection downward and this is
 reported rather than ignored, because an unchecked `SendInput` would report a
 click that never happened.

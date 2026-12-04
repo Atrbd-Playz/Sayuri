@@ -1,0 +1,766 @@
+/*
+ * The island's own stylesheet.
+ *
+ * This is a separate window with no dashboard tokens available, so the palette
+ * is declared here — but only as *semantic* names, and each has a light sibling
+ * under `prefers-color-scheme`. Nothing in this file is a one-off colour: the
+ * accent, the three tones and the two text levels are what every rule below
+ * reads, so the light mode is one block rather than a second stylesheet.
+ *
+ * Two rules about the surface itself, because they are what separate this from
+ * a generic glass card:
+ *
+ * - **Depth, not a border.** The capsule is a plane above the desktop: a
+ *   hairline highlight along its top edge, a soft drop shadow beneath it, and a
+ *   very low-alpha ambient tint at one corner. There is no 1px outline trying to
+ *   explain its edge.
+ * - **No aggressive motion at rest.** The only continuous animation is the
+ *   listening pulse — a 2.4 s opacity breath on three 3 px dots — and the
+ *   measured waveform, which moves only while a real audio track is playing.
+ */
+
+:root {
+  color-scheme: dark;
+
+  --island-surface: #141418;
+  --island-surface-raised: #1b1b21;
+  --island-text: #f6f3ef;
+  --island-soft: #c8c2bb;
+  --island-faint: #948e88;
+  --island-line: rgba(255, 255, 255, 0.09);
+  --island-accent: #f0834f;
+  --island-accent-core: #ffb592;
+  --island-ok: #7fc49a;
+  --island-warn: #e3ba80;
+  --island-danger: #f08b81;
+  --island-shadow: 0 22px 48px -18px rgba(0, 0, 0, 0.72), 0 2px 8px -2px rgba(0, 0, 0, 0.5);
+  --island-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+
+    --island-surface: #fbfaf8;
+    --island-surface-raised: #ffffff;
+    --island-text: #201e1c;
+    --island-soft: #57534e;
+    --island-faint: #7c7771;
+    --island-line: rgba(24, 22, 20, 0.08);
+    --island-accent: #c2551f;
+    --island-accent-core: #e0733f;
+    --island-ok: #2f7d52;
+    --island-warn: #8a5f13;
+    --island-danger: #b03a2e;
+    --island-shadow: 0 20px 44px -20px rgba(45, 38, 32, 0.34), 0 2px 8px -4px rgba(45, 38, 32, 0.18);
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#island-root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: transparent;
+}
+
+body {
+  font-family: Manrope, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* The window is gutter around the capsule and nothing else. Pointer events are
+   off everywhere except the capsule, because the rest of the frame is a
+   transparent strip over somebody else's desktop. */
+.island {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 10px 12px;
+  color: var(--island-text);
+  pointer-events: none;
+  user-select: none;
+}
+
+.island__capsule {
+  position: relative;
+  isolation: isolate;
+  flex: 0 0 auto;
+  overflow: hidden;
+  pointer-events: auto;
+  background:
+    radial-gradient(120% 140% at 12% -20%, rgba(240, 131, 79, 0.13), transparent 52%),
+    linear-gradient(180deg, var(--island-surface-raised), var(--island-surface));
+  box-shadow:
+    var(--island-shadow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  cursor: default;
+}
+
+.island__capsule[data-expanded="false"] {
+  cursor: pointer;
+}
+
+.island[data-phase="listening"] .island__capsule,
+.island[data-phase="waking"] .island__capsule {
+  background:
+    radial-gradient(120% 140% at 12% -20%, rgba(240, 131, 79, 0.18), transparent 54%),
+    linear-gradient(180deg, var(--island-surface-raised), var(--island-surface));
+}
+
+.island__capsule:has(:focus-visible) {
+  box-shadow:
+    var(--island-shadow),
+    0 0 0 2px color-mix(in srgb, var(--island-accent) 62%, transparent);
+}
+
+/* The ambient wash. One small tint, low alpha, no blur filter — the shadow does
+   the lifting and a second blurred layer underneath a 58 px pill is cost for
+   nothing. */
+.island__ambient {
+  position: absolute;
+  inset: -40% auto auto -12%;
+  width: 62%;
+  height: 160%;
+  z-index: 0;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--island-accent) 16%, transparent), transparent);
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.island__panel {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+}
+
+.island__panel--hit {
+  cursor: pointer;
+}
+
+.island__panel--hit:focus-visible {
+  outline: none;
+}
+
+/* A grip-like affordance on the top edge of the expanded card, the same one a
+   bottom sheet uses: it says "this can go back" without a second button. */
+.island__collapse {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: 3;
+  width: 56px;
+  height: 14px;
+  transform: translateX(-50%);
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.island__collapse span {
+  display: block;
+  width: 22px;
+  height: 2.5px;
+  margin: 5px auto 0;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--island-text) 15%, transparent);
+}
+
+.island__collapse:hover span,
+.island__collapse:focus-visible span {
+  background: color-mix(in srgb, var(--island-text) 40%, transparent);
+}
+
+/* -------------------------------------------------------------------------
+   The mark
+   ------------------------------------------------------------------------- */
+
+.island-avatar {
+  position: relative;
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--island-accent) 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--island-accent) 24%, transparent);
+}
+
+.island-avatar.is-md {
+  width: 34px;
+  height: 34px;
+}
+
+.island-avatar__ring {
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--island-accent) 34%, transparent);
+}
+
+.island-avatar__core {
+  position: relative;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, #fff 0 6%, var(--island-accent-core) 34%, var(--island-accent) 82%);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--island-accent) 55%, transparent);
+}
+
+.island-avatar[data-phase="ERROR"] {
+  background: color-mix(in srgb, var(--island-danger) 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--island-danger) 26%, transparent);
+}
+
+.island-avatar[data-phase="ERROR"] .island-avatar__ring {
+  border-color: color-mix(in srgb, var(--island-danger) 40%, transparent);
+}
+
+.island-avatar[data-phase="ERROR"] .island-avatar__core {
+  background: radial-gradient(circle at 34% 30%, #fff 0 6%, #f6b3ad 34%, var(--island-danger) 82%);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--island-danger) 50%, transparent);
+}
+
+.island-avatar[data-phase="RESULT"] {
+  background: color-mix(in srgb, var(--island-ok) 13%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--island-ok) 26%, transparent);
+}
+
+.island-avatar[data-phase="RESULT"] .island-avatar__ring {
+  border-color: color-mix(in srgb, var(--island-ok) 42%, transparent);
+}
+
+.island-avatar[data-phase="RESULT"] .island-avatar__core {
+  background: radial-gradient(circle at 34% 30%, #fff 0 6%, #b6e2c6 34%, var(--island-ok) 82%);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--island-ok) 46%, transparent);
+}
+
+.island-avatar[data-phase="SLEEPING"] .island-avatar__core,
+.island-avatar[data-phase="IDLE"] .island-avatar__core {
+  background: radial-gradient(circle at 34% 30%, #fff 0 6%, #bdb7b1 34%, #8c8781 82%);
+  box-shadow: none;
+}
+
+.island-avatar[data-phase="SLEEPING"] .island-avatar__ring {
+  border-color: color-mix(in srgb, var(--island-text) 14%, transparent);
+}
+
+/* The listening breath: the ring, not the core, and 0.04 of scale. A face that
+   visibly inhales at rest is a screensaver; a ring that catches the light twice
+   a second is a presence. */
+.island-avatar[data-phase="LISTENING"] .island-avatar__ring,
+.island-avatar[data-phase="WAKING"] .island-avatar__ring {
+  animation: island-listen 2400ms var(--island-ease) infinite;
+}
+
+/* -------------------------------------------------------------------------
+   Shared type
+   ------------------------------------------------------------------------- */
+
+.island-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--island-faint);
+  font: 600 9px/1 var(--font-ui, Manrope, sans-serif);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.island-eyebrow__dot {
+  flex: 0 0 auto;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--island-accent);
+}
+
+.island-eyebrow__sep {
+  width: 1px;
+  height: 8px;
+  background: color-mix(in srgb, var(--island-faint) 45%, transparent);
+}
+
+.island[data-phase="SLEEPING"] .island-eyebrow__dot,
+.island[data-phase="IDLE"] .island-eyebrow__dot {
+  background: var(--island-faint);
+}
+
+.island[data-phase="ERROR"] .island-eyebrow__dot {
+  background: var(--island-danger);
+}
+
+.island[data-phase="RESULT"] .island-eyebrow__dot {
+  background: var(--island-ok);
+}
+
+.island[data-phase="EXECUTING"] .island-eyebrow__dot {
+  background: var(--island-warn);
+}
+
+/* -------------------------------------------------------------------------
+   Compact pill
+   ------------------------------------------------------------------------- */
+
+.island-compact {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  height: 100%;
+  padding: 0 15px 0 13px;
+}
+
+.island-compact__copy {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.island-compact__line {
+  overflow: hidden;
+  color: var(--island-text);
+  font-size: 13.5px;
+  font-weight: 620;
+  letter-spacing: -0.012em;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.island-compact__trail {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 30px;
+  color: var(--island-soft);
+}
+
+.island-compact__trail[data-kind="none"] {
+  min-width: 0;
+}
+
+/* The measured meter. Four 3 px bars; the height comes from the audio level and
+   the transform from the frame loop, so this rule only sets what does not move. */
+.island-wave {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2.5px;
+  width: 26px;
+  height: 24px;
+}
+
+.island-wave__bar {
+  width: 3px;
+  min-height: 3px;
+  border-radius: 99px;
+  background: linear-gradient(180deg, var(--island-accent-core), var(--island-accent));
+  transform: scaleY(0.28);
+  transform-origin: center;
+  will-change: transform;
+}
+
+.island-step-pill {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 1px;
+  padding: 2px 6px;
+  border-radius: 99px;
+  color: var(--island-warn);
+  background: color-mix(in srgb, var(--island-warn) 14%, transparent);
+  font: 600 10.5px/1 var(--font-mono, ui-monospace, monospace);
+  letter-spacing: 0.01em;
+}
+
+.island-step-pill span {
+  opacity: 0.55;
+}
+
+.island-status-mark {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+}
+
+.island-status-mark.is-ok {
+  color: var(--island-ok);
+  background: color-mix(in srgb, var(--island-ok) 14%, transparent);
+}
+
+.island-status-mark.is-bad {
+  color: var(--island-danger);
+  background: color-mix(in srgb, var(--island-danger) 14%, transparent);
+}
+
+/* Listening, without a microphone signal to draw. Three dots whose opacity
+   walks in sequence say "the floor is yours" and make no claim about volume. */
+.island-pulse {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.island-pulse i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--island-accent);
+  opacity: 0.4;
+  animation: island-pulse 1400ms var(--island-ease) infinite;
+}
+
+.island-pulse i:nth-child(2) {
+  animation-delay: 160ms;
+}
+
+.island-pulse i:nth-child(3) {
+  animation-delay: 320ms;
+}
+
+/* -------------------------------------------------------------------------
+   Expanded card
+   ------------------------------------------------------------------------- */
+
+.island-expanded {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding: 14px 16px 12px;
+}
+
+.island-expanded__head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 34px;
+}
+
+.island-expanded__heading {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.island-expanded__title {
+  margin: 0;
+  overflow: hidden;
+  color: var(--island-text);
+  font: 500 18px/1.1 var(--font-display, Georgia, serif);
+  letter-spacing: -0.025em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.island-icon-btn {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--island-faint);
+  background: transparent;
+  cursor: pointer;
+  transition:
+    color 140ms ease,
+    background-color 140ms ease;
+}
+
+.island-icon-btn:hover {
+  color: var(--island-text);
+  background: color-mix(in srgb, var(--island-text) 8%, transparent);
+}
+
+.island-icon-btn:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--island-accent) 70%, transparent);
+  outline-offset: 1px;
+}
+
+/* The user's own words, once. Accent rather than muted so it reads as *heard*
+   rather than as one more status line; clamped to one line because the island
+   states, it does not transcribe. */
+.island-quote {
+  margin: 7px 0 0;
+  overflow: hidden;
+  color: var(--island-accent);
+  font-size: 12px;
+  font-style: italic;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.island-expanded__detail {
+  margin: 4px 0 0;
+  overflow: hidden;
+  color: var(--island-soft);
+  font-size: 12px;
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* The activity row is a recessed plane inside the card: the live thing sits
+   *under* the heading rather than beside it, so the eye lands on the title first. */
+.island-activity {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-top: 9px;
+  padding: 8px 11px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--island-text) 5%, transparent);
+}
+
+.island-activity__glyph {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 9px;
+  color: var(--island-warn);
+  background: color-mix(in srgb, var(--island-warn) 14%, transparent);
+}
+
+.island-activity[data-tone="ok"] .island-activity__glyph {
+  color: var(--island-ok);
+  background: color-mix(in srgb, var(--island-ok) 15%, transparent);
+}
+
+.island-activity[data-tone="bad"] .island-activity__glyph {
+  color: var(--island-danger);
+  background: color-mix(in srgb, var(--island-danger) 15%, transparent);
+}
+
+.island-activity__copy {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.island-activity__label,
+.island-activity__meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.island-activity__label {
+  color: var(--island-text);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+
+.island-activity__meta {
+  color: var(--island-faint);
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+/* A progress line along the bottom edge rather than a spinner: it is the one
+   piece of motion here that carries information (how far through the steps), so
+   it is allowed to move. */
+.island-activity__meter {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: color-mix(in srgb, var(--island-text) 7%, transparent);
+}
+
+.island-activity__meter i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--island-warn);
+  transition: width 420ms var(--island-ease);
+}
+
+.island-activity[data-tone="bad"] .island-activity__meter i {
+  background: var(--island-danger);
+}
+
+.island-expanded__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 10px;
+}
+
+.island-expanded__actions-right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.island-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 9px;
+  color: var(--island-soft);
+  background: color-mix(in srgb, var(--island-text) 7%, transparent);
+  font: 600 11.5px/1 Manrope, sans-serif;
+  letter-spacing: 0.005em;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease,
+    transform 140ms ease;
+}
+
+.island-action:hover {
+  color: var(--island-text);
+  background: color-mix(in srgb, var(--island-text) 12%, transparent);
+}
+
+.island-action:active {
+  transform: scale(0.98);
+}
+
+.island-action.is-primary {
+  color: #24160f;
+  background: var(--island-accent);
+}
+
+.island-action.is-primary:hover {
+  background: color-mix(in srgb, var(--island-accent) 88%, white);
+}
+
+.island-action.is-quiet {
+  color: var(--island-faint);
+  background: transparent;
+}
+
+.island-action.is-quiet:hover {
+  color: var(--island-soft);
+  background: color-mix(in srgb, var(--island-text) 7%, transparent);
+}
+
+@media (prefers-color-scheme: light) {
+  .island-action.is-primary {
+    color: #fffaf5;
+  }
+}
+
+.island-action:focus-visible,
+.island-icon-btn:focus-visible,
+.island__collapse:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--island-accent) 72%, transparent);
+  outline-offset: 2px;
+}
+
+/* The shortcut, shown only when there is nothing else to say: asleep, and the
+   user opened the island by hand. A keycap is a raised thing, so it is drawn
+   as one. */
+.island-shortcut {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--island-faint);
+  font: 500 9.5px/1 var(--font-ui, Manrope, sans-serif);
+  letter-spacing: 0.03em;
+}
+
+.island-shortcut kbd {
+  padding: 3px 5px;
+  border-radius: 5px;
+  color: var(--island-soft);
+  background: color-mix(in srgb, var(--island-text) 8%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--island-text) 7%, transparent);
+  font: inherit;
+}
+
+.island-shortcut__note {
+  margin-left: 3px;
+}
+
+/* -------------------------------------------------------------------------
+   Motion
+   ------------------------------------------------------------------------- */
+
+@keyframes island-listen {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.75;
+  }
+  50% {
+    transform: scale(1.14);
+    opacity: 1;
+  }
+}
+
+@keyframes island-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.9);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Everything that loops stops. Heights, colours and positions are untouched:
+   the meter settles at its resting value and the three dots hold their base
+   state, so nothing disappears. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .island-pulse i {
+    opacity: 0.6;
+  }
+}

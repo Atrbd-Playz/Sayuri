@@ -138,13 +138,13 @@ class MatchingTests(unittest.TestCase):
         self.assertGreater(ranked[0].confidence, ranked[1].confidence)
 
     def test_a_single_folder_word_does_not_match_every_track(self):
-        """A real bug, caught by the library being called "Lumine Media Folder".
+        """A real bug, caught by the library being called "Sayu Media Folder".
 
-        `"a" in "lumine media folder"` is true, so a substring folder check made
+        `"a" in "sayuri media folder"` is true, so a substring folder check made
         "play a" match all nine files and the tool turned it into an ambiguity
         question about a letter.
         """
-        library = Track(path="x", name="Akhon Ami", folder="Lumine Media Folder")
+        library = Track(path="x", name="Akhon Ami", folder="Sayu Media Folder")
         self.assertIsNone(media_match.score("a", library))
         self.assertIsNotNone(media_match.score("media folder", library))
 
@@ -702,7 +702,7 @@ class PlaybackTests(unittest.TestCase):
             media_player.play_many(tracks, player=FakePlayer(fail=True))
 
     def test_an_over_long_queue_is_refused_rather_than_launched(self):
-        """A request with 200 items in it is a request Lumine misunderstood."""
+        """A request with 200 items in it is a request Sayu misunderstood."""
         too_many = [Path(f"{i}.mp3") for i in range(media_player.MAX_QUEUE + 1)]
         with self.assertRaises(OSError):
             media_player.play_many(too_many, player=FakePlayer())
@@ -760,7 +760,7 @@ class QueueTests(unittest.TestCase):
 
     A folder is handed over as **one playlist** rather than N launches, and this is
     the module both the voice path and the Music widget depend on. Every property
-    here is one a player reads and Lumine does not control.
+    here is one a player reads and Sayu does not control.
     """
 
     def setUp(self) -> None:
@@ -798,9 +798,9 @@ class QueueTests(unittest.TestCase):
         self.assertTrue(first.read_text(encoding="utf-8").startswith("#EXTM3U"))
 
     def test_a_non_latin_title_survives_the_queue(self):
-        """The user's own library, measured: `Akhon Ami এখন আমি Vocal song.mp3`. A
+        """The user's own library, measured: `Akhon Ami à¦à¦–à¦¨ à¦†à¦®à¦¿ Vocal song.mp3`. A
         title mangled here is a title mangled in the player's playlist."""
-        title = "Akhon Ami এখন আমি Vocal song"
+        title = "Akhon Ami à¦à¦–à¦¨ à¦†à¦®à¦¿ Vocal song"
         queue = media_queue.build([self.root / "01 First.mp3"], [title])
         self.assertIn(title, queue.read_text(encoding="utf-8"))
 
@@ -843,7 +843,7 @@ class QueueTests(unittest.TestCase):
         for index in range(media_queue.KEEP + 4):
             media_queue.build([self.root / "01 First.mp3"], [f"queue {index}"])
 
-        left = list(media_queue.queue_dir().glob(f"lumine-*{media_queue.QUEUE_SUFFIX}"))
+        left = list(media_queue.queue_dir().glob(f"sayuri-*{media_queue.QUEUE_SUFFIX}"))
         self.assertLessEqual(len(left), media_queue.KEEP)
 
     def test_a_queue_is_never_written_inside_the_library(self):
@@ -860,3 +860,4 @@ class QueueTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

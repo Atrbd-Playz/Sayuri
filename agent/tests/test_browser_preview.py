@@ -97,7 +97,7 @@ class RecordTests(unittest.TestCase):
 
     def test_a_picture_with_no_timestamp_is_marked_rather_than_assumed_fresh(self):
         # This is the `visual_state` rule applied to a screenshot: a preview with
-        # no age reads as live, and Lumine is holding a photograph.
+        # no age reads as live, and Sayu is holding a photograph.
         record = preview.preview_record(jpeg())
         self.assertNotIn("age_ms", record)
 
@@ -163,7 +163,7 @@ class PublishTests(unittest.TestCase):
         self.addCleanup(progress.unregister_publisher, self.session)
 
     def test_a_preview_goes_out_on_its_own_topic(self):
-        # Not `lumine.tool`: that is the transient toast/status contract, and a
+        # Not `sayuri.tool`: that is the transient toast/status contract, and a
         # few hundred KB of base64 in it would put a screenshot in the same queue
         # as "opening WhatsApp".
         pub = FakePublisher()
@@ -172,7 +172,7 @@ class PublishTests(unittest.TestCase):
             preview.publish_preview(self.session, preview.preview_record(jpeg()))
         )
         self.assertEqual([topic for topic, _ in pub.published], [preview.TOPIC])
-        self.assertNotEqual(preview.TOPIC, "lumine.tool")
+        self.assertNotEqual(preview.TOPIC, "sayuri.tool")
 
     def test_a_run_context_is_accepted_as_well_as_a_session(self):
         # Every other registry in this codebase resolves both spellings, and a

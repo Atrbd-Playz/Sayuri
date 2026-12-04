@@ -22,7 +22,7 @@ So a reference carries three things a bare index cannot:
 3. **Which read it came from.** A generation counter per chat, bumped by every
    read of that chat. A reference minted from a read the caller has not seen is a
    reference into a page state nobody reasoned about -- the identical rule
-   `browser/actions.py` enforces on `data-lumine-ref`, and for the identical
+   `browser/actions.py` enforces on `data-sayuri-ref`, and for the identical
    reason.
 
 ## Why the store is process-local and why that is right

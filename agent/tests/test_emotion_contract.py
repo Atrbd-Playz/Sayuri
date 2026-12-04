@@ -52,7 +52,7 @@ class EmotionContractTests(unittest.TestCase):
             "intensity": 0.8,
             "source": "llm",
         })
-        self.assertEqual(event["type"], "lumine.emotion")
+        self.assertEqual(event["type"], "sayuri.emotion")
         self.assertEqual(event["payload"]["primary"], "happy")
         self.assertEqual(event["payload"]["source"], "llm")
 

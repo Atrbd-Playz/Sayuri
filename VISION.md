@@ -1,6 +1,6 @@
-# Lumine — Product Vision
+﻿# Sayu â€” Product Vision
 
-> **Lumine should feel like a companion living quietly on the computer, not an
+> **Sayu should feel like a companion living quietly on the computer, not an
 > application the user has to open.**
 >
 > **She should sleep when not needed, hear when called, appear when addressed,
@@ -15,24 +15,24 @@ is the record of what we chose and what we refused. Where any of them disagree,
 this file is the tiebreak, and [`docs/gap-audit.md`](docs/gap-audit.md) records
 where today's code has not caught up with it yet.
 
-## What Lumine is
+## What Sayu is
 
-Lumine is a **desktop AI companion and agent**. She is:
+Sayu is a **desktop AI companion and agent**. She is:
 
-- **voice-first** — the fastest path from a person to a result is speaking
-- **hands-free** — nothing about ordinary use requires touching anything
-- **locally attentive** — she can hear that she is being called without
+- **voice-first** â€” the fastest path from a person to a result is speaking
+- **hands-free** â€” nothing about ordinary use requires touching anything
+- **locally attentive** â€” she can hear that she is being called without
   broadcasting a microphone to a provider to find out
-- **visually expressive** — she has a face, a presence, and a way of showing what
+- **visually expressive** â€” she has a face, a presence, and a way of showing what
   she is doing, because "is she listening?" is a question a face answers faster
   than a status bar
-- **context-aware** — a follow-up sentence should not need the wake phrase again
-- **capable of using tools** — a browser, a program, a message, a music folder
-- **capable of controlling the computer with permission** — real agency, bounded
+- **context-aware** â€” a follow-up sentence should not need the wake phrase again
+- **capable of using tools** â€” a browser, a program, a message, a music folder
+- **capable of controlling the computer with permission** â€” real agency, bounded
   and audited
-- **capable of multi-step work** — "find a relaxing playlist and play it" is one
+- **capable of multi-step work** â€” "find a relaxing playlist and play it" is one
   request, not seven
-- **provider-flexible** — cloud or local inference; the attention layer is never
+- **provider-flexible** â€” cloud or local inference; the attention layer is never
   coupled to one vendor
 - **available immediately after Windows starts**
 - **mostly invisible when not needed**
@@ -41,13 +41,13 @@ The intended experience sits closer to **Jarvis / Siri / Alexa, plus an
 anime-style desktop companion, plus an autonomous computer-use agent**. It does
 not sit closer to **ChatGPT in a desktop window.**
 
-## What Lumine is not
+## What Sayu is not
 
 This list is a product constraint, not a description of what is missing.
 
 | Not this | Why |
 | --- | --- |
-| A generic chatbot | A chatbot waits to be opened and answers when asked. Lumine is already there. |
+| A generic chatbot | A chatbot waits to be opened and answers when asked. Sayu is already there. |
 | A dashboard-heavy productivity app | Panels are where things are *configured*, not where they are *used*. |
 | A voice assistant window | The window is the thing we are trying to stop needing. |
 | A permanently open application | An app the user must keep open is an app the user can close, and then she is gone. |
@@ -60,27 +60,27 @@ This list is a product constraint, not a description of what is missing.
 
 ```text
 Windows boots
-    ↓
-Lumine's runtime starts, hidden          ← wake listener, lifecycle, nothing else
-    ↓
-SLEEPING — the user uses their computer normally
-    ↓
-"Hey Lumine, what's the weather?"
-    ↓
-wake detected, island appears instantly  ← feedback before any AI is awake
-    ↓
-LISTENING → THINKING → SPEAKING
-    ↓
-IDLE — session alive, island still there  ← "Go to YouTube" needs no wake phrase
-    ↓
+    â†“
+Sayu's runtime starts, hidden          â† wake listener, lifecycle, nothing else
+    â†“
+SLEEPING â€” the user uses their computer normally
+    â†“
+"Hey Sayuri, what's the weather?"
+    â†“
+wake detected, island appears instantly  â† feedback before any AI is awake
+    â†“
+LISTENING â†’ THINKING â†’ SPEAKING
+    â†“
+IDLE â€” session alive, island still there  â† "Go to YouTube" needs no wake phrase
+    â†“
 inactivity
-    ↓
+    â†“
 island retracts, agent disconnects, UI stays closed
-    ↓
-SLEEPING — only the wake listener is awake
+    â†“
+SLEEPING â€” only the wake listener is awake
 ```
 
-The rule that makes this honest: **when nothing is being addressed, Lumine costs
+The rule that makes this honest: **when nothing is being addressed, Sayu costs
 almost nothing and occupies almost nothing.** Not a window. Not a room. Not a
 model. Not a browser.
 
@@ -92,9 +92,9 @@ belongs in exactly one of them.
 
 | Surface | Answers | Must never |
 | --- | --- | --- |
-| **The Island** — a small top-centre surface that appears on wake and retracts when done | "I heard you. Here is what I'm doing. Here is what I need from you." | Become a dashboard, or need the full UI to exist |
-| **Voice** — the conversation itself | "What's the weather?", "Sleep." | Be the only way to reach a capability |
-| **The Full UI** — her home and control centre | "Show me everything; let me configure her properly." | Be a prerequisite for basic interaction, or open on its own |
+| **The Island** â€” a small top-centre surface that appears on wake and retracts when done | "I heard you. Here is what I'm doing. Here is what I need from you." | Become a dashboard, or need the full UI to exist |
+| **Voice** â€” the conversation itself | "What's the weather?", "Sleep." | Be the only way to reach a capability |
+| **The Full UI** â€” her home and control centre | "Show me everything; let me configure her properly." | Be a prerequisite for basic interaction, or open on its own |
 | *(the tray icon is part of the runtime, not a surface)* | Manual wake, manual open, quit | Become a second settings surface |
 
 A practical test before adding a UI element: **would this be useful in a moment
@@ -107,24 +107,24 @@ full UI. If it is neither, it may not belong at all.
 This is the single most important behavioural requirement, and it is the one most
 likely to be implemented wrong:
 
-> **"Hey Lumine, what's the weather?" must work as one interaction.**
+> **"Hey Sayuri, what's the weather?" must work as one interaction.**
 
 Not:
 
 ```text
-"Hey Lumine."  →  "Yes, Master?"  →  "What's the weather?"  →  answer
+"Hey Sayuri."  â†’  "Yes, Master?"  â†’  "What's the weather?"  â†’  answer
 ```
 
 That two-step shape is the exact experience of every voice assistant that made
 the user feel they were *operating* a machine. It costs a second of latency, a
-turn of the user's patience, and the illusion that Lumine is a person rather than
+turn of the user's patience, and the illusion that Sayu is a person rather than
 a program with a microphone.
 
 The implication is architectural, not a matter of wording: **the wake detector
 must hand the rest of the utterance onwards**, because the room and the agent take
 real time to come up and the user's sentence does not wait for them. A system that
 detects the wake phrase and then starts listening to a room that isn't connected
-yet has thrown away the request. See [`ARCHITECTURE.md`](ARCHITECTURE.md) →
+yet has thrown away the request. See [`ARCHITECTURE.md`](ARCHITECTURE.md) â†’
 *One-shot commands* and [ADR-0007](docs/decisions/0007-one-shot-commands.md).
 
 Related, and also non-negotiable: **when she wakes to a complete request, she must
@@ -137,10 +137,10 @@ See [ADR-0013](docs/decisions/0013-greeting-conditional.md).
 Two different states, two different costs, and conflating them breaks the product
 in both directions:
 
-- **IDLE** — the conversation is alive. The next sentence needs no wake phrase.
-  The agent is connected. This is what makes "Open Chrome." → "Go to YouTube." →
+- **IDLE** â€” the conversation is alive. The next sentence needs no wake phrase.
+  The agent is connected. This is what makes "Open Chrome." â†’ "Go to YouTube." â†’
   "Search for relaxing music." feel like one session instead of three ceremonies.
-- **SLEEPING** — no conversation. The agent is disconnected or stopped. Only the
+- **SLEEPING** â€” no conversation. The agent is disconnected or stopped. Only the
   wake listener is live.
 
 An idle timeout that fires while she is executing a task, waiting on an approval,
@@ -149,7 +149,7 @@ timeout must be *smart*: it suspends on work and resumes when the work ends.
 
 ## Sleep is a command, not a shutdown
 
-"Sleep, Lumine" and "go to sleep" are part of the product surface. They return her
+"Sleep, Sayu" and "go to sleep" are part of the product surface. They return her
 to `SLEEPING`; they do not kill the process, do not close the full UI if the user
 opened it deliberately, and do not stop the wake listener. A feature that can only
 be triggered by killing a window is not a feature.
@@ -157,7 +157,7 @@ be triggered by killing a window is not a feature.
 ## She must not wake herself
 
 The microphone is a speaker, and the speaker is a microphone. An always-on
-detector plus Lumine's own voice is a feedback loop that will make her interrupt
+detector plus Sayu's own voice is a feedback loop that will make her interrupt
 herself, answer herself, and eventually hold a conversation with nobody.
 
 Every wake implementation must ship with, at minimum: suppression during
@@ -177,7 +177,7 @@ only in a prompt:
 - `agent/prompts/persona_core.md` is what every model request carries.
 - `agent/prompts/persona.md` is the full persona, read on demand.
 - Spoken-from-code lines (`runtime/voice_line.py`) are written in her voice,
-  because a line the *product* speaks is still Lumine speaking.
+  because a line the *product* speaks is still Sayu speaking.
 - The island's copy is her copy. A notification that reads like a stack trace is a
   defect even if it is accurate.
 
@@ -209,7 +209,7 @@ make them impossible tomorrow.
 She should feel instantaneous, and instantaneous is a budget:
 
 ```text
-wake detected  →  island acknowledges  →  command captured  →  agent works
+wake detected  â†’  island acknowledges  â†’  command captured  â†’  agent works
       (ms)              (immediate)            (already done)        (seconds)
 ```
 
@@ -222,7 +222,7 @@ Two rules follow, and both are about *where the work happens*:
    wrong. A companion who cannot hear you because her brain is disconnected is not
    a companion.
 
-## Proactive, eventually — and respectful
+## Proactive, eventually â€” and respectful
 
 Proactive behaviour (reminders, scheduled tasks, background monitoring, task
 completion notices, contextual suggestions) is explicitly in scope for the future
@@ -230,7 +230,7 @@ and explicitly *not* for the first year of the product. The governing philosophy
 
 > **Available, aware, but respectful.**
 
-Proactive means Lumine chooses to speak when she has something worth saying. It
+Proactive means Sayu chooses to speak when she has something worth saying. It
 never means filling silence, never means interrupting a task in progress, and
 never means escalating frequency to look alive.
 
@@ -240,16 +240,16 @@ A clean install, on a machine that has just finished starting Windows, must beha
 like this without the user opening anything:
 
 1. **Nothing appears.** No window, no tray clutter, no notification.
-2. The user says **"Hey Lumine, what's the weather?"**
+2. The user says **"Hey Sayuri, what's the weather?"**
 3. The island appears *immediately* and visibly acknowledges that she heard them.
 4. The rest of the utterance is captured. Nothing is lost to startup.
 5. She answers out loud. The island shows what she is doing.
 6. The island stays for a follow-up. **"Open Chrome."** works with no wake phrase.
 7. The user stops. After a short idle period: the island retracts, the agent
    disconnects, the wake listener is still listening, the full UI never opened.
-8. **"Arise, Lumine."** starts the whole cycle again.
-9. **"Lumine, open your interface."** — and only then does the full UI appear.
-10. **"Sleep, Lumine."** returns her to silence without closing anything the user
+8. **"Arise, Sayu."** starts the whole cycle again.
+9. **"Sayu, open your interface."** â€” and only then does the full UI appear.
+10. **"Sleep, Sayu."** returns her to silence without closing anything the user
     was using.
 
 Everything in [`ROADMAP.md`](ROADMAP.md) is in service of that paragraph.
@@ -293,6 +293,6 @@ Ask, in this order:
   its own runtime, or its own network path is a product decision, not a convenience.
 
 And the standing refusal, which has killed good features before: **do not turn
-Lumine into a generic chatbot, a dashboard-heavy productivity app, a normal voice
+Sayu into a generic chatbot, a dashboard-heavy productivity app, a normal voice
 assistant window, a permanently open Electron/Tauri application, an uncontrolled
 computer automation bot, or a collection of unrelated AI demos.**

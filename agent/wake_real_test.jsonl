@@ -1,0 +1,1 @@
+{"kind": "positive", "prompt": "actual voice sample", "sample": "agent\\wake\\clips\\pos_hey_say-ree_whats_the_weather.wav", "detected": true, "keyword": "HEY SAY REE", "latencySeconds": 0.42, "rmsDbfs": -17.46, "peak": 0.7}

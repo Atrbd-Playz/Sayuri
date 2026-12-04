@@ -3,8 +3,8 @@
 Two destinations, one capture, and the difference between them is the whole
 reason this is a module rather than a line in `control.py`.
 
-**The app** gets a bounded JPEG on the ``lumine.browser`` data channel, so a
-person can watch what Lumine is looking at. It is a preview: transient, capped,
+**The app** gets a bounded JPEG on the ``sayuri.browser`` data channel, so a
+person can watch what Sayu is looking at. It is a preview: transient, capped,
 and never in the model's context.
 
 **The model** gets an ``ImageContent`` appended to the chat context, and only
@@ -44,13 +44,13 @@ try:
 except ImportError:  # running as a top-level script with agent/ on sys.path
     from runtime import progress  # type: ignore[no-redef]
 
-logger = logging.getLogger("lumine")
+logger = logging.getLogger("sayuri")
 
-#: Where a preview travels. Separate from `lumine.tool`, which is the toast and
+#: Where a preview travels. Separate from `sayuri.tool`, which is the toast and
 #: status contract: a few hundred KB of base64 on the topic the app renders as
 #: transient text would be a different product surface wearing the same name, and
 #: a dropped preview must never be able to delay a tool status.
-TOPIC = "lumine.browser"
+TOPIC = "sayuri.browser"
 
 #: The record type the app switches on.
 RECORD_TYPE = "browser_preview"
@@ -84,7 +84,7 @@ def preview_record(
 
     ``reason`` and ``age_ms`` are not decoration. ``visual_state`` publishes
     "last frame 2s ago" for the same reason this publishes age: a screenshot
-    with no age is indistinguishable from a live view, and Lumine is holding a
+    with no age is indistinguishable from a live view, and Sayu is holding a
     photograph.
 
     The cap is **enforced, not reported**. An earlier version set

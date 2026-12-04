@@ -1,4 +1,4 @@
-"""Decides which tools Lumine exposes to the LLM.
+"""Decides which tools Sayu exposes to the LLM.
 
 Kept apart from the registry so the desktop layer can widen or narrow the tool
 surface through environment variables instead of code changes.
@@ -36,7 +36,7 @@ from .messaging import whatsapp_ops
 from .messaging.whatsapp import whatsapp_disabled_reason
 
 #: Every messaging tool switches off together, on the one switch that already
-#: exists. `messaging.whatsapp.mode = off` has always meant "Lumine does not touch
+#: exists. `messaging.whatsapp.mode = off` has always meant "Sayu does not touch
 #: your WhatsApp", and it would be a strange product where that turned off
 #: sending but left her reading the user's messages -- the capability that is
 #: harder to notice and easier to regret.
@@ -216,7 +216,7 @@ def _document_off_ids() -> set[str]:
         {"tools": {"browse": "off", "web_control": "off", "open_app": "on"}}
 
     Only ``off`` switches anything. An unrecognised value is treated as ``on``
-    rather than as ``off``: this key *reduces* what Lumine can do, and a typo in
+    rather than as ``off``: this key *reduces* what Sayu can do, and a typo in
     a key that reduces authority must fail towards the more capable behaviour
     only where the default already is that -- which it is. Anything that must
     fail closed (``send_whatsapp``) has its own mode switch, which does the

@@ -1,24 +1,24 @@
-# 0001 — Lumine is a companion, not an application
+# 0001 — Sayu is a companion, not an application
 
 - **Status:** Accepted
 - **Date:** 2026-10-05
 
 ## Context
 
-Lumine is a working voice session with a real presentation around it: a Tauri
+Sayu is a working voice session with a real presentation around it: a Tauri
 window, a React dashboard, a settings AI Control Center, seventeen gated tools,
 an Activity feed, a Focus workspace (removed since this decision was written).
 Every one of those is good work, and together
 they produce a shape the product does not want: an application the user opens in
 order to talk to a companion.
 
-The gap is not quality, it is **lifetime**. Today "Lumine is available" and "the
+The gap is not quality, it is **lifetime**. Today "Sayu is available" and "the
 app is open" are the same statement, because Rust stops the worker on
 `ExitRequested` and nothing else ever starts it.
 
 ## Decision
 
-**Lumine's product definition is a companion that is present without being opened.
+**Sayu's product definition is a companion that is present without being opened.
 The full UI is her home, not her existence.**
 
 Concretely, and permanently:

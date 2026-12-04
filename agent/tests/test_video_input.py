@@ -7,7 +7,7 @@ exists:
     video frames - no error is raised but the model won't process video.
 
 Nothing raises, nothing is logged, and the session looks healthy. The user turns
-a camera on, the OS lights a recording indicator, and Lumine cannot see a single
+a camera on, the OS lights a recording indicator, and Sayu cannot see a single
 frame. That is worse than the current state, where the camera is an honest local
 preview, so the subscription is derived from the catalog's own `input_modalities`
 rather than decided anywhere in the factory.

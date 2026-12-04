@@ -114,7 +114,7 @@ def render(result: dict[str, Any]) -> str:
         lines.append(
             "  The tool is OFF. Turn it on with LUMINE_ENABLE_DESKTOP_INPUT=true"
         )
-        lines.append("  or desktop.input = \"on\" in lumine.config.json.")
+        lines.append("  or desktop.input = \"on\" in sayuri.config.json.")
 
     window = result.get("window")
     lines.append("")

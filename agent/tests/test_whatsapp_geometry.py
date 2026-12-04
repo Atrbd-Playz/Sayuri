@@ -246,8 +246,8 @@ class UntrustedClickTests(unittest.TestCase):
         from agent.tools.messaging import whatsapp_web as web
 
         self.assertNotIn(".click(", web._JS_MARK_ROW)
-        self.assertIn("data-lumine-wa-row", web._JS_MARK_ROW)
-        self.assertEqual(wa._ROW_SELECTOR, "[data-lumine-wa-row='1']")
+        self.assertIn("data-sayuri-wa-row", web._JS_MARK_ROW)
+        self.assertEqual(wa._ROW_SELECTOR, "[data-sayuri-wa-row='1']")
         self.assertFalse(hasattr(wa, "_JS_MARK_CHAT_ROW"))
 
     def test_the_message_menu_is_marked_and_clicked_by_playwright(self):

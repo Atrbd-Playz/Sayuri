@@ -124,7 +124,7 @@ class ShippedValuesMatchTheCodeTests(unittest.TestCase):
         # `gemini_live` needs one model provider. The cascade needs two more, and
         # the file that ships them is the first thing a new user sees, so which
         # one is uncommented decides what "works out of the box" means.
-        self.assertEqual(self.values.get("LUMINE_PIPELINE"), pipeline_config.DEFAULT_PIPELINE)
+        self.assertEqual(self.values.get("SAYURI_PIPELINE"), pipeline_config.DEFAULT_PIPELINE)
         self.assertEqual(pipeline_config.DEFAULT_PIPELINE, "gemini_live")
 
     def test_the_default_pipeline_needs_no_optional_credential(self):

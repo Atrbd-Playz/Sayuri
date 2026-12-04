@@ -222,7 +222,7 @@ class DeduplicationTests(unittest.TestCase):
 
     def test_the_backoff_never_applies_while_the_user_is_talking(self):
         # The rule that matters most. The speaking rate exists because somebody is
-        # describing the screen to Lumine; stretching it to ten seconds mid
+        # describing the screen to Sayu; stretching it to ten seconds mid
         # conversation trades a real answer for a few saved tokens.
         self.session.user_state = "speaking"
         base = self.sampler._interval_for(self.session)

@@ -218,7 +218,7 @@ def title_score(result_title: str, wanted: str) -> float:
     the song I can see". A user says "obosthan vocal song"; the video on the page
     is titled "Obosthan (অবস্থান) - Train Poka Album - HIGHWAY - Debut Track".
     ``"obosthan vocal song" in that title`` is False, so every real result was
-    discarded and Lumine reported that nothing matched while reading a page that
+    discarded and Sayu reported that nothing matched while reading a page that
     plainly contained it.
 
     So it is a word-overlap score instead. Every significant word the user used

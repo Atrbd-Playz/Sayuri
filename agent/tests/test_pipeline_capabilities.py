@@ -69,6 +69,11 @@ class ProviderModuleTests(unittest.TestCase):
 class IndependentStageSelectionTests(unittest.TestCase):
     """The whole point of the refactor: stages are chosen, not hardcoded."""
 
+    def setUp(self):
+        # Clear the stage cache so each test starts with fresh fakes.
+        from agent.pipeline.pipeline_factory import clear_stage_cache
+        clear_stage_cache()
+
     def _fakes(self, recorded):
         def stt(**kwargs):
             recorded["stt"] = kwargs

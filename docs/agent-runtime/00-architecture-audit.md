@@ -11,7 +11,7 @@ Every claim here was verified against the source, not inferred from prose.
 
 ## 1. The finding
 
-The request that opened this track described Lumine as *"LLM + function tools"*
+The request that opened this track described Sayu as *"LLM + function tools"*
 and asked for conversion into a structured agent runtime.
 
 **That premise is out of date.** The verification ladder, the task model, the
@@ -110,13 +110,13 @@ the verb is gone. Load-bearing; must survive.
 
 ---
 
-## 4. GSD → Lumine
+## 4. GSD → Sayu
 
-| GSD concept | Lumine equivalent | Verdict | Reason |
+| GSD concept | Sayu equivalent | Verdict | Reason |
 |---|---|---|---|
 | Context rot | `context_trim`, `tool_results` | Keep symptom, **refuse cure** | A 200k window does not exist here. Subagents add latency and cost against a per-minute budget |
 | `.planning/` file state | — | **Adapt** → Phase 3 | Genuinely missing |
-| GSD projects | — | **Refuse** | Those describe a repo. Lumine's projects are the user's |
+| GSD projects | — | **Refuse** | Those describe a repo. Sayu's projects are the user's |
 | Discuss→Plan→Execute→Verify→Ship | `task_model` + `task_engine` | Already have it | Same shape |
 | Thin orchestrator + specialists | `task_runner` | Keep; do not extend | — |
 | Deterministic progression | `task_engine` | Already have it | — |
@@ -178,3 +178,9 @@ roots, mirroring the attachment path check that already exists. Phase 6.
 ## Next
 
 [`01-capability-registry.md`](01-capability-registry.md) — approved, ready to build.
+
+The full phase sequence, dependency graph, and acceptance matrix are in
+[`10-consistency-audit.md`](10-consistency-audit.md) — including the
+reconciliation of the 2026-10-30 expansion proposal, from which this audit's
+class-resolution finding and the "one capability, one row" model carry through
+unchanged. No decision in that reconciliation amends this audit.

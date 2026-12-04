@@ -1,4 +1,4 @@
-# Lumine Python Agent Architecture
+# Sayu Python Agent Architecture
 
 ## The worker's place in the companion
 
@@ -11,12 +11,17 @@ The load-bearing consequences for this directory:
 - **The worker stays a separate process, and its lifecycle is not the product's
   lifecycle.** The app currently starts and stops it, and Phase 1 inverts that:
   a resident runtime will own the wake listener and start the worker only when
-  someone addresses Lumine. The persistent-server design here is correct for that
+  someone addresses Sayu. The persistent-server design here is correct for that
   and must not be replaced by a per-room process.
 - **The worker is never the wake detector.** Wake is local, continuous and lives
   outside this process ([ADR-0003](../docs/decisions/0003-wake-layer-separation.md)).
-  Nothing in `agent/` may import or configure a wake engine, and the microphone is
-  *not* opened here — audio arrives over the room.
+  The *worker* may not import or configure a wake engine, and the microphone is
+  *not* opened here — audio arrives over the room. The standalone probes and
+  benches at `agent/` root are the exception, and they are the whole of it:
+  `wake_probe.py`, `wake_real_test.py`, `wake_livekit_test.py` and the `q2_*`
+  benches open a device and load a model *because that is their job*, and
+  nothing in the worker imports any of them. A wake model inside `agent.py` is
+  still the violation this rule is about.
 - **The greeting becomes conditional.** `generate_reply` on every session start is
   correct for a room the user opened, and wrong for a wake that carried a request
   ([ADR-0013](../docs/decisions/0013-greeting-conditional.md)).
@@ -24,10 +29,10 @@ The load-bearing consequences for this directory:
   one authority, every surface rendering the same thing
   ([ADR-0005](../docs/decisions/0005-single-lifecycle-authority.md)).
 - **The product speaks, not the model.** A line from `runtime/voice_line.py` is
-  Lumine speaking and must read like her; the WhatsApp send confirmation is the
+  Sayu speaking and must read like her; the WhatsApp send confirmation is the
   existing example of a fact the product states once.
 
-## How does Lumine think, listen, and speak?
+## How does Sayu think, listen, and speak?
 
 The Python backend is a LiveKit agent worker. A **persistent** `AgentServer` registers
 once, and each dispatched room gets its own `AgentSession` with a VAD, STT, LLM and TTS
@@ -103,12 +108,11 @@ agent/
 │   │   ├── ops.py            the operation table: class, tier, verify, retry hold
 │   │   ├── capture.py        what is on screen, and the generation token for it
 │   │   ├── input.py          SendInput: move, click, drag, scroll, type, hotkey
-│   │   └── uia.py            the UI Automation harness -- shared with WhatsApp
+│   │   └── uia.py            the UI Automation harness for desktop_control
 │   └── messaging/            the WhatsApp surface
 │       ├── whatsapp.py       the send tool, and the resolve/draft/ask/send order
 │       ├── whatsapp_ops.py   the operation table: class, paths, verify, retry hold
 │       ├── whatsapp_web.py   WhatsApp Web, in a tab of its own -- reads and verbs
-│       ├── whatsapp_desktop.py  UI Automation -- UNREACHABLE, kept as the record
 │       ├── whatsapp_read.py  chats, unread, messages, find, contact
 │       ├── whatsapp_chats.py archive, pin, mute, read, star, delete, block
 │       ├── whatsapp_account.py presence, linked devices, about, unlink, call
@@ -137,6 +141,7 @@ agent/
 ├── desktop_probe.py          CLI -- what the current window exposes, and how
 ├── desktop_smoke.py          CLI -- end-to-end checks, staged so nothing moves until asked
 ├── vision_smoke.py           check -- a screen frame reaching the provider, staged, and nothing typed, clicked or sent
+├── wake_probe.py             CLI -- what the wake engine hears, and whether the gate is muting it
 ├── tool_catalog.py           CLI -- tool registry for the Tools page
 ├── voice_preview.py          CLI -- speak one phrase with a candidate TTS
 ├── local_models.py           CLI -- ask a local server which models it has
@@ -217,7 +222,7 @@ rooms:
 6. `session.generate_reply()` sends the greeting.
 
 Step 5 is why the profile can change between calls without a restart, and why
-"the worker is running" is not the same statement as "Lumine is listening".
+"the worker is running" is not the same statement as "Sayu is listening".
 
 The desktop-sidecar lifecycle around this exists: `lumine-ui/src-tauri/src/agent_manager.rs`
 provides idempotent start, stop, restart, and a readiness gate that blocks until
@@ -312,7 +317,7 @@ Camera is unaffected.
 
 ## Persona
 
-The personality is defined in [agent/prompts/persona.md](agent/prompts/persona.md) and includes the intended Lumine traits:
+The personality is defined in [agent/prompts/persona.md](agent/prompts/persona.md) and includes the intended Sayu traits:
 
 - sweet
 - adorable
@@ -489,7 +494,7 @@ Platform-specific considerations that should be isolated later include:
 - [x] Video input, for a model that declares image input. The subscription is derived
       from the catalog and cannot be a constant, because LiveKit silently discards
       frames a model cannot read
-- [x] The persona knows Lumine can see, and `recall_persona` can reach the guidance
+- [x] The persona knows Sayu can see, and `recall_persona` can reach the guidance
       for the questions that actually arrive
 - [x] WhatsApp reads, not just sends — chats, unread, a chat's messages, message search,
       and a contact's about text. It is the first tool that shows the user what *other
@@ -560,10 +565,10 @@ Platform-specific considerations that should be isolated later include:
 - [x] `close_others` is its own operation, and tab numbers identify a tab rather than
       counting the list — `close 1` leaves 2 and 3, so a stale number cannot come to
       mean a different page
-- [x] A Lumine-owned browser starts at `960x680` with a dark appearance and
+- [x] A Sayu-owned browser starts at `960x680` with a dark appearance and
       `--disable-background-media-suspend`, alongside the renderer/occlusion
       throttling flags. These launch defaults do not alter a Chromium instance
-      Lumine joins over CDP.
+      Sayu joins over CDP.
 - [x] The browser has **tabs**, and each keeps the references it was read with.
       `_Browser._tabs` holds every page the model may look at; the old rule adopted a
       new page and closed the previous one, so a popup was a *replacement* and "open
@@ -580,14 +585,26 @@ Platform-specific considerations that should be isolated later include:
       WhatsApp tab as an unregistered popup, adopted it as the working page, and closed
       the page the user had open; `_reserve` reclassifies it after the page object
       exists, which cannot miss. Closing the last tab opens a blank one on the live
-      context rather than reaching `_start`, which would launch a second Chromium and
-      report the profile as locked
+      context rather than reaching `_start`, which would launch a second Chromium
+      against a held directory — with no spare fallback that second launch refuses
+      rather than opening a second window, which is still not an answer to "close
+      the last tab" either
+- [x] A join **borrows** the tab in use instead of opening a blank one.
+      `_joined_start_page` used to manufacture an `about:blank` tab whenever the
+      joined browser had none lying around — Chromium put it in front, so the shared
+      window showed a blank page and a read-first call left it there with nobody to
+      navigate it: the reported *"she opens the browser but the tabs are blank"*. It
+      now borrows the most recent page that is not the WhatsApp tab (the
+      consent-gated messaging surface is never a work tab) and creates one only when
+      there is nothing to borrow. That also removes the cross-process activation,
+      since `new_page()` fires the *owner* process's `page` handler too and the owner
+      adopted the foreign tab as its own active page
 - [x] Attachments are limited to an allowlisted folder by resolved path, with a
       whitelist of extensions and no URL downloads
-- [~] The WhatsApp **Desktop** adapter still only searches and sends. Every other verb
-      is Web-only, because a UIA accessibility tree offers geometry where the operations
-      need identity. `whatsapp_probe.py` reports which Web selectors are live, so a
-      WhatsApp layout change is a specific line rather than a silent no-op
+- [x] WhatsApp messaging is Web-only. The desktop messaging adapter and execution
+      code have been removed; explicitly opening the installed app remains the
+      separate `open_app` capability. `whatsapp_probe.py` reports which Web selectors
+      are live, so a WhatsApp layout change is a specific line rather than a silent no-op
 - [x] The Web selectors are verified **against a live account**, and the live DOM was not
       what any of them assumed. Measured with `whatsapp_probe.py` (closed composer) and
       `whatsapp_message_probe.py` (open one), because the send button and the bubbles do
@@ -651,8 +668,8 @@ Platform-specific considerations that should be isolated later include:
       `windows_control._focus` already did. `ensure_foreground` (strict, for typing)
       uses it; a click keeps its own position, so it may ignore the result
 - [x] **"The screen" is not the foreground window.** It was, and that was the whole
-      of "she can't click anything": while you are *talking* to Lumine the foreground
-      window **is Lumine**, so every request read her own chrome — and an always-on-top
+      of "she can't click anything": while you are *talking* to Sayu the foreground
+      window **is Sayu**, so every request read her own chrome — and an always-on-top
       Rainmeter clock widget takes the foreground without the user doing anything,
       exposes **zero** controls, and produced *"I can only see a blank page"* with
       Notepad right behind it. `capture.candidate_windows()` filters for usefulness
@@ -705,7 +722,7 @@ Platform-specific considerations that should be isolated later include:
       `find`, `play`, `next`, `previous`, `stop`, `folders`. Five decisions carry it
       and each was a bug first
   - **`play` is in `INTERACT_VERBS`, so it routed to `desktop_control`.** "Play Love
-    Is Gone" reached the mouse: Lumine trying to click a player window, with more
+    Is Gone" reached the mouse: Sayu trying to click a player window, with more
     authority than the request needed and no folder involved. `router.py` gained a
     `media` environment at step 4b — *behind* every named target (a site is a page, a
     program is a program) and *ahead* of the generic verb fallback, with
@@ -778,7 +795,7 @@ Platform-specific considerations that should be isolated later include:
     exists; it records the **last** file handed over, so `next` after a folder does
     not replay one the user has already been given
   - **Moving, renaming and deleting are not built, not merely gated.** A half-built
-    delete is a delete that can be got wrong, and you cannot undo a file Lumine moved
+    delete is a delete that can be got wrong, and you cannot undo a file Sayu moved
     because she read a filename slightly wrong. `find` and `play` are the whole of
     what makes this useful
 - [x] **She searches like a search engine, and it is measured against a real
@@ -810,7 +827,7 @@ Platform-specific considerations that should be isolated later include:
     tag won every time, which is why the exact request in the brief came back as
     "which of these nine?" `AUTO_MARGIN` (0.25) is the margin above which she acts
   - **Substring matching on a folder name matched a single letter.** The library is
-    called "Lumine Media Folder", so `"a" in "lumine media folder"` is true and
+    called "Sayu Media Folder", so `"a" in "lumine media folder"` is true and
     "play a" matched all nine files — then `best_folder` matched a folder called
     `vocal` the same way and offered to play it. Both are word-based now, in `score`
     and in `best_folder`. A committed version of this also replaced `sys.stdout`
@@ -850,7 +867,7 @@ Platform-specific considerations that should be isolated later include:
 - [~] explicit backend-to-front-end state events — failures, tool status and the
       worker's lifecycle are structured and delivered; agent sleep/wake is not
 - [x] video input, which is what makes the camera control real
-- [ ] video *output* — Lumine sending frames back. That is `AvatarSession` plus a
+- [ ] video *output* — Sayu sending frames back. That is `AvatarSession` plus a
       plugin, and the SVG avatar engine stays the answer for now
 
 The Python agent remains intact and is still the voice service, and the Tauri layer

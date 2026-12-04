@@ -13,7 +13,7 @@ authority. A new abstraction nothing reads is a failed phase, not progress.
 ## 1. Goal
 
 Establish `agent/tools/capabilities.py` as the **canonical vocabulary of what
-Lumine can do**, and make every existing metadata source a *view* over it —
+Sayu can do**, and make every existing metadata source a *view* over it —
 without changing anything a user or the model can observe.
 
 ```text
@@ -123,7 +123,7 @@ already use `verb`, `action_class`, `element_dependent`, `verify`,
 ```python
 @dataclass(frozen=True)
 class Capability:
-    """One thing Lumine can do, identified canonically."""
+    """One thing Sayu can do, identified canonically."""
 
     id: str                    # "computer.click"
     surface: str               # "desktop_control"
@@ -271,7 +271,7 @@ must be read from its implementation, **not guessed**: `list`/`focus`/`minimize`
 | `communication.search_contact` | `whatsapp_read` | `find` | `read` | `low` |
 | `communication.read_contact` | `whatsapp_read` | `contact` | `read` | `low` |
 | `communication.read_messages` | `whatsapp_read` | `messages` | `sensitive` | `high` |
-| `communication.prepare_message` | `send_whatsapp` | `prepare_draft` | `sensitive` | `low` |
+| `communication.prepare_message` | `send_whatsapp` | `prepare_draft` | `act` | `low` |
 | `communication.send_message` | `send_whatsapp` | `send_text` | `destructive` | `critical` |
 | `communication.reply_message` | `send_whatsapp` | `reply` | `destructive` | `high` |
 | `communication.forward_message` | `send_whatsapp` | `forward` | `destructive` | `high` |
@@ -400,14 +400,20 @@ python agent\validate_config.py --describe
 
 ---
 
-## 10. Explicit non-goals
+## 10. Negative scope — must not implement
 
-- Splitting any function tool into per-verb tools
-- Unifying the fail-open and fail-closed switches
-- Changing any `action_class` value
-- Rewriting `permission_gate` semantics to make metadata look cleaner
-- Writing `filesystem.*` rows (Phase 6) — the ids are reserved, the rows are not
-- Anything from Phases 2–10
+Adjacent phases, named so scope creep has something to miss by:
+
+- Splitting any function tool into per-verb tools (ADR-0014; [Phase 1.5](07-capability-discovery.md)
+  changes *when a schema is present*, never how many tools exist).
+- Unifying the fail-open and fail-closed switches.
+- Changing any `action_class` value, any card, any Tools-page behaviour.
+- Rewriting `permission_gate` semantics to make metadata look cleaner.
+- Writing `filesystem.*` rows ([Phase 6](05-capabilities-and-context.md) owns
+  the read family; `filesystem.write` is reserved **for** the
+  [ADR-0016](../decisions/0016-filesystem-write-scoped-worktrees.md) worktree
+  authority, not for this phase or Phase 6).
+- Anything from Phases 2–11.
 
 ---
 

@@ -68,7 +68,7 @@ easiest item is almost always in the full UI, and that is the trap.
   is a guess; the rule that survives is *vertical and incremental*.
 - Saying no to a good idea is a normal outcome, and the correct way to handle it is
   to write down where it fits — not to quietly start it.
-- The existing rule from the repository applies: **do not turn Lumine into a
+- The existing rule from the repository applies: **do not turn Sayu into a
   dashboard-heavy productivity app or a collection of unrelated AI demos.** A
   feature that cannot be reached from one spoken sentence a person would actually
   say, and cannot be justified from the North Star, is out regardless of how

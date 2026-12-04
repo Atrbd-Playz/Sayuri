@@ -42,7 +42,7 @@ is suspended by anything that is still work.**
    approval is pending, while a task is running, and while a failure is being
    recovered. It resumes when the work ends, and the remaining time is measured
    from that point.
-3. **"Sleep, Lumine" / "go to sleep" forces `SLEEPING` immediately.** It does not
+3. **"Sleep, Sayu" / "go to sleep" forces `SLEEPING` immediately.** It does not
    close the full UI if the user opened it deliberately, and it never stops the wake
    listener.
 4. **Sleep disconnects or stops the agent** and releases what it held.

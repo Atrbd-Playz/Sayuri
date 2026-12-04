@@ -4,7 +4,7 @@ There are two architectures in this product and they cannot both be served by
 ``session.say``:
 
 * the **cascade** profile -- STT, an LLM, and a TTS stage. ``say()`` synthesises
-  the text and plays it, so Lumine can say *exactly* the sentence given to her.
+  the text and plays it, so Sayu can say *exactly* the sentence given to her.
 * the **realtime** profile (``gemini_live``, the default) -- one native-audio
   model. There is no TTS stage, and LiveKit is explicit about the consequence:
 
@@ -57,7 +57,7 @@ import asyncio
 import logging
 from typing import Any
 
-logger = logging.getLogger("lumine")
+logger = logging.getLogger("sayuri")
 
 #: ``say()`` played the text. Verbatim, and the only fully trustworthy channel.
 SAID = "said"
@@ -224,3 +224,4 @@ def spoken_via_label(channel: str) -> str:
     is which channel carried the question.
     """
     return {SAID: "tts", GENERATED: "model_voice", SILENT: "none"}.get(channel, "none")
+

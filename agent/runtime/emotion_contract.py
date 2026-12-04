@@ -205,7 +205,7 @@ def build_emotion_event(payload: dict[str, Any]) -> dict[str, Any]:
     secondary = payload.get("secondary")
     event = {
         "version": 1,
-        "type": "lumine.emotion",
+        "type": "sayuri.emotion",
         "payload": {
             "primary": primary,
             "secondary": normalize_emotion(secondary) if secondary is not None else None,

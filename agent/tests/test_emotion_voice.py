@@ -320,29 +320,29 @@ class LumineNodeTests(unittest.TestCase):
 
     @staticmethod
     def _classes():
-        """`Lumine` and the base it overrides, or skip.
+        """`Sayu` and the base it overrides, or skip.
 
         Both halves together: `agent.agent` imports fine without livekit (it
-        keeps a stub), so guarding the import of `Lumine` alone would let these
+        keeps a stub), so guarding the import of `Sayu` alone would let these
         tests run and then fail on the missing `Agent`.
         """
         try:
-            from agent.agent import Lumine
+            from agent.agent import Sayu
             from livekit.agents import Agent
         except Exception as exc:  # pragma: no cover - import-time environments
             raise unittest.SkipTest(f"agent module unavailable: {exc}") from exc
-        return Lumine, Agent
+        return Sayu, Agent
 
     def test_llm_node_is_an_async_generator(self):
         import inspect
 
-        Lumine, Agent = self._classes()
-        self.assertTrue(inspect.isasyncgenfunction(Lumine.llm_node))
+        Sayu, Agent = self._classes()
+        self.assertTrue(inspect.isasyncgenfunction(Sayu.llm_node))
         # The parameter names are the contract with the framework; renaming one
         # breaks the override silently, because Python does not check them
         # against the base class.
         self.assertEqual(
-            inspect.signature(Lumine.llm_node).parameters.keys(),
+            inspect.signature(Sayu.llm_node).parameters.keys(),
             inspect.signature(Agent.llm_node).parameters.keys(),
         )
 
@@ -354,9 +354,9 @@ class LumineNodeTests(unittest.TestCase):
         clause late — which is what the obvious implementation does — this
         fails, and nothing else in the product would have noticed.
         """
-        Lumine, Agent = self._classes()
+        Sayu, Agent = self._classes()
         tts = FakeTTS()
-        agent = Lumine()
+        agent = Sayu()
         agent._get_activity_or_raise = lambda: types.SimpleNamespace(tts=tts)
 
         told_at_departure: list[list[dict]] = []
@@ -392,8 +392,8 @@ class LumineNodeTests(unittest.TestCase):
         )
 
     def test_a_turn_without_a_synthesizer_is_untouched(self):
-        Lumine, Agent = self._classes()
-        agent = Lumine()
+        Sayu, Agent = self._classes()
+        agent = Sayu()
         agent._get_activity_or_raise = lambda: types.SimpleNamespace(tts=None)
 
         async def fake_default(_agent, _ctx, _tools, _settings):

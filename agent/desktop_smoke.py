@@ -1,6 +1,6 @@
 """End-to-end checks for `desktop_control`, in the order that fails safest.
 
-`desktop_probe.py` answers "what is this window?" — one question, no side
+`desktop_probe.py` answers "what is this window?" â€” one question, no side
 effects, safe to run mid-task. This answers "does the feature work?", which
 cannot be answered without moving the pointer, and therefore has to be the
 thing you *choose* to run rather than something that happens as a side effect
@@ -14,7 +14,7 @@ evidence behind them:
 1. **Read-only first.** Platform, driver, DPI, the permission gate, the
    operation table. None of these touch the mouse, and together they rule out
    every failure that would otherwise show up as "the click did nothing".
-2. **Then observation**, still read-only, and still only *reading* — a window
+2. **Then observation**, still read-only, and still only *reading* â€” a window
    is revealed without activation, so nothing is focused or scrolled.
 3. **Then refusals.** A browser window, a stale generation, a password field.
    These are asserted by driving the real code path with a stubbed engine and
@@ -251,8 +251,8 @@ def stage_observe(report: Report) -> None:
     report.add(
         "observe the foreground window",
         True,
-        f"{observation.title or '(untitled)'} · {observation.process or 'unknown process'} "
-        f"· {len(observation.elements)} controls · generation {observation.generation}",
+        f"{observation.title or '(untitled)'} Â· {observation.process or 'unknown process'} "
+        f"Â· {len(observation.elements)} controls Â· generation {observation.generation}",
     )
 
     entry = ops.integration_for(capture.process_names_for(hwnd))
@@ -579,7 +579,7 @@ def stage_click(report: Report) -> int:
     report.add(
         "read the throwaway window",
         bool(observation.elements),
-        f"{observation.title or 'notepad'} · {len(observation.elements)} controls",
+        f"{observation.title or 'notepad'} Â· {len(observation.elements)} controls",
     )
     if not observation.elements:
         report.add("click a control", False, "nothing was clickable by name")
@@ -628,7 +628,7 @@ def stage_type(report: Report, hwnd: int) -> None:
         )
         return
 
-    marker = "lumine smoke test"
+    marker = "sayuri smoke test"
     typed = desktop_input.type_text(marker, settle=0.5)
     report.add(
         "real typing reached the window",

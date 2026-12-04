@@ -56,7 +56,7 @@ class ParseTests(unittest.TestCase):
     def test_ordinary_log_lines_are_ignored_rather_than_raised_on(self):
         # A capture is interleaved with the worker's logging. A report that
         # refuses to run because line 402 was a traceback is unused.
-        for line in ("", "   ", "INFO [lumine] started", "ERROR: boom"):
+        for line in ("", "   ", "INFO [sayuri] started", "ERROR: boom"):
             with self.subTest(line=line):
                 self.assertIsNone(parse_line(line))
 
@@ -453,7 +453,7 @@ class RenderTests(unittest.TestCase):
 class MainTests(unittest.TestCase):
     LOG = "\n".join(
         [
-            "INFO [lumine] a line the report must skip",
+            "INFO [sayuri] a line the report must skip",
             'LUMINE_EVENT {"type":"latency","stage":"entrypoint","elapsed_ms":12,"phase":"local"}',
             'LUMINE_EVENT {"type":"latency","stage":"turn_end_to_end","duration_ms":1500.0,'
             '"phase":"e2e","interrupted":false}',
@@ -474,7 +474,7 @@ class MainTests(unittest.TestCase):
                 code = main([path])
 
         self.assertEqual(code, 0, err.getvalue())
-        self.assertIn("Lumine latency report", out.getvalue())
+        self.assertIn("Sayu latency report", out.getvalue())
         self.assertIn("1,500.0", out.getvalue())
         self.assertIn("4 line(s)", out.getvalue())
 

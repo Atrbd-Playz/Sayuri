@@ -192,7 +192,7 @@ class PreviewTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["channels"], 1)
 
     async def test_a_phrase_of_the_callers_own_is_spoken_verbatim(self):
-        # "How do you pronounce Lumine" is a question the fixed sample cannot answer.
+        # "How do you pronounce Sayu" is a question the fixed sample cannot answer.
         synthesizer = _FakeSynthesizer([_frame(b"\x00" * 480)])
         with mock.patch.object(voice_preview, "_build_tts", mock.AsyncMock(return_value=synthesizer)):
             await voice_preview.preview(

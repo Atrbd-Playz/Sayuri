@@ -46,8 +46,86 @@ Search results are included in the search tool's bounded report, so a follow-up
 can act on a title already present rather than repeat the search. Submitting the
 same query while its results URL is still open reuses that page. The isolated
 browser launches at 960×680 with a dark appearance and background media
-suspension disabled; these launch defaults apply when Lumine owns a new browser,
+suspension disabled; these launch defaults apply when Sayu owns a new browser,
 not when it joins an already-running Chromium process.
+
+The browser engine is selected in Settings → Browser (or with
+`LUMINE_BROWSER_ENGINE`): `auto` prefers an installed Brave and otherwise uses
+Playwright Chromium; `brave` and `chromium` explicitly select one.
+**Sayu's browser is fully isolated from the user's (2026-11-04, superseding
+the earlier design that shared the native Brave profile named `Sayu` and
+routed holds to a spare profile):** every engine launches into a user-data
+directory of Sayu's own — `browser-profile` for Playwright Chromium (the
+historical path, so an existing install keeps its profile) and
+`browser-profile-brave` beside it for Brave, named per engine for the same
+reason the endpoint files are per-engine — and the user's native Brave
+profiles are never read, held, or joined against. The cost is stated on the
+Settings screen rather than hidden: her browser starts signed out everywhere,
+whatever the user signed into, and sign-ins she is given (a WhatsApp QR scan)
+persist in her window. `LUMINE_BROWSER_PROFILE` overrides the selected
+engine's directory — one variable, one directory, whatever the engine.
+Because there is no shared directory there is no contention to route around:
+a held one can only be a browser *of Sayu's* (hers with a dead control
+port, or one started by hand against her directory), so a hold with no live
+endpoint to join is `MSG_OWN_PROFILE_HELD` — a sentence about her own
+browser, never an instruction to close the user's windows. On Windows the
+"in use" question is still asked *before* the launch, because a second
+`brave.exe` against a held user-data directory hands off and exits 0 and the
+launcher would otherwise report a launch that never happened; the check's
+attempted lock-delete is also the stale-lock cleanup a crash needs. A lock
+that is *closing* is no longer awaited by the pre-check — `launch_and_attach`
+retries `ProfileBusy` a bounded number of times, which covers a Chromium
+still letting go without putting sync sleeping on the session loop. The Open
+browser command resolves the same directory, starts or focuses it, and
+publishes its loopback DevTools endpoint so the worker joins the same
+process. A custom Brave executable may be supplied with
+`LUMINE_BRAVE_EXECUTABLE`. Switching engines applies on the next browser
+start.
+**Sayu launches her browser the way a person opens one, then attaches to it.**
+An ordinary detached process carries a command line Chromium would get by hand
+(window size, dark appearance, autoplay policy — `_window_args`), and Playwright
+is used only to *attach* over CDP. It deliberately does not go through
+`launch_persistent_context`, which starts Chromium over
+`--remote-debugging-pipe`: measured side by side on the same profile, flags and
+engine, a pipe-launched browser stalls YouTube playback at ~40 s (media request
+401, "Something went wrong"), and one launched as a normal process plays on.
+The same measurements later isolated a second variable in the healthy shape:
+with `--remote-debugging-port=0` (the OS choosing the port every launch) every
+run still stalled at the same mark, and with an explicit number every run
+played. `session.free_debug_port()` therefore picks an OS-assigned port, closes
+its probe socket, and passes the number explicitly — never a fixed constant,
+never `=0` — and `wait_for_devtools` polls the number the launcher owns,
+because Chromium writes no `DevToolsActivePort` for a port it did not choose
+(measured: endpoint live, file absent). None of Playwright's default switches
+are applied, so Brave runs with its own features and extensions untouched.
+Sayu has no custom ad filter or cosmetic ad-hiding code; Brave Shields
+handles ads. The route guard still checks public-network boundaries for every
+request. The shared DevTools endpoint is engine-specific
+(`browser-cdp.txt` for Playwright Chromium and `browser-cdp-brave.txt` for Brave)
+so changing engines cannot join or tear down the other browser.
+
+Back and forward (`go_history`) wait on `commit` and take the **URL as the
+witness of the move**. The launch above deliberately keeps the back-forward
+cache, and with the cache on plus the route guard registered, a *restored*
+entry is a navigation Playwright cannot witness at all: the interception never
+fires, so `go_back(wait_until="domcontentloaded")` hangs out its whole
+navigation budget and `commit` answers `null` while the tab has visibly moved.
+`HISTORY_SETTLE_MS` gives only a **refetched** entry a bounded moment to present
+its DOM; a rate the settle cannot see is still reported as where the tab is,
+never as a refusal.
+
+YouTube media host resolution retries two transient DNS failures for a
+`googlevideo.com` segment host and logs if the request still cannot be resolved.
+This is a bounded preflight in the Playwright request guard and cannot change the
+browser's own resolver result or guarantee uninterrupted playback.
+
+The 2026-10-30 playback investigation in `TEST_PLAN.md` was run against a
+separate, Sayu-owned Brave profile that the product no longer uses. That
+profile blocked YouTube's media segments and then received CDN 403 responses, and
+a normal Personal Brave window showed the same generic player error in that run.
+The shipped configuration now uses the personal Brave `Sayu` profile, where
+playback and ad blocking are reported working. The investigation is kept as a
+record of the measurements, not as a description of the current configuration.
 
 ## Component map (what grows, what is added)
 
@@ -125,10 +203,10 @@ the host browser.** `_close_remote(shared=True)` is the existing expression of i
 
 - `engine.py` classifies Playwright's disconnect errors as `crashed` instead of
   retrying the operation against a dead connection.
-- Session-level recovery is *rejoin*: read `browser-cdp.txt`, `connect_over_cdp`
-  again, rebuild the tab registry from the live pages. If the endpoint is gone and
-  this process was the **owner** (the `_OwnerLock` holder), relaunch is allowed —
-  a guest never relaunches.
+- Session-level recovery is *rejoin*: read the selected engine's endpoint,
+  `connect_over_cdp` again, rebuild the tab registry from the live pages. If the
+  endpoint is gone and this process was the **owner** (the `_OwnerLock` holder),
+  relaunch is allowed — a guest never relaunches.
 - Recovery mints a new generation for every tab: after a restart no outstanding
   ref can be trusted, and pretending otherwise is how a stale click survives a
   crash.
@@ -157,7 +235,7 @@ the host browser.** `_close_remote(shared=True)` is the existing expression of i
   it when the failure is one a human resolves: a login wall, a CAPTCHA, a declined
   approval the user then grants, a download needing a destination choice. Holding
   is bounded by the same 60 s default the gate uses, and holding publishes a
-  `lumine.tool` step record so the UI can say what Lumine is waiting for.
+  `lumine.tool` step record so the UI can say what Sayu is waiting for.
 - **Resume detection.** Intervention release is a signal (an authenticated final
   transcript, the same channel approvals use), and the engine re-observes before
   resuming — never trusts the pre-hold snapshot.
@@ -225,7 +303,7 @@ standing in for must be rebuilt where the flag was.
 ### Safeguard A — downloads preserve the WhatsApp shared-browser guarantees
 
 The guarantee WhatsApp actually relies on is not the flag; it is **no file lands on
-this machine unless Lumine deliberately put it there.** The flag was one expression
+this machine unless Sayu deliberately put it there.** The flag was one expression
 of it. With `accept_downloads=True`, Playwright holds every download as a `Download`
 object in its own temp area; nothing reaches a user path until `save_as` is called,
 and the object can be discarded. So the guarantee is rebuilt as an interceptor:
@@ -297,5 +375,6 @@ test that fails if it is weakened.
 - No new browser, no second context, no per-agent browser. The singleton stands.
 - No LLM planner in this track — replan calls the existing `plan_for`, which stays
   deterministic; the planner upgrade is runtime-track Phase 8, out of scope here.
-- No removal of `whatsapp_desktop.py`, `site_map.py`, or any module the audit
-  found mature — maturity is not obsolescence.
+- `whatsapp_desktop.py` was removed in a later, explicitly approved WhatsApp
+  reliability change; that exception does not imply removal of `site_map.py` or
+  any other module this architecture depends on.

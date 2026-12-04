@@ -1,4 +1,4 @@
-"""Every desktop operation Lumine can perform, declared once.
+"""Every desktop operation Sayu can perform, declared once.
 
 This table is the answer to a question that otherwise gets asked separately in
 four places: *what may she do to this machine, how much does it cost the user,
@@ -11,7 +11,7 @@ Four rules live in this file rather than in ``control.py``, and each is a
 decision that would be easy to get wrong one call site at a time.
 
 **1. Which window she is allowed to drive.** :data:`INTEGRATED_WINDOWS`. Any
-window with a dedicated Lumine integration is refused by name and redirected
+window with a dedicated Sayu integration is refused by name and redirected
 to that tool. This is what stops ``desktop_control`` from becoming a way to
 send a WhatsApp message without the two questions ``send_whatsapp`` asks, or
 to click through a page without the checks ``web_control`` makes. A blind click
@@ -168,7 +168,7 @@ OPERATIONS: tuple[Operation, ...] = (
         summary="Click something, by the name on it.",
     ),
     Operation(
-        # `act`, which is the product decision: Lumine has hands. The two guards
+        # `act`, which is the product decision: Sayu has hands. The two guards
         # that make it safe are structural rather than advisory -- a password
         # field is refused outright, before the gate, so no approval can unlock
         # it -- and `classify_element` still raises this to a question whenever
@@ -256,13 +256,13 @@ def tool_action_class() -> str:
 
 @dataclass(frozen=True)
 class Integration:
-    """A window Lumine has a dedicated tool for, and where to send the model."""
+    """A window Sayu has a dedicated tool for, and where to send the model."""
 
     #: Executable names, lowercase and without ``.exe``. Matched **exactly**,
     #: which is not a style choice. A prefix match on ``msedge`` also matches
     #: ``msedgewebview2``, which is the WebView2 renderer that lives inside
     #: every Tauri, WinUI and Electron application -- so a prefix would report
-    #: Lumine's own window, and every desktop app built on a webview, as a
+    #: Sayu's own window, and every desktop app built on a webview, as a
     #: browser, and refuse to drive all of them. The renderer is a child
     #: process; a browser *window* is owned by the browser itself.
     processes: tuple[str, ...]
@@ -272,7 +272,7 @@ class Integration:
     reason: str
 
 
-#: Windows that have a dedicated Lumine integration.
+#: Windows that have a dedicated Sayu integration.
 #:
 #: **This is a routing hint, not a refusal.** It was a hard refusal, and that
 #: was wrong: it made `desktop_control` refuse a browser and a WhatsApp window
@@ -545,5 +545,5 @@ def tool_summary() -> str:
     """The one-line description the tool catalog publishes."""
     return (
         "Clicks, types and presses keys on this computer's screen, in any "
-        "window. Windows with their own Lumine tools are handled by those."
+        "window. Windows with their own Sayu tools are handled by those."
     )

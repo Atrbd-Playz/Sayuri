@@ -1,7 +1,7 @@
 """The launch guard, which is what stops one request producing two windows.
 
 These tests exist because the defect they cover was reported against a real
-session: asking Lumine to open an app opened two of them. The cause was not
+session: asking Sayu to open an app opened two of them. The cause was not
 ``launch()`` -- one call starts exactly one process, asserted in
 ``test_pipeline_runtime`` -- so it has to be the tool being *called* twice, and
 nothing above the tool can see that. Hence a guard here, and hence tests that

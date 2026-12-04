@@ -20,13 +20,23 @@ fault:
 * **One launch attempt saw a lock that was on its way out.** `release` schedules
   the teardown onto the owning loop and does not await it, so the next `ensure`
   can arrive while Chromium is still letting go of the profile directory. One
-  attempt translated that into `MSG_PROFILE_LOCKED` -- telling the user to go and
-  close a window that is already closing, for a reason that is no longer true.
+  attempt read that as "refuse", telling the user to go and close a window that
+  is already closing. `ProfileBusy` is retried for it, because the retry is
+  the launch that succeeds on the very next try.
+
+**Full isolation (2026-11-04).** The older tests in this file argued about
+sharing a *native* Brave profile and about a spare fallback beside it. Both
+shapes are gone: every engine launches into a user-data directory of Sayu's
+own, the user's profiles are never read or held, and a held directory can only
+be one she started -- so the one refusal that remains names a browser of
+*Sayu's* (`MSG_OWN_PROFILE_HELD`) and never instructs the user.
 """
 
 from __future__ import annotations
 
 import asyncio
+import os
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -49,6 +59,17 @@ class ReleaseLockTests(unittest.IsolatedAsyncioTestCase):
         browser._wa_page = mock.Mock()
         browser._wa_page.is_closed.return_value = False
         browser._joined_browser = object()
+        # The handles on a browser *this process launched*. Both have to be
+        # dropped by `release`: `_cdp_browser` belongs to a loop that may be gone,
+        # and a surviving reference is how the singleton keeps pointing at a dead
+        # browser. `poll` answers "already exited", so teardown does not wait out
+        # the real grace period in a unit test.
+        browser._process = mock.Mock()
+        browser._process.poll = mock.Mock(return_value=0)
+        browser._cdp_browser = mock.Mock()
+        browser._cdp_browser.new_browser_cdp_session = mock.AsyncMock(
+            side_effect=RuntimeError("the browser is gone")
+        )
         browser._tabs = [object()]
         browser._active = 1
         return browser
@@ -110,6 +131,8 @@ class ReleaseLockTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(browser._wa_page)
         self.assertIsNone(browser._wa_lock)
         self.assertIsNone(browser._joined_browser)
+        self.assertIsNone(browser._cdp_browser)
+        self.assertIsNone(browser._process)
         self.assertEqual(browser._tabs, [])
         self.assertIsNone(browser._active)
         self.assertIsNone(browser._loop)
@@ -141,6 +164,65 @@ class ReleaseLockTests(unittest.IsolatedAsyncioTestCase):
             await asyncio.wait_for(browser.release(), timeout=5)
 
         self.assertEqual(lock_was_free, [True])
+
+
+class PreserveWhatsAppDraftTests(unittest.IsolatedAsyncioTestCase):
+    def _browser_with_draft(self):
+        browser = session._Browser()
+        browser._loop = asyncio.get_running_loop()
+        browser._context = mock.Mock()
+        browser._pw = mock.Mock()
+        browser._wa_page = mock.Mock()
+        browser._wa_page.is_closed.return_value = False
+        browser._context.pages = [browser._wa_page, mock.Mock()]
+        browser._context.unroute = mock.AsyncMock()
+        browser._context.remove_listener = mock.Mock()
+        browser._route_handler = object()
+        browser.preserve_whatsapp_on_release()
+        return browser
+
+    async def test_an_unsent_draft_hands_off_only_the_whatsapp_window(self):
+        browser = self._browser_with_draft()
+        wa_page = browser._wa_page
+        extra_page = browser._context.pages[1]
+        context, playwright = browser._context, browser._pw
+        route_handler = browser._route_handler
+        with mock.patch.object(
+            session, "_close_page_safe", new=mock.AsyncMock()
+        ) as close_page:
+            await browser.release()
+
+        self.assertEqual(close_page.await_count, 1)
+        self.assertIs(close_page.await_args.args[0], extra_page)
+        self.assertEqual(len(browser._preserved_clients), 1)
+        self.assertEqual(browser._preserved_clients[0], (context, playwright))
+        context.unroute.assert_awaited_once_with("**/*", route_handler)
+        context.remove_listener.assert_called_once_with("page", browser._on_page)
+        self.assertIsNotNone(wa_page)
+        self.assertIsNone(browser._context)
+        self.assertIsNone(browser._pw)
+        self.assertIsNone(browser._loop)
+        self.assertFalse(browser._preserve_whatsapp)
+
+    async def test_a_failed_route_handoff_closes_instead_of_stranding_a_dead_loop(self):
+        browser = self._browser_with_draft()
+        context, playwright = browser._context, browser._pw
+        context.unroute.side_effect = RuntimeError("route still active")
+        with (
+            mock.patch.object(session, "_close_page_safe", new=mock.AsyncMock()),
+            mock.patch.object(session._Browser, "_close_remote", new=mock.AsyncMock()) as close_remote,
+        ):
+            await browser.release()
+
+        close_remote.assert_awaited_once_with(
+            context,
+            playwright,
+            shared=False,
+            endpoint_path=None,
+            process=None,
+            browser=None,
+        )
+        self.assertEqual(browser._preserved_clients, [])
 
 
 class CloseRemoteEndpointTests(unittest.IsolatedAsyncioTestCase):
@@ -226,121 +308,655 @@ class CloseRemoteEndpointTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(forget.call_count, 0)
 
 
-class _Locked(Exception):
-    """Chromium's own refusal when the profile directory is already in use."""
+class LaunchAndAttachTests(unittest.IsolatedAsyncioTestCase):
+    """Starting a browser as a process and then attaching to it.
 
+    **The launch mode is the fix, so this is the test that keeps it.** Playwright's
+    `launch_persistent_context` drives Chromium over `--remote-debugging-pipe`, and
+    everything it launched stalled YouTube playback at ~40 s with the media request
+    returning 401. Everything started as an ordinary process and merely attached to
+    over a debugging *port* played past a minute -- measured on the same profile,
+    the same flags, the same engine. Playwright cannot launch over a port (measured:
+    it times out with the port already live), so the order is launch, then attach.
 
-class ProfileLockMessageTests(unittest.TestCase):
-    """Both spellings of the refusal, and only those."""
+    A lock that is *being* released looks exactly like one somebody holds, and this
+    is the path that reopens the browser in the same session, so `ProfileBusy` is
+    retried -- bounded, because a directory somebody genuinely holds never clears.
+    """
 
-    def test_chromes_two_spellings_are_recognised(self):
-        self.assertTrue(
-            session._profile_locked(
-                "Existing browser session: The process started earlier is "
-                "using the same profile directory."
-            )
-        )
-        self.assertTrue(
-            session._profile_locked(
-                "Error: The user data directory is already in use by "
-                "another Chromium instance"
-            )
-        )
-
-    def test_the_match_is_not_case_sensitive(self):
-        # The message comes from the browser, and a capitalised variant used to
-        # slip past and become the generic "I couldn't start the browser"
-        # instead of the sentence that tells the user which window to close.
-        self.assertTrue(session._profile_locked("EXISTING BROWSER SESSION"))
-        self.assertTrue(session._profile_locked("User Data Directory Is Already In Use"))
-
-    def test_anything_else_is_not_a_lock(self):
-        self.assertFalse(session._profile_locked(""))
-        self.assertFalse(session._profile_locked("browser executable not found"))
-        self.assertFalse(session._profile_locked("network error"))
-
-
-class LaunchPersistentTests(unittest.IsolatedAsyncioTestCase):
-    """A lock that is *being* released looks exactly like one somebody holds."""
-
-    def _playwright(self, outcomes):
+    def _playwright(self, *, contexts=None, attach_error: Exception | None = None):
         playwright = mock.Mock()
-        playwright.chromium.launch_persistent_context = mock.AsyncMock(side_effect=outcomes)
-        return playwright
+        playwright.chromium.executable_path = r"C:\chrome\chrome.exe"
+        browser = mock.Mock()
+        browser.contexts = list(contexts if contexts is not None else [mock.Mock()])
+        playwright.chromium.connect_over_cdp = mock.AsyncMock(
+            side_effect=[attach_error] if attach_error else None,
+            return_value=browser,
+        )
+        return playwright, browser
 
-    def _locked(self, n: int) -> list[_Locked]:
-        return [_Locked("Existing browser session: the profile is in use") for _ in range(n)]
+    async def test_a_launch_that_publishes_no_endpoint_is_retried_then_reported(self):
+        """The Windows shape of a held profile: hand off, exit 0, no port."""
+        playwright, _ = self._playwright()
+        outcomes = [session.ProfileBusy("no endpoint")] * session._LAUNCH_ATTEMPTS
+        with mock.patch.object(session, "launch_detached", return_value=mock.Mock()) as spawn, \
+                mock.patch.object(
+                    session, "wait_for_devtools", side_effect=outcomes
+                ) as wait, \
+                mock.patch.object(session, "terminate_process") as end, \
+                mock.patch.object(session, "_LAUNCH_RETRY_SECONDS", 0):
+            with self.assertRaises(session.ProfileBusy):
+                await session.launch_and_attach(
+                    playwright,
+                    executable=r"C:\brave\brave.exe",
+                    engine="brave",
+                    directory=Path("C:/profile"),
+                )
+        self.assertEqual(wait.call_count, session._LAUNCH_ATTEMPTS)
+        self.assertEqual(spawn.call_count, session._LAUNCH_ATTEMPTS)
+        # Every attempt that produced nothing leaves this process behind if it is
+        # not ended, and a leftover Chromium holds the profile for the next room.
+        self.assertEqual(end.call_count, session._LAUNCH_ATTEMPTS)
 
     async def test_a_lock_that_clears_is_retried_until_the_browser_comes_up(self):
-        context = object()
-        playwright = self._playwright(self._locked(session._LAUNCH_ATTEMPTS - 1) + [context])
-        with mock.patch.object(session, "_LAUNCH_RETRY_SECONDS", 0), \
-                mock.patch.object(session, "_window_args", return_value=[]):
-            result = await session._launch_persistent(playwright, Path("C:/profile"))
-        self.assertIs(result, context)
-        self.assertEqual(
-            playwright.chromium.launch_persistent_context.await_count,
-            session._LAUNCH_ATTEMPTS,
+        playwright, browser = self._playwright()
+        context = browser.contexts[0]
+        with mock.patch.object(session, "launch_detached", return_value=mock.Mock()), \
+                mock.patch.object(
+                    session,
+                    "wait_for_devtools",
+                    side_effect=[session.ProfileBusy("busy")] * (session._LAUNCH_ATTEMPTS - 1)
+                    + [9333],
+                ) as wait, \
+                mock.patch.object(session, "terminate_process"), \
+                mock.patch.object(session, "_LAUNCH_RETRY_SECONDS", 0):
+            launched = await session.launch_and_attach(
+                playwright,
+                executable=r"C:\chrome\chrome.exe",
+                engine="chromium",
+                directory=Path("C:/profile"),
+            )
+        self.assertIs(launched.context, context)
+        self.assertIs(launched.browser, browser)
+        self.assertEqual(launched.port, 9333)
+        self.assertEqual(wait.call_count, session._LAUNCH_ATTEMPTS)
+        playwright.chromium.connect_over_cdp.assert_awaited_once_with(
+            "http://127.0.0.1:9333"
         )
 
-    async def test_a_lock_nobody_releases_is_given_up_on(self):
-        """Every extra attempt is time spent waiting for a correct refusal."""
-        playwright = self._playwright(self._locked(99))
-        with mock.patch.object(session, "_LAUNCH_RETRY_SECONDS", 0), \
-                mock.patch.object(session, "_window_args", return_value=[]):
-            with self.assertRaises(_Locked):
-                await session._launch_persistent(playwright, Path("C:/profile"))
-        self.assertEqual(
-            playwright.chromium.launch_persistent_context.await_count,
-            session._LAUNCH_ATTEMPTS,
-        )
+    async def test_a_timeout_is_not_retried(self):
+        """A browser that started and never published is still running.
 
-    async def test_anything_else_is_raised_on_the_first_attempt(self):
-        """A missing executable or a broken profile is not a lock, and waiting
-        three times for it is three quarters of a second of nothing."""
-        playwright = self._playwright([OSError("browser executable not found")])
-        with mock.patch.object(session, "_LAUNCH_RETRY_SECONDS", 0), \
-                mock.patch.object(session, "_window_args", return_value=[]):
-            with self.assertRaises(OSError):
-                await session._launch_persistent(playwright, Path("C:/profile"))
-        self.assertEqual(playwright.chromium.launch_persistent_context.await_count, 1)
-
-    async def test_the_launch_keeps_the_browser_defaults_and_no_viewport(self):
-        """The flags moved with the retry, and this is what keeps them here.
-
-        A source grep would go green while the flags were gone from the *call*;
-        this reads the arguments the launch actually received.
+        Retrying would launch a second one against the same profile -- so the
+        delay would buy a worse failure, not a recovery.
         """
-        context = object()
-        playwright = self._playwright([context])
-        with mock.patch.object(session, "_LAUNCH_RETRY_SECONDS", 0):
-            await session._launch_persistent(playwright, Path("C:/profile"))
+        playwright, _ = self._playwright()
+        with mock.patch.object(session, "launch_detached", return_value=mock.Mock()) as spawn, \
+                mock.patch.object(
+                    session, "wait_for_devtools", side_effect=session.LaunchTimeout("slow")
+                ), \
+                mock.patch.object(session, "terminate_process"):
+            with self.assertRaises(session.LaunchTimeout):
+                await session.launch_and_attach(
+                    playwright,
+                    executable=r"C:\chrome\chrome.exe",
+                    engine="chromium",
+                    directory=Path("C:/profile"),
+                )
+        self.assertEqual(spawn.call_count, 1)
 
-        _, kwargs = playwright.chromium.launch_persistent_context.await_args
-        args = kwargs["args"]
-        self.assertTrue(kwargs["no_viewport"])
-        self.assertEqual(kwargs["color_scheme"], "dark")
-        self.assertFalse(kwargs["accept_downloads"])
-        self.assertIn("--remote-debugging-port=0", args)
-        self.assertIn("--window-size=960,680", args)
-        self.assertIn("--disable-background-media-suspend", args)
-        # The directory is positional, so it is in the args tuple not the
-        # kwargs -- and compared as the code builds it, `str(Path(...))`, since
-        # a forward-slash literal comes back with the platform's separators.
+    async def test_an_attach_failure_ends_the_browser_it_started(self):
+        playwright, _ = self._playwright(attach_error=RuntimeError("protocol error"))
+        with mock.patch.object(session, "launch_detached", return_value=mock.Mock()), \
+                mock.patch.object(session, "wait_for_devtools", return_value=9333), \
+                mock.patch.object(session, "terminate_process") as end:
+            with self.assertRaises(ToolError):
+                await session.launch_and_attach(
+                    playwright,
+                    executable=r"C:\chrome\chrome.exe",
+                    engine="chromium",
+                    directory=Path("C:/profile"),
+                )
+        end.assert_called_once()
+
+    async def test_the_command_is_the_healthy_shape(self):
+        """A person's command line, not Playwright's.
+
+        `--remote-debugging-port` rather than `--remote-debugging-pipe` is the
+        whole point: the pipe is what makes the browser behave like an automation
+        client, and the port is what makes it behave like a browser somebody
+        opened. The *number* is explicit, never `0`: measured across two launch
+        shapes, the same command with `=0` stalled YouTube playback at ~40 s in
+        every run, and with an explicit number it played (see `free_debug_port`).
+        """
+        command = session.browser_command(
+            "brave",
+            r"C:\Brave\brave.exe",
+            Path("C:/Users/example/browser-profile-brave"),
+            extra_args=session._window_args(),
+            start_url="about:blank",
+        )
+        self.assertEqual(command[0], r"C:\Brave\brave.exe")
+        self.assertIn("--user-data-dir=C:\\Users\\example\\browser-profile-brave", command)
+        ports = [
+            argument for argument in command
+            if argument.startswith("--remote-debugging-port=")
+        ]
+        self.assertEqual(len(ports), 1)
+        self.assertTrue(ports[0].startswith("--remote-debugging-port="))
+        self.assertNotEqual(ports[0], "--remote-debugging-port=0")
+        self.assertNotIn("--remote-debugging-pipe", command)
+        self.assertIn("--window-size=960,680", command)
+        # Playwright used to pass these for us; the browser is OURS to size now.
+        self.assertIn("--disable-background-timer-throttling", command)
+        self.assertIn("--autoplay-policy=no-user-gesture-required", command)
+        self.assertEqual(command[-1], "about:blank")
+
+    def test_no_launch_ever_names_a_native_profile(self):
+        """Full isolation: `--profile-directory` is a native-profile flag.
+
+        A user-data directory of Sayu's own has only `Default` in it, and
+        naming any profile from the user's own browser here would quietly
+        recreate that directory. The flag is not merely omitted for this
+        call -- it is never produced at all.
+        """
+        command = session.browser_command(
+            "chromium", r"C:\chrome\chrome.exe", Path("C:/profile")
+        )
+        self.assertFalse(any(part.startswith("--profile-directory") for part in command))
+        self.assertEqual(command[-1], "about:blank")
+
+
+class BrowserEngineSelectionTests(unittest.TestCase):
+    def test_auto_prefers_installed_brave_and_falls_back_to_playwright_chromium(self):
         self.assertEqual(
-            playwright.chromium.launch_persistent_context.await_args.args[0],
-            str(Path("C:/profile")),
+            session._browser_engine_preference(None, "", brave_available=True),
+            "brave",
+        )
+        self.assertEqual(
+            session._browser_engine_preference(None, "", brave_available=False),
+            "chromium",
         )
 
-    async def test_the_profile_directory_is_passed_as_the_launch_target(self):
-        playwright = self._playwright([object()])
-        with mock.patch.object(session, "_LAUNCH_RETRY_SECONDS", 0), \
-                mock.patch.object(session, "_window_args", return_value=[]):
-            await session._launch_persistent(playwright, Path("D:/somewhere/else"))
+    def test_saved_choice_wins_over_environment(self):
+        document = {"desktop": {"browsers": {"personalEngine": "chromium"}}}
         self.assertEqual(
-            playwright.chromium.launch_persistent_context.await_args.args[0],
-            str(Path("D:/somewhere/else")),
+            session._browser_engine_preference(document, "brave", brave_available=True),
+            "chromium",
         )
+
+    def test_environment_is_used_when_the_saved_choice_is_absent(self):
+        self.assertEqual(
+            session._browser_engine_preference({}, "brave", brave_available=True),
+            "brave",
+        )
+
+    def test_an_unknown_choice_uses_auto_without_raising(self):
+        self.assertEqual(
+            session._browser_engine_preference(
+                {"desktop": {"browsers": {"personalEngine": "edge"}}},
+                "",
+                brave_available=False,
+            ),
+            "chromium",
+        )
+
+    def test_windows_brave_install_is_found_without_touching_a_profile(self):
+        with tempfile.TemporaryDirectory() as directory:
+            executable = (
+                Path(directory)
+                / "BraveSoftware"
+                / "Brave-Browser"
+                / "Application"
+                / "brave.exe"
+            )
+            executable.parent.mkdir(parents=True)
+            executable.touch()
+            with mock.patch.object(session.sys, "platform", "win32"), mock.patch.dict(
+                os.environ,
+                {
+                    "PROGRAMFILES": directory,
+                    "PROGRAMFILES(X86)": "",
+                    "LOCALAPPDATA": "",
+                    session.BRAVE_EXECUTABLE_VAR: "",
+                },
+                clear=False,
+            ):
+                self.assertEqual(session.brave_executable(), executable)
+
+    def test_each_engine_has_its_own_shared_endpoint(self):
+        with mock.patch.object(
+            session, "profile_dir", return_value=Path("C:/Sayu/browser-profile")
+        ):
+            self.assertEqual(
+                session._endpoint_file("brave"),
+                Path("C:/Sayu/browser-cdp-brave.txt"),
+            )
+            self.assertEqual(
+                session._endpoint_file("chromium"),
+                Path("C:/Sayu/browser-cdp.txt"),
+            )
+
+
+class ExplicitBrowserEngineTests(unittest.IsolatedAsyncioTestCase):
+    async def test_an_explicit_brave_choice_refuses_when_brave_is_missing(self):
+        browser = session._Browser()
+        with mock.patch.object(session, "_configured_browser_engine", return_value="brave"), \
+                mock.patch.object(session, "brave_executable", return_value=None):
+            with self.assertRaisesRegex(ToolError, "Brave is not installed"):
+                await browser._start(asyncio.get_running_loop())
+
+
+class OwnDirectoryTests(unittest.TestCase):
+    """Every engine launches into a directory of Sayu's own.
+
+    Full isolation (2026-11-04): the user's native Brave profiles are never
+    read, never held, and never joined against. Per engine, for the same
+    reason the endpoint files are ``browser-cdp.txt`` and
+    ``browser-cdp-brave.txt`` rather than one: two browsers cannot share a
+    user-data directory, and a settings switch that changes engines must not
+    turn the old engine's still-running browser into a lock on the new
+    engine's only directory.
+    """
+
+    def test_each_engine_has_its_own_directory_beside_the_other(self):
+        with mock.patch.dict(
+            os.environ, {session.PROFILE_VAR: ""}, clear=False
+        ), mock.patch.object(session.sys, "platform", "win32"), mock.patch.dict(
+            os.environ,
+            {"LOCALAPPDATA": "C:/Users/example/AppData/Local"},
+        ):
+            self.assertEqual(
+                session.profile_dir("chromium"),
+                Path("C:/Users/example/AppData/Local/sayuri/browser-profile"),
+            )
+            self.assertEqual(
+                session.profile_dir("brave"),
+                Path(
+                    "C:/Users/example/AppData/Local/sayuri/browser-profile-brave"
+                ),
+            )
+
+    def test_chromium_keeps_its_historical_path(self):
+        """An existing installation's profile survives the isolation change."""
+        with mock.patch.dict(
+            os.environ, {session.PROFILE_VAR: ""}, clear=False
+        ), mock.patch.object(session.sys, "platform", "win32"), mock.patch.dict(
+            os.environ,
+            {"LOCALAPPDATA": "C:/Users/example/AppData/Local"},
+        ):
+            self.assertEqual(
+                session.profile_dir(),
+                Path("C:/Users/example/AppData/Local/sayuri/browser-profile"),
+            )
+
+    def test_an_explicit_override_covers_whichever_engine_is_selected(self):
+        with mock.patch.dict(
+            os.environ, {session.PROFILE_VAR: "C:/Sayu/Browser"}
+        ):
+            self.assertEqual(session.profile_dir("brave"), Path("C:/Sayu/Browser"))
+            self.assertEqual(session.profile_dir("chromium"), Path("C:/Sayu/Browser"))
+
+
+class ProfileInUseTests(unittest.TestCase):
+    """The pre-launch question Windows does not answer through the launch."""
+
+    def test_a_directory_with_no_lock_file_is_free(self):
+        with tempfile.TemporaryDirectory() as directory:
+            self.assertFalse(session.profile_in_use(Path(directory)))
+
+    def test_a_stale_lock_file_is_removed_and_the_profile_is_free(self):
+        with tempfile.TemporaryDirectory() as directory:
+            lock = Path(directory) / "lockfile"
+            lock.write_text("", encoding="utf-8")
+            with mock.patch.object(session.os, "name", "nt"):
+                self.assertFalse(session.profile_in_use(Path(directory)))
+            self.assertFalse(lock.exists())
+
+    def test_a_held_lock_file_is_reported_as_in_use(self):
+        with tempfile.TemporaryDirectory() as directory:
+            lock = Path(directory) / "lockfile"
+            lock.write_text("", encoding="utf-8")
+            with mock.patch.object(session.os, "name", "nt"), \
+                    mock.patch.object(session.os, "remove", side_effect=OSError("sharing violation")):
+                self.assertTrue(session.profile_in_use(Path(directory)))
+
+    def test_posix_is_not_pre_checked(self):
+        """The POSIX singleton lock outlives a crashed browser, so presence is
+        not evidence; the launch that exits without an endpoint is, and that is
+        what `ProfileBusy` reports."""
+        with tempfile.TemporaryDirectory() as directory:
+            lock = Path(directory) / "SingletonLock"
+            lock.write_text("", encoding="utf-8")
+            with mock.patch.object(session.os, "name", "posix"):
+                self.assertFalse(session.profile_in_use(Path(directory)))
+            self.assertTrue(lock.exists())
+
+
+class OwnDirectoryLaunchTests(unittest.IsolatedAsyncioTestCase):
+    """The launch always targets a directory of Sayu's own, with no spare.
+
+    Full isolation (2026-11-04) removed the branch these older tests guarded:
+    a launch was routed to a *spare* directory whenever the first choice was
+    held, because the first choice could be the user's own Brave. Every launch
+    now targets one directory per engine that is hers; a held one with no
+    endpoint to join is a refusal about the browser *she* owns
+    (`MSG_OWN_PROFILE_HELD`), because nothing in this code shares a directory
+    with the user's browser any more.
+
+    What remains to test is the same three-facts shape as before: the launch
+    goes to *her* directory, the endpoint published is the engine's (so a later
+    process joins exactly as it would have), and a failure that is not a lock
+    is never answered with a second launch.
+    """
+
+    def _fake_playwright(self):
+        pw = mock.Mock()
+        pw.stop = mock.AsyncMock()
+        pw.chromium.executable_path = r"C:\chrome\chrome.exe"
+        manager = mock.Mock()
+        manager.start = mock.AsyncMock(return_value=pw)
+        return mock.Mock(return_value=manager), pw
+
+    def _fake_context(self):
+        context = mock.Mock()
+        context.pages = []
+        page = mock.Mock()
+        page.is_closed = mock.Mock(return_value=False)
+        context.new_page = mock.AsyncMock(return_value=page)
+        context.route = mock.AsyncMock()
+        context.on = mock.Mock()
+        return context, page
+
+    @staticmethod
+    def _launched(context, port: int = 9333) -> session._Launched:
+        return session._Launched(context, mock.Mock(), mock.Mock(), port)
+
+    async def test_brave_launches_on_sayuris_own_directory(self):
+        """One attempt, one directory, no profile flag. The user's Brave is
+        open or not; her launch never reads either way."""
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            context, page = self._fake_context()
+            launch = mock.AsyncMock(return_value=self._launched(context))
+            factory, _ = self._fake_playwright()
+            endpoint = root / "browser-cdp-brave.txt"
+            browser = session._Browser()
+            with mock.patch("playwright.async_api.async_playwright", factory), \
+                    mock.patch.object(session, "_configured_browser_engine", return_value="brave"), \
+                    mock.patch.object(
+                        session,
+                        "profile_dir",
+                        return_value=root / "sayuri" / "browser-profile-brave",
+                    ), \
+                    mock.patch.object(session, "_endpoint_file", return_value=endpoint), \
+                    mock.patch.object(session, "_read_endpoint", return_value=""), \
+                    mock.patch.object(session, "profile_in_use", return_value=False), \
+                    mock.patch.object(session, "launch_and_attach", launch), \
+                    mock.patch.object(session, "_publish_endpoint") as publish:
+                result = await browser._start(asyncio.get_running_loop())
+
+            self.assertIs(result, page)
+            self.assertEqual(launch.await_count, 1)
+            kwargs = launch.await_args.kwargs
+            self.assertEqual(
+                kwargs["directory"], root / "sayuri" / "browser-profile-brave"
+            )
+            # A launch always answers "which profile?" with none: the
+            # `--profile-directory` flag is native-profile debris and must not
+            # come back.
+            self.assertNotIn("profile_directory", kwargs)
+            publish.assert_called_once_with(9333, endpoint)
+
+    async def test_a_directory_held_with_no_endpoint_refuses_before_launching(self):
+        """Windows hands a second launch off and exits 0, so the check is
+        before the launch -- and the refusal names *her* directory."""
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            factory, _ = self._fake_playwright()
+            browser = session._Browser()
+            with mock.patch("playwright.async_api.async_playwright", factory), \
+                    mock.patch.object(session, "_configured_browser_engine", return_value="brave"), \
+                    mock.patch.object(session, "brave_executable", return_value=root / "brave.exe"), \
+                    mock.patch.object(
+                        session,
+                        "profile_dir",
+                        return_value=root / "sayuri" / "browser-profile-brave",
+                    ), \
+                    mock.patch.object(
+                        session, "_endpoint_file", return_value=root / "browser-cdp-brave.txt"
+                    ), \
+                    mock.patch.object(session, "_read_endpoint", return_value=""), \
+                    mock.patch.object(session, "profile_in_use", return_value=True), \
+                    mock.patch.object(session, "launch_and_attach") as launch:
+                with self.assertRaises(ToolError) as caught:
+                    await browser._start(asyncio.get_running_loop())
+
+            self.assertEqual(str(caught.exception), session.MSG_OWN_PROFILE_HELD)
+            launch.assert_not_called()
+
+    async def test_a_busy_launch_is_refused_as_hers_never_as_the_users(self):
+        """A launch whose process exits 0 with no endpoint: the classic
+        Windows hold. There is no spare to pivot to and no user instruction
+        to give -- the directory is hers, and the retry loop inside
+        `launch_and_attach` already paid its bounded patience."""
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            launch = mock.AsyncMock(side_effect=session.ProfileBusy("no endpoint"))
+            factory, _ = self._fake_playwright()
+            browser = session._Browser()
+            with mock.patch("playwright.async_api.async_playwright", factory), \
+                    mock.patch.object(session, "_configured_browser_engine", return_value="chromium"), \
+                    mock.patch.object(session, "profile_dir", return_value=root / "browser-profile"), \
+                    mock.patch.object(session, "_endpoint_file", return_value=root / "browser-cdp.txt"), \
+                    mock.patch.object(session, "_read_endpoint", return_value=""), \
+                    mock.patch.object(session, "profile_in_use", return_value=False), \
+                    mock.patch.object(session, "launch_and_attach", launch):
+                with self.assertRaises(ToolError) as caught:
+                    await browser._start(asyncio.get_running_loop())
+            self.assertEqual(launch.await_count, 1)
+            self.assertEqual(str(caught.exception), session.MSG_OWN_PROFILE_HELD)
+
+    async def test_a_failure_that_is_not_a_lock_is_not_launched_twice(self):
+        """A missing executable or a broken profile is not a lock, and opening
+        a second attempt for it would bury the real cause."""
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            launch = mock.AsyncMock(side_effect=OSError("browser executable not found"))
+            factory, _ = self._fake_playwright()
+            browser = session._Browser()
+            with mock.patch("playwright.async_api.async_playwright", factory), \
+                    mock.patch.object(session, "_configured_browser_engine", return_value="chromium"), \
+                    mock.patch.object(session, "profile_dir", return_value=root / "browser-profile"), \
+                    mock.patch.object(session, "_endpoint_file", return_value=root / "browser-cdp.txt"), \
+                    mock.patch.object(session, "_read_endpoint", return_value=""), \
+                    mock.patch.object(session, "profile_in_use", return_value=False), \
+                    mock.patch.object(session, "launch_and_attach", launch):
+                with self.assertRaises(ToolError) as caught:
+                    await browser._start(asyncio.get_running_loop())
+            self.assertEqual(launch.await_count, 1)
+            self.assertEqual(str(caught.exception), session.MSG_NOT_INSTALLED)
+
+    async def test_a_launch_that_never_published_is_not_retried_here(self):
+        """A timeout is not a lock, and the browser it started is still running.
+
+        A second launch would leave two windows; the honest sentence names the
+        timeout and nothing more opens.
+        """
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            launch = mock.AsyncMock(side_effect=session.LaunchTimeout("slow to start"))
+            factory, _ = self._fake_playwright()
+            browser = session._Browser()
+            with mock.patch("playwright.async_api.async_playwright", factory), \
+                    mock.patch.object(session, "_configured_browser_engine", return_value="chromium"), \
+                    mock.patch.object(session, "profile_dir", return_value=root / "browser-profile"), \
+                    mock.patch.object(session, "_endpoint_file", return_value=root / "browser-cdp.txt"), \
+                    mock.patch.object(session, "_read_endpoint", return_value=""), \
+                    mock.patch.object(session, "profile_in_use", return_value=False), \
+                    mock.patch.object(session, "launch_and_attach", launch):
+                with self.assertRaises(ToolError) as caught:
+                    await browser._start(asyncio.get_running_loop())
+            self.assertEqual(launch.await_count, 1)
+            self.assertEqual(str(caught.exception), "slow to start")
+
+
+class HeldEndpointRecoveryTests(unittest.IsolatedAsyncioTestCase):
+    """A held directory with no endpoint file is not a dead end.
+
+    Measured live: a launcher that died between starting its browser and
+    publishing `browser-cdp-brave.txt` left a browser alive on port 7021 with
+    three `about:blank` pages, no endpoint file anywhere, and a lock -- and
+    with no spare fallback left, every later `ensure()` refused
+    `MSG_OWN_PROFILE_HELD` forever. The recovery is the browser's own marker:
+    `DevToolsActivePort`, which every launch here writes into the very
+    directory it holds, read once and asked whether anything answers.
+    """
+
+    def _fake_playwright(self):
+        pw = mock.Mock()
+        pw.stop = mock.AsyncMock()
+        pw.chromium.executable_path = r"C:\chrome\chrome.exe"
+        manager = mock.Mock()
+        manager.start = mock.AsyncMock(return_value=pw)
+        return mock.Mock(return_value=manager), pw
+
+    def _fake_context(self):
+        context = mock.Mock()
+        context.pages = []
+        page = mock.Mock()
+        page.is_closed = mock.Mock(return_value=False)
+        context.new_page = mock.AsyncMock(return_value=page)
+        context.route = mock.AsyncMock()
+        context.on = mock.Mock()
+        return context, page
+
+    def test_a_live_marker_on_a_held_directory_is_the_port(self):
+        with tempfile.TemporaryDirectory() as raw:
+            directory = Path(raw)
+            marker = directory / "DevToolsActivePort"
+            marker.write_text("7021\n/devtools/browser/uuid\n", encoding="utf-8")
+            with mock.patch.object(
+                session, "_endpoint_alive", return_value=True
+            ) as alive:
+                port = session._held_browser_port(directory)
+        self.assertEqual(port, 7021)
+        alive.assert_called_once_with("http://127.0.0.1:7021")
+
+    def test_a_dead_marker_is_not_a_join_target(self):
+        """A crashed browser's marker outlives the browser; a dead port must
+        read as "no browser", which is the refusal, not a join that fails."""
+        with tempfile.TemporaryDirectory() as raw:
+            directory = Path(raw)
+            (directory / "DevToolsActivePort").write_text(
+                "7021\n/devtools/browser/uuid\n", encoding="utf-8"
+            )
+            with mock.patch.object(session, "_endpoint_alive", return_value=False):
+                self.assertEqual(session._held_browser_port(directory), 0)
+
+    def test_a_missing_or_malformed_marker_reads_as_none(self):
+        with tempfile.TemporaryDirectory() as raw:
+            empty = Path(raw)
+            self.assertEqual(session._held_browser_port(empty), 0)
+            marked = empty / "stale"
+            marked.mkdir()
+            (marked / "DevToolsActivePort").write_text(
+                "not-a-port\n", encoding="utf-8"
+            )
+            self.assertEqual(
+                session._held_browser_port(marked), 0
+            )
+
+    async def test_a_held_directory_with_a_live_marker_is_joined_not_refused(self):
+        """The measured failure, end to end: endpoint file absent, directory
+        held, browser alive on its own marker. `_start` must publish the
+        recovered endpoint and join -- not refuse, and never launch a second
+        browser against a locked directory."""
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            context, page = self._fake_context()
+            launch = mock.AsyncMock()
+            factory, pw = self._fake_playwright()
+            joined = mock.Mock()
+            joined.contexts = [context]
+            pw.chromium.connect_over_cdp = mock.AsyncMock(return_value=joined)
+            endpoint = root / "browser-cdp.txt"
+            browser = session._Browser()
+            with mock.patch("playwright.async_api.async_playwright", factory), \
+                    mock.patch.object(session, "_configured_browser_engine", return_value="chromium"), \
+                    mock.patch.object(session, "profile_dir", return_value=root / "browser-profile"), \
+                    mock.patch.object(session, "_endpoint_file", return_value=endpoint), \
+                    mock.patch.object(session, "_read_endpoint", return_value=""), \
+                    mock.patch.object(session, "_held_browser_port", return_value=7021), \
+                    mock.patch.object(session, "_publish_endpoint") as publish, \
+                    mock.patch.object(session, "profile_in_use", return_value=True), \
+                    mock.patch.object(session, "launch_and_attach", launch):
+                result = await browser._start(asyncio.get_running_loop())
+
+            self.assertIs(result, page)
+            publish.assert_called_once_with(7021, endpoint)
+            pw.chromium.connect_over_cdp.assert_awaited_once_with(
+                "http://127.0.0.1:7021"
+            )
+            # The join record is what keeps `release()` a guest's own teardown:
+            # closing this client must never close the browser another process
+            # still owns -- and the real `_join_cdp` set it, not a stub.
+            self.assertIs(browser._joined_browser, joined)
+            launch.assert_not_called()
+
+    async def test_a_busy_launch_with_a_recoverable_port_joins_it(self):
+        """`ProfileBusy`: our launcher handed off to a holder that came into
+        being after the head-of-function harvest. One more read of the
+        directory's own marker, and the join -- the launch that produced no
+        browser is erased entirely."""
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            context, page = self._fake_context()
+            launch = mock.AsyncMock(side_effect=session.ProfileBusy("handed off"))
+            factory, pw = self._fake_playwright()
+            joined = mock.Mock()
+            joined.contexts = [context]
+            pw.chromium.connect_over_cdp = mock.AsyncMock(return_value=joined)
+            endpoint = root / "browser-cdp.txt"
+            browser = session._Browser()
+            with mock.patch("playwright.async_api.async_playwright", factory), \
+                    mock.patch.object(session, "_configured_browser_engine", return_value="chromium"), \
+                    mock.patch.object(session, "profile_dir", return_value=root / "browser-profile"), \
+                    mock.patch.object(session, "_endpoint_file", return_value=endpoint), \
+                    mock.patch.object(session, "_read_endpoint", return_value=""), \
+                    mock.patch.object(session, "profile_in_use", return_value=False), \
+                    mock.patch.object(
+                        session, "_held_browser_port", side_effect=[0, 7021]
+                    ), \
+                    mock.patch.object(session, "_publish_endpoint") as publish, \
+                    mock.patch.object(session, "launch_and_attach", launch):
+                result = await browser._start(asyncio.get_running_loop())
+
+            self.assertIs(result, page)
+            publish.assert_called_once_with(7021, endpoint)
+            self.assertEqual(launch.await_count, 1)
+            pw.chromium.connect_over_cdp.assert_awaited_once_with(
+                "http://127.0.0.1:7021"
+            )
+
+    async def test_a_busy_launch_with_nothing_recoverable_still_refuses_as_hers(self):
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            launch = mock.AsyncMock(side_effect=session.ProfileBusy("handed off"))
+            factory, _ = self._fake_playwright()
+            browser = session._Browser()
+            with mock.patch("playwright.async_api.async_playwright", factory), \
+                    mock.patch.object(session, "_configured_browser_engine", return_value="chromium"), \
+                    mock.patch.object(session, "profile_dir", return_value=root / "browser-profile"), \
+                    mock.patch.object(session, "_endpoint_file", return_value=root / "browser-cdp.txt"), \
+                    mock.patch.object(session, "_read_endpoint", return_value=""), \
+                    mock.patch.object(session, "profile_in_use", return_value=False), \
+                    mock.patch.object(session, "_held_browser_port", return_value=0), \
+                    mock.patch.object(session, "launch_and_attach", launch):
+                with self.assertRaises(ToolError) as caught:
+                    await browser._start(asyncio.get_running_loop())
+            self.assertEqual(launch.await_count, 1)
+            self.assertEqual(str(caught.exception), session.MSG_OWN_PROFILE_HELD)
 
 
 class ScrollVerbTests(unittest.IsolatedAsyncioTestCase):
@@ -534,3 +1150,4 @@ class ShowToModelHistoryTests(unittest.TestCase):
 
 if __name__ == "__main__":  # pragma: no cover
     unittest.main()
+

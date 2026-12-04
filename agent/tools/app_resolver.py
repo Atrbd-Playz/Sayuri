@@ -5,7 +5,7 @@ actually reaches it: **given a name the user said out loud, what should happen -
 focus what is already open, or start a new one?** Those are different actions
 with different consequences, and answering the second when the first was right is
 how "open Krita" produces two Krita windows, and how "open Chrome" ends up
-alongside a browser Lumine started.
+alongside a browser Sayu started.
 
 ## The seven questions, in order
 
@@ -34,7 +34,7 @@ module is here to prevent:
 
 * the user's own Chrome / Edge / Firefox -- a desktop application;
 * any *other* installed browser;
-* Lumine's isolated Playwright browser -- not a program, it is a process this
+* Sayu's isolated Playwright browser -- not a program, it is a process this
   worker owns, and there is no window title to match on;
 * an installed PWA running in a browser-managed window, whose title looks like a
   web page rather than like a program.
@@ -80,7 +80,7 @@ try:
 except ImportError:  # running as a top-level script with agent/ on sys.path
     from runtime import verification  # type: ignore[no-redef]
 
-logger = logging.getLogger("lumine")
+logger = logging.getLogger("sayuri")
 
 # -- how long we wait for a window to appear ----------------------------------
 

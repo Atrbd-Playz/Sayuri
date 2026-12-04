@@ -54,7 +54,7 @@ import time
 from dataclasses import dataclass
 from typing import Callable, Iterable, Sequence
 
-logger = logging.getLogger("lumine")
+logger = logging.getLogger("sayuri")
 
 # -- entry kinds -------------------------------------------------------------
 
@@ -810,7 +810,7 @@ class AppIndex:
         thread = threading.Thread(
             target=self._run_slow,
             args=(ready, generation),
-            name="lumine-app-index-slow",
+            name="sayuri-app-index-slow",
             daemon=True,
         )
         thread.start()
@@ -917,3 +917,4 @@ def resolve(query: object) -> AppEntry | None:
 def reset() -> None:
     """Forget the cached index. Tests and nothing else call this."""
     _INDEX.forget()
+

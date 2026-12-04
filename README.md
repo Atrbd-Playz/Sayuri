@@ -1,6 +1,6 @@
 <div align="center">
-  <img src="lumine-ui/public/Lumine-GitHub-animated.gif" width="128" alt="Lumine">
-  <h1>Lumine</h1>
+  <img src="lumine-ui/public/Sayu-GitHub-animated.gif" width="128" alt="Sayu">
+  <h1>Sayu</h1>
   <p><strong>A local-first AI companion that lives on your desktop.</strong><br>
   Voice, memory and tools run on your own machine.</p>
 </div>
@@ -15,22 +15,22 @@
 
 ---
 
-Talk to it. It hears you, thinks, and answers out loud — and when a request needs
+Talk to it. It hears you, thinks, and answers out loud â€” and when a request needs
 hands, it reaches for them: a browser it drives, a program it opens, a message it
 drafts for your approval. When a request has more than one step, it plans the
 steps, checks each one actually happened, and tells you what is still uncertain.
 
 Everything runs on your own machine. The desktop app is a Tauri shell over a
-persistent Python LiveKit worker. There is no cloud backend of Lumine's own, and
+persistent Python LiveKit worker. There is no cloud backend of Sayu's own, and
 no API key ever reaches the webview.
 
-This is a working voice session with a real presentation around it — not a
+This is a working voice session with a real presentation around it â€” not a
 packaged product. See [Project Status](#project-status) before you install
 anything.
 
 ## Contents
 
-- [What Lumine Is](#what-lumine-is)
+- [What Sayu Is](#what-sayu-is)
 - [The North Star](#the-north-star)
 - [What She Can Do](#what-she-can-do)
 - [Screenshots](#screenshots)
@@ -48,18 +48,19 @@ anything.
 - [License](#license)
 - [Author](#author)
 
-## What Lumine Is
+## What Sayu Is
 
-Lumine is three processes and one conversation.
+Sayu is the short name for Sayuri, the companion's full persona name. She is
+three processes and one conversation.
 
 A **Tauri** desktop shell in **Rust** owns the window, the OS keyring and the
 lifecycle of a **Python** worker. That worker is a persistent LiveKit
 `AgentServer`; each conversation is a fresh room with its own `AgentSession`
-built from the profile you configured. Between them sits the **runtime** — the
+built from the profile you configured. Between them sits the **runtime** â€” the
 layer that decides whether a request needs one step or five, plans it, checks
 permission, executes it, reads the screen afterwards, and reports what is true
 rather than what went well. The **React** webview never talks to LiveKit's
-secrets — it asks Rust for a token and consumes high-level state events, so the
+secrets â€” it asks Rust for a token and consumes high-level state events, so the
 UI holds no provider knowledge at all.
 
 The default voice path is a single native-audio **Gemini Live** realtime model
@@ -68,7 +69,7 @@ preserved and still selectable.
 
 ## The North Star
 
-> **Lumine should feel like a companion living quietly on the computer, not an
+> **Sayu should feel like a companion living quietly on the computer, not an
 > application the user has to open.**
 >
 > She should sleep when not needed, hear when called, appear when addressed,
@@ -82,7 +83,7 @@ desktop window**:
 
 - **Always available, not always visible.** A resident runtime starts with Windows
   and stays hidden. The full UI opens only when asked for.
-- **One-shot commands.** "Hey Lumine, what's the weather?" is one interaction, not
+- **One-shot commands.** "Hey Sayuri, what's the weather?" is one interaction, not
   three turns.
 - **A transient island**, not a window. A small top-centre surface appears on wake
   and retracts when the conversation is over.
@@ -107,10 +108,10 @@ How far the code is from that, honestly and in detail, is in
 | "Open Notepad." | Resolves the name to one target, launches it, **waits for the window**, reports it opened |
 | "Open Chrome, search YouTube for *X*, play it, then start a 25-minute timer." | A **task**: routed, planned, executed step by step, each step observed afterwards, the whole thing cancelable |
 | "Send this WhatsApp message to Sayuri." | Resolves the contact, opens the chat, **types the text and reads it back out of the composer**, asks, sends, then confirms delivery from the message bubble |
-| "Has anyone replied in the Sayuri chat?" | Reads the chat — and asks once, out loud, because that grant lasts the rest of the conversation |
+| "Has anyone replied in the Sayuri chat?" | Reads the chat â€” and asks once, out loud, because that grant lasts the rest of the conversation |
 | "Play my vocal songs." | Matches the words you *said* against a real library, then opens **one ordered queue** rather than nine simultaneous launches |
 | "Click the save button." | Looks at the screen first, acts on a control it actually found, and re-reads before anything irreversible |
-| "Delete this file." | **Refused** — she has no verb that deletes a file. This is a decision, not a gap |
+| "Delete this file." | **Refused** â€” she has no verb that deletes a file. This is a decision, not a gap |
 
 ### And the habits that matter more than the verbs
 
@@ -131,11 +132,11 @@ Each row names the phase that delivers it.
 
 | Situation | Track |
 |---|---|
-| "Hey Lumine, what's the weather?" — one interaction, no window ever opens | companion Phase 1 |
+| "Hey Sayuri, what's the weather?" â€” one interaction, no window ever opens | companion Phase 1 |
 | A task survives the worker restarting underneath it | runtime Phase 3 |
 | A browser failure re-observes and recovers instead of claiming it worked | runtime Phase 4 |
 | "Read the notes file I keep in Documents." | runtime Phase 6 |
-| "Continue where we left off." — task and preference context, loaded selectively | runtime Phase 7 |
+| "Continue where we left off." â€” task and preference context, loaded selectively | runtime Phase 7 |
 | "Find something on my PC I half-remember." | runtime Phase 8 |
 | "Research this and tell me when you're done." | runtime Phase 9 |
 | She says something first, when it is worth saying | companion Phase 9 |
@@ -152,8 +153,8 @@ with its own design: a sage-green light theme and its dark counterpart.
 
 <table>
 <tr>
-<td width="50%"><img src="docs/images/home-light.png" alt="Lumine home in the light theme"></td>
-<td width="50%"><img src="docs/images/home-dark.png" alt="Lumine home in the dark theme"></td>
+<td width="50%"><img src="docs/images/home-light.png" alt="Sayu home in the light theme"></td>
+<td width="50%"><img src="docs/images/home-dark.png" alt="Sayu home in the dark theme"></td>
 </tr>
 <tr>
 <td><sub>Presence, call bar, weather, news, notes, transcript</sub></td>
@@ -170,7 +171,7 @@ with its own design: a sage-green light theme and its dark counterpart.
 </tr>
 <tr>
 <td><sub>All 17 tools, five categories, one switch each</sub></td>
-<td><sub>16 of 17 available — desktop control ships off</sub></td>
+<td><sub>16 of 17 available â€” desktop control ships off</sub></td>
 </tr>
 </table>
 
@@ -195,7 +196,7 @@ with its own design: a sage-green light theme and its dark counterpart.
 <td width="50%"><img src="docs/images/avatar-lab-dark.png" alt="Avatar Lab in dark"></td>
 </tr>
 <tr>
-<td><sub>27 emotions, eye construction, activity — driven by the same engine the home screen runs</sub></td>
+<td><sub>27 emotions, eye construction, activity â€” driven by the same engine the home screen runs</sub></td>
 <td><sub>&nbsp;</sub></td>
 </tr>
 </table>
@@ -229,7 +230,7 @@ with its own design: a sage-green light theme and its dark counterpart.
 ## Features
 
 **Voice and presence**
-- One persistent worker, one fresh session per conversation — the worker outlives the call.
+- One persistent worker, one fresh session per conversation â€” the worker outlives the call.
 - Native-audio realtime by default; the legacy VAD/STT/LLM/TTS cascade is still selectable.
 - Camera and screen input for models that declare those modalities, and a refusal with the real reason when the platform cannot.
 - An SVG avatar with a canonical 27-emotion vocabulary plus an `idle` state, an activity layer, cursor gaze, and barge-in.
@@ -237,21 +238,21 @@ with its own design: a sage-green light theme and its dark counterpart.
 **A runtime, not a tool bag**
 - A **task** for anything with two or more dependent steps: routed to the right environment, planned, executed step by step, and cancelled as a whole.
 - **Seven honest outcome states** for every side-effecting action, from *"we decided to"* to *"we read it afterwards and it changed."* Nothing implies success.
-- **Dependencies gate rather than order**, so a step runs when its prerequisites are real, and a blocked step is *skipped* rather than *failed* — "we never tried" is a different fact from "we tried and it did not work."
-- **Uncertain is a decision, not an accident.** When an outcome is genuinely unknown, a retry becomes something Lumine asks about rather than something she does.
+- **Dependencies gate rather than order**, so a step runs when its prerequisites are real, and a blocked step is *skipped* rather than *failed* â€” "we never tried" is a different fact from "we tried and it did not work."
+- **Uncertain is a decision, not an accident.** When an outcome is genuinely unknown, a retry becomes something Sayu asks about rather than something she does.
 - No retry loop, deliberately: a session that keeps trying a rate limit spends the quota it has left.
 
 **Seventeen tools, five categories**
-- *Web* — weather, news, search, plus two page drivers: one addressed by reference, one by what controls are called.
-- *Internal* — her own guidance, read on demand rather than preloaded into every turn.
-- *Media* — one folder you choose; a subfolder is a playlist.
-- *Messaging* — WhatsApp: chats, unread, messages, search, contact details, chat management, account verbs, and sending.
-- *Desktop* — find and open programs, arrange windows, drive the mouse and keyboard, and run a multi-step request end to end.
+- *Web* â€” weather, news, search, plus two page drivers: one addressed by reference, one by what controls are called.
+- *Internal* â€” her own guidance, read on demand rather than preloaded into every turn.
+- *Media* â€” one folder you choose; a subfolder is a playlist.
+- *Messaging* â€” WhatsApp: chats, unread, messages, search, contact details, chat management, account verbs, and sending.
+- *Desktop* â€” find and open programs, arrange windows, drive the mouse and keyboard, and run a multi-step request end to end.
 
 **Desktop control**
 - Mouse and keyboard for any application without a dedicated tool, through Windows UI Automation. Ships **off**; the Tools page card is the switch.
-- It refuses exactly two things: Lumine's own window, and password fields. Everything else runs.
-- "The screen" is never assumed to be the foreground window — while you are talking to her, the foreground window *is Lumine*.
+- It refuses exactly two things: Sayu's own window, and password fields. Everything else runs.
+- "The screen" is never assumed to be the foreground window â€” while you are talking to her, the foreground window *is Sayu*.
 
 **Messaging that asks first**
 - A send types the text into the chat and reads it back out of the composer *before* the approval question, so what you approve is on your own screen.
@@ -267,16 +268,16 @@ with its own design: a sage-green light theme and its dark counterpart.
 
 ```text
 React 19 + Vite  (webview)
-  │   Tauri commands + events — no LiveKit secret ever crosses this line
-  ▼
-Rust  (src-tauri)   agent_manager ─ credentials ─ settings_store ─ media
-  │   spawns the worker, injects keyring values one variable per slot,
-  │   re-emits its LUMINE_EVENT stdout stream as Tauri events
-  ▼
-Python  (agent/)   persistent AgentServer "lumine" ─ one AgentSession per room
-  │
-  ├── runtime/      router · task_model · task_engine · verification · permission_gate
-  └── tools/        17 gated tools across five categories
+  â”‚   Tauri commands + events â€” no LiveKit secret ever crosses this line
+  â–¼
+Rust  (src-tauri)   agent_manager â”€ credentials â”€ settings_store â”€ media
+  â”‚   spawns the worker, injects keyring values one variable per slot,
+  â”‚   re-emits its LUMINE_EVENT stdout stream as Tauri events
+  â–¼
+Python  (agent/)   persistent AgentServer "lumine" â”€ one AgentSession per room
+  â”‚
+  â”œâ”€â”€ runtime/      router Â· task_model Â· task_engine Â· verification Â· permission_gate
+  â””â”€â”€ tools/        17 gated tools across five categories
 ```
 
 | | Tauri shell | Python worker |
@@ -289,16 +290,16 @@ Python  (agent/)   persistent AgentServer "lumine" ─ one AgentSession per room
 
 The worker is **persistent**, not per-session: one process, one registration,
 many rooms. That is why a profile change takes effect on the next call without a
-restart, and why "the worker is running" is not the same statement as "Lumine is
-listening" — the UI reports those separately.
+restart, and why "the worker is running" is not the same statement as "Sayu is
+listening" â€” the UI reports those separately.
 
-**Stack:** Tauri 2 · React 19 · TypeScript 5.8 · Vite 7 · Tailwind CSS 4 ·
-Rust 2021 · Python 3.10–3.14 · LiveKit Agents 1.8 (Google, Groq, OpenAI, Silero,
-Cartesia plugins) · Playwright · UI Automation.
+**Stack:** Tauri 2 Â· React 19 Â· TypeScript 5.8 Â· Vite 7 Â· Tailwind CSS 4 Â·
+Rust 2021 Â· Python 3.10â€“3.14 Â· LiveKit Agents 1.8 (Google, Groq, OpenAI, Silero,
+Cartesia plugins) Â· Playwright Â· UI Automation.
 
-That is the architecture **today**. The companion runtime the vision describes —
+That is the architecture **today**. The companion runtime the vision describes â€”
 a resident process, a local wake listener, and a transient island in front of this
-UI — is designed in [`ARCHITECTURE.md`](ARCHITECTURE.md) and built in the phases
+UI â€” is designed in [`ARCHITECTURE.md`](ARCHITECTURE.md) and built in the phases
 of [`ROADMAP.md`](ROADMAP.md). This diagram will keep working when it lands: the
 worker's process separation, the keyring boundary and the event stream are all
 load-bearing under the target design, not scaffolding to be replaced.
@@ -309,14 +310,14 @@ The layer between "she understood the request" and "here is what actually
 happened." It is invisible to the user, which is the point.
 
 ```text
-request ──▶ router ──▶ plan ──▶ permission ──▶ execute ──▶ observe ──▶ verify
+request â”€â”€â–¶ router â”€â”€â–¶ plan â”€â”€â–¶ permission â”€â”€â–¶ execute â”€â”€â–¶ observe â”€â”€â–¶ verify
              pure      validated   one gate     one step     read it    report
              routing   no cycles    per verb     at a time    again      honestly
 ```
 
 | Module | Owns |
 |---|---|
-| `runtime/router.py` | Which environment a request belongs in — pure, over a request plus facts about the machine |
+| `runtime/router.py` | Which environment a request belongs in â€” pure, over a request plus facts about the machine |
 | `runtime/task_model.py` | `Task` and `Step`: dependencies, retry policy, cancellation |
 | `runtime/task_engine.py` | Deterministic progression, checkpoints, bounded concurrency |
 | `runtime/verification.py` | The seven-value vocabulary every side effect reports in |
@@ -330,7 +331,7 @@ around:
 
 - **The planner is a deterministic scenario table, not a model call.** A model
   asked to "keep calling tools until this is done" re-plans after every call, and
-  every re-plan is a chance to change its mind mid-sequence — which is how a
+  every re-plan is a chance to change its mind mid-sequence â€” which is how a
   browser opens twice.
 - **Freshness is a second reading, never a token.** "Click 7" only means something
   relative to a picture of the screen. A reference is refused when the screen has
@@ -345,15 +346,15 @@ phases, and the definition of done for finishing this layer properly.
 ## The Tool Registry
 
 `agent/tools/tools_registry.py` is the source of truth, and `agent/tool_catalog.py`
-prints the live list. Every tool has an action class — `read`, `act`, `sensitive`
-or `destructive` — that the saved config can only raise, never lower.
+prints the live list. Every tool has an action class â€” `read`, `act`, `sensitive`
+or `destructive` â€” that the saved config can only raise, never lower.
 
 | Tool | Category | What it does | Gate |
 | --- | --- | --- | --- |
 | `get_weather` | Web | Current conditions and a two-day forecast | auto |
 | `get_news` | Web | Recent headlines on a topic, or the top stories | auto |
 | `search_web` | Web | Looks something up; returns result titles only | auto |
-| `browse` | Web | Drives a page by reference — open, observe, act, back, forward, scroll, tab, close | ask |
+| `browse` | Web | Drives a page by reference â€” open, observe, act, back, forward, scroll, tab, close | ask |
 | `web_control` | Web | Drives a page by what its controls are called | ask |
 | `recall_persona` | Internal | Her own guidance for a delicate moment | auto |
 | `play_media` | Media | Finds and plays from the one folder you chose | auto |
@@ -364,13 +365,13 @@ or `destructive` — that the saved config can only raise, never lower.
 | `find_app` | Desktop | Names of installed programs. Opens nothing | auto |
 | `open_app` | Desktop | Starts an installed application by name | auto |
 | `manage_window` | Desktop | Lists, focuses, resizes and closes windows | ask |
-| `desktop_control` | Desktop | Mouse and keyboard in any application — **ships off** | ask |
+| `desktop_control` | Desktop | Mouse and keyboard in any application â€” **ships off** | ask |
 | `run_task` | Desktop | A multi-step request end to end, checking each step worked | ask |
 | `cancel_task` | Desktop | Stops the current task, including steps not yet started | auto |
 
 **The function tools stay as they are.** The approved direction is a canonical
-dotted capability namespace — `computer.click`, `browser.page.open`,
-`communication.send_message` — as the *authority* for policy keys and the Tools
+dotted capability namespace â€” `computer.click`, `browser.page.open`,
+`communication.send_message` â€” as the *authority* for policy keys and the Tools
 page, while these verb-parameterised tools stay the efficient *interface* the
 model is shown. The measured reason is in
 [ADR-0014](docs/decisions/0014-canonical-capability-namespace.md): the tool
@@ -384,7 +385,7 @@ schemas already cost ~4.7k tokens on every completion, and Gemini Live offers no
 | | |
 | --- | --- |
 | **OS** | Windows (verified). The code avoids Windows-only assumptions, but no other platform has been exercised. |
-| **Python** | 3.10 – 3.14. This is `livekit-agents` 1.8.3's own supported range, not a preference. |
+| **Python** | 3.10 â€“ 3.14. This is `livekit-agents` 1.8.3's own supported range, not a preference. |
 | **Node** | `20.19+` or `22.12+`, which is what Vite 7 asks for. |
 | **Rust** | Stable toolchain. On Windows, Visual Studio Build Tools with the C++ workload. |
 | **Accounts** | A LiveKit project (cloud or self-hosted) and a Google AI Studio API key. |
@@ -392,8 +393,8 @@ schemas already cost ~4.7k tokens on every completion, and Gemini Live offers no
 ### 1. Clone and set up Python
 
 ```powershell
-git clone https://github.com/Atrbd-Playz/Lumine-AI_Assistant.git
-cd Lumine-AI_Assistant
+git clone https://github.com/Atrbd-Playz/Sayu-AI_Assistant.git
+cd Sayu-AI_Assistant
 
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r agent\requirements.txt
@@ -415,13 +416,13 @@ values from two providers:
 
 | Variable | Where |
 | --- | --- |
-| `LIVEKIT_URL` | <https://cloud.livekit.io/> — `wss://…` for cloud |
-| `LIVEKIT_API_KEY` | Settings → API Keys, same project |
-| `LIVEKIT_API_SECRET` | Settings → API Keys, same project |
+| `LIVEKIT_URL` | <https://cloud.livekit.io/> â€” `wss://â€¦` for cloud |
+| `LIVEKIT_API_KEY` | Settings â†’ API Keys, same project |
+| `LIVEKIT_API_SECRET` | Settings â†’ API Keys, same project |
 | `GOOGLE_API_KEY` | <https://aistudio.google.com/apikey> |
 
-**Prefer the app.** Settings → AI → Providers writes each one into the OS
-keyring — Windows Credential Manager, macOS Keychain, Linux Secret Service — and
+**Prefer the app.** Settings â†’ AI â†’ Providers writes each one into the OS
+keyring â€” Windows Credential Manager, macOS Keychain, Linux Secret Service â€” and
 the Rust layer injects them into the worker process one variable per slot. That
 path never writes a secret to disk in this repository.
 
@@ -435,7 +436,7 @@ Copy-Item lumine-ui\.env.example lumine-ui\.env
 `agent/.env.example` ships with **every credential line empty**, and that is
 deliberate rather than tidiness. Every credential check in the product treats "the
 variable holds a non-empty string" as "you have this key", because telling a
-placeholder from a real key would cost a billable request. A shipped `your-…`
+placeholder from a real key would cost a billable request. A shipped `your-â€¦`
 placeholder therefore reads as a working credential: the setup gate says you are
 ready and the first turn is a `401`. An empty value is a real absence, and it
 leaves the line there to paste into.
@@ -450,7 +451,7 @@ Pop-Location
 ```
 
 That is the whole loop. The app starts the Python worker itself, waits until it
-registers with LiveKit, and injects the keyring credentials — so voice does not
+registers with LiveKit, and injects the keyring credentials â€” so voice does not
 depend on a process you remembered to start.
 
 ### If something looks wrong
@@ -463,21 +464,21 @@ depend on a process you remembered to start.
 - **Vite is on port 15173, strictly.** That is neither the Tauri-conventional
   `1420` nor Vite's own `5173`: Hyper-V and WSL redraw 100-port exclusion blocks
   inside the Windows dynamic port range on every boot (`1420` fell to
-  `1351–1450`, `5173` to `5156–5255`), and binding an excluded port fails with
+  `1351â€“1450`, `5173` to `5156â€“5255`), and binding an excluded port fails with
   `EACCES` rather than `EADDRINUSE`. Do not start a second Vite server there.
 - **Stop any standalone worker before testing settings changes.** LiveKit
   dispatches a room to exactly one agent, so a worker left registered as `lumine`
-  absorbs the next dispatch — which looks precisely like a broken worker. For
+  absorbs the next dispatch â€” which looks precisely like a broken worker. For
   debugging the worker on its own, run
   `.\.venv\Scripts\python.exe agent\agent.py dev` in a second terminal.
 
 ## Configuration
 
-Precedence is **saved `lumine.config.json` → `agent/.env` → catalog defaults**,
+Precedence is **saved `lumine.config.json` â†’ `agent/.env` â†’ catalog defaults**,
 resolved per key. The desktop app writes the document; a worker started outside
 Tauri still finds it.
 
-The settings that change what Lumine can do:
+The settings that change what Sayu can do:
 
 | Key | Default | What it decides |
 | --- | --- | --- |
@@ -486,14 +487,14 @@ The settings that change what Lumine can do:
 | `messaging.whatsapp.mode` | `deeplink` | `off`, `deeplink` (you press send), or `automation` |
 | `messaging.whatsapp.history` | `ask` | `off`, `ask` (once per conversation), or `auto` |
 | `media.enabled` | `on` | The music library capability |
-| `media.library` | — | The one folder she may read |
+| `media.library` | â€” | The one folder she may read |
 | `desktop.browsers` | asks | Whether "open a website" means your browser or hers |
-| `capabilities.<dotted>` | — | *Runtime Phase 1.* Canonical capability overrides, resolving before the legacy keys |
+| `capabilities.<dotted>` | â€” | *Runtime Phase 1.* Canonical capability overrides, resolving before the legacy keys |
 
 Two of those fail in **opposite** directions on purpose. `tools.<id>` only ever
 reduces authority, so an unrecognised value reads as `on`. `desktop.input` and
 `media.enabled` *grant* a capability, so an unrecognised value there reads as
-`off` and is reported as an error rather than a warning — falling through on a
+`off` and is reported as an error rather than a warning â€” falling through on a
 misspelling there would mean `LUMINE_ENABLE_MEDIA=enabled` turned it on, the exact
 inverse of what was meant.
 
@@ -505,7 +506,7 @@ Gemini.
 ## Testing
 
 ```powershell
-# Python — 66 test modules, 2232 tests
+# Python â€” 66 test modules, 2232 tests
 .\.venv\Scripts\python.exe -m unittest discover -s agent\tests -p "test_*.py"
 
 # A single test
@@ -514,7 +515,7 @@ Gemini.
 # Frontend typecheck and build
 Push-Location lumine-ui; npm run build; Pop-Location
 
-# Frontend contract checks — twelve of them
+# Frontend contract checks â€” twelve of them
 Push-Location lumine-ui; npm run check; Pop-Location
 
 # Rust
@@ -541,16 +542,16 @@ Live probes, for when you need to look at the real thing:
 
 | Document | What is in it |
 | --- | --- |
-| [`VISION.md`](VISION.md) | The product vision and the North Star — what Lumine is, what she is not, and the success criteria |
+| [`VISION.md`](VISION.md) | The product vision and the North Star â€” what Sayu is, what she is not, and the success criteria |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | The target runtime: nine layers, process model, lifecycle state machine, IPC, wake, island |
-| [`ROADMAP.md`](ROADMAP.md) | **Companion** phases 0–9 with observable exit criteria, and what each phase deliberately does not build |
-| [`docs/decisions/`](docs/decisions/) | Fourteen decision records — the choices, the alternatives refused, and what would reverse them |
+| [`ROADMAP.md`](ROADMAP.md) | **Companion** phases 0â€“9 with observable exit criteria, and what each phase deliberately does not build |
+| [`docs/decisions/`](docs/decisions/) | Fourteen decision records â€” the choices, the alternatives refused, and what would reverse them |
 
 ### The runtime
 
 | Document | What is in it |
 | --- | --- |
-| [`docs/agent-runtime/`](docs/agent-runtime/README.md) | **Runtime** track: goals, phases 0–10, and the definition of done |
+| [`docs/agent-runtime/`](docs/agent-runtime/README.md) | **Runtime** track: goals, phases 0â€“10, and the definition of done |
 | [`docs/agent-runtime/00-architecture-audit.md`](docs/agent-runtime/00-architecture-audit.md) | What already exists, what is genuinely missing, and the three class-resolution models |
 | [`docs/agent-runtime/01-capability-registry.md`](docs/agent-runtime/01-capability-registry.md) | **Phase 1, approved and ready to build** |
 | [`docs/decisions/0014`](docs/decisions/0014-canonical-capability-namespace.md) | Why dotted capability ids do not split the model-facing tools |
@@ -561,12 +562,12 @@ Live probes, for when you need to look at the real thing:
 | --- | --- |
 | [`docs/gap-audit.md`](docs/gap-audit.md) | The vision measured against the current code: gaps, conflicts, risks, open questions |
 | [`docs/plans/wave-1-always-on-runtime.md`](docs/plans/wave-1-always-on-runtime.md) | The detailed companion Phase 1 plan |
-| [`docs/ai-control-center.md`](docs/ai-control-center.md) | The AI Control Center decision record — credential slots, the catalog, why they are shaped that way |
+| [`docs/ai-control-center.md`](docs/ai-control-center.md) | The AI Control Center decision record â€” credential slots, the catalog, why they are shaped that way |
 | [`docs/voice-architecture.md`](docs/voice-architecture.md) | The process model and the full session lifecycle |
 | [`docs/livekit-integration.md`](docs/livekit-integration.md) | LiveKit specifics and the pieces that surprised us |
 | [`docs/desktop-control-testing.md`](docs/desktop-control-testing.md) | How to test desktop control, and how to read a failure rather than only that one happened |
 | [`AGENTS.md`](AGENTS.md) | Repository instructions and the load-bearing invariants |
-| [`agent/AGENTS.md`](agent/AGENTS.md) · [`lumine-ui/AGENTS.md`](lumine-ui/AGENTS.md) | Area-specific background for each half |
+| [`agent/AGENTS.md`](agent/AGENTS.md) Â· [`lumine-ui/AGENTS.md`](lumine-ui/AGENTS.md) | Area-specific background for each half |
 
 ## Project Status
 
@@ -576,20 +577,20 @@ Live probes, for when you need to look at the real thing:
 
 - [x] Persistent LiveKit worker with a per-room session, and a readiness gate that blocks until it registers
 - [x] **A real agent runtime**: pure routing, a validated task model, a deterministic executor, and a seven-value verification ladder
-- [x] **One permission gate** for every tool — voice and UI consent, 60-second expiry, session binding, SHA-256-digested audit
+- [x] **One permission gate** for every tool â€” voice and UI consent, 60-second expiry, session binding, SHA-256-digested audit
 - [x] Seventeen gated tools across five categories
 - [x] Two page drivers with real tab support, WhatsApp read / manage / send, desktop control through UI Automation, and a music library that queues a folder as one ordered list
-- [x] observe → act → observe → verify enforced on desktop, with a stale reference refused rather than followed
+- [x] observe â†’ act â†’ observe â†’ verify enforced on desktop, with a stale reference refused rather than followed
 - [x] AI Control Center: provider catalog, per-variable keyring slots, live probes, fail-closed setup gate
 - [x] An activity feed that survives a reload, and an appearance system with importable palettes
 - [x] 66 Python test modules (2232 tests) and twelve frontend contract checks
 
 ### Planned and documented
 
-- [x] [`docs/agent-runtime/`](docs/agent-runtime/README.md) — the runtime track's goals and all eleven phases
+- [x] [`docs/agent-runtime/`](docs/agent-runtime/README.md) â€” the runtime track's goals and all eleven phases
 - [x] Phase 0 architecture audit, complete
-- [x] **Phase 1 approved and ready to build** — the canonical capability registry
-- [ ] Phases 2–10 of the runtime track, and phases 1–9 of the companion track
+- [x] **Phase 1 approved and ready to build** â€” the canonical capability registry
+- [ ] Phases 2â€“10 of the runtime track, and phases 1â€“9 of the companion track
 
 ### Not built
 
@@ -612,13 +613,13 @@ Live probes, for when you need to look at the real thing:
 - [ ] **Tasks do not survive a restart.** `Task` is in memory; a worker restart loses
       an in-flight task silently. [Runtime Phase 3](docs/agent-runtime/03-persistent-task-store.md)
 - [ ] **No persistent memory or project context**, and by decision the GSD-style
-      `.lumine/projects/` layout was **rejected** — those describe a repo, not a
+      `.lumine/projects/` layout was **rejected** â€” those describe a repo, not a
       person's work. [Runtime Phase 7](docs/agent-runtime/05-capabilities-and-context.md#phase-7--selective-context-retrieval)
 - [ ] **No filesystem tools at all.** Read-only comes in
       [runtime Phase 6](docs/agent-runtime/05-capabilities-and-context.md#phase-6--read-only-filesystem);
       write and delete are not planned.
 - [ ] **Windows only in practice.** Cross-platform by intent, unverified anywhere else.
-- [ ] **No video output.** Lumine does not send frames back; the SVG avatar is the answer for now.
+- [ ] **No video output.** Sayu does not send frames back; the SVG avatar is the answer for now.
 
 Every one of those is a numbered phase in [`ROADMAP.md`](ROADMAP.md) or
 [`docs/agent-runtime/`](docs/agent-runtime/README.md), and the measurement behind
@@ -643,7 +644,7 @@ Run the Python suite, `npm run check` and `cargo check` first. There is no CI to
 do it for you yet.
 
 Most of the value of this repository is in `AGENTS.md`, which records *why* each
-piece is shaped the way it is — usually because the obvious version was tried and
+piece is shaped the way it is â€” usually because the obvious version was tried and
 measured first. A few invariants that fail quietly when broken:
 
 - **Ship a credential empty, never as a placeholder.** Every presence check in the
@@ -653,7 +654,7 @@ measured first. A few invariants that fail quietly when broken:
 - **Resolve a model-supplied path before comparing it** to an allowlist, or `..`
   and a symlink out walk straight through.
 - **A click inside a page is not a click.** An untrusted `element.click()` runs the
-  page's own listeners and none of the browser's defaults — it reported success and
+  page's own listeners and none of the browser's defaults â€” it reported success and
   did nothing, twelve times, before it was found.
 - **A `useSyncExternalStore` `getSnapshot` must return a cached value.** A selector
   that derives a new object or array will re-render forever and take the page
@@ -666,7 +667,7 @@ measured first. A few invariants that fail quietly when broken:
 
 ## License
 
-The source code is licensed under the Apache License 2.0 — see [LICENSE](LICENSE).
+The source code is licensed under the Apache License 2.0 â€” see [LICENSE](LICENSE).
 
 ```text
 Copyright 2026 Abdur Rahman Toha
@@ -678,16 +679,16 @@ License at
     http://www.apache.org/licenses/LICENSE-2.0
 ```
 
-The **Lumine name, logo, avatar artwork and written persona are not covered by
+The **Sayu name, logo, avatar artwork and written persona are not covered by
 the licence** and are not granted for reuse. The licence covers the source code.
 
 ## Author
 
-**Abdur Rahman Toha** — [@Atrbd-Playz](https://github.com/Atrbd-Playz)
+**Abdur Rahman Toha** â€” [@Atrbd-Playz](https://github.com/Atrbd-Playz)
 
 - Email: [abdurramantoha@gmail.com](mailto:abdurramantoha@gmail.com)
-- Issues and bugs: [github.com/Atrbd-Playz/Lumine-AI_Assistant/issues](https://github.com/Atrbd-Playz/Lumine-AI_Assistant/issues)
+- Issues and bugs: [github.com/Atrbd-Playz/Sayu-AI_Assistant/issues](https://github.com/Atrbd-Playz/Sayu-AI_Assistant/issues)
 
 <div align="center">
-  <img src="lumine-ui/public/Lumine-GitHub-animated.gif" width="96" alt="Lumine">
+  <img src="lumine-ui/public/Sayu-GitHub-animated.gif" width="96" alt="Sayu">
 </div>

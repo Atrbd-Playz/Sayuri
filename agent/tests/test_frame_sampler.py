@@ -330,7 +330,7 @@ class ContentTests(unittest.TestCase):
 
     def test_content_key_is_exact_about_one_pixel(self):
         # A sampled hash can miss a one-pixel change, and a missed change means
-        # a screen that moved while Lumine insists nothing happened.
+        # a screen that moved while Sayu insists nothing happened.
         base = Frame(data=b"\x00" * 64)
         changed = Frame(data=b"\x00" * 63 + b"\x01")
         self.assertNotEqual(content_key(base), content_key(changed))

@@ -179,7 +179,7 @@ def recall(topic: str) -> str:
 
 @function_tool()
 async def recall_persona(context: RunContext, topic: str) -> str:
-    """Look up how Lumine should handle something specific.
+    """Look up how Sayu should handle something specific.
 
     Read this only when you are unsure how to phrase or handle a particular
     moment — a delicate correction, showing emotion, switching language, how
@@ -194,7 +194,7 @@ async def recall_persona(context: RunContext, topic: str) -> str:
     if not cleaned:
         raise ToolError("Tell me what you need guidance on.")
 
-    # A read of Lumine's own file, so automatic by default -- consulted so a
+    # A read of Sayu's own file, so automatic by default -- consulted so a
     # settings entry for `recall_persona` has a gate to bite on, the same way
     # `search_web` and `get_news` do.
     await require_approval(
@@ -202,7 +202,7 @@ async def recall_persona(context: RunContext, topic: str) -> str:
         tool="recall_persona",
         action="read",
         action_class="read",
-        summary=f"Read Lumine's own guidance about {clip(topic, 60)}",
+        summary=f"Read Sayu's own guidance about {clip(topic, 60)}",
         target=cleaned,
     )
     return recall(topic)

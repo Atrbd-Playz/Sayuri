@@ -9,7 +9,7 @@ The obvious cheap wake implementation is: run speech-to-text on a window of audi
 and look for her name in the text.
 
 It fails in a way that is not a bug but an inevitability. Speech recognisers
-transcribe "Lumine" as `lumin`, `dumin`, `lumina`, `loomin`, `Lumen`, "looming",
+transcribe "Sayu" as `lumin`, `dumin`, `lumina`, `loomin`, `Lumen`, "looming",
 "a lumen" and a dozen other things, with a frequency that varies by accent,
 microphone, background noise and how far the user is sitting from the keyboard. A
 comparator built on those transcripts has an accuracy ceiling set by the recogniser
@@ -39,8 +39,8 @@ Requirements on the mechanism:
 - **Score, not boolean**, so a threshold is a configuration value rather than a
   constant buried in a port.
 - **Several invocation styles**, because people say several things:
-  `Hey Lumine` · `Lumine` · `Wake up Lumine` · `Wake Lumine` · `Arise, Lumine` ·
-  `Lumine, wake up`. One hard-coded phrase is a demo.
+  `Hey Sayuri` · `Sayu` · `Wake up Sayu` · `Wake Sayu` · `Arise, Sayu` ·
+  `Sayu, wake up`. One hard-coded phrase is a demo.
 - **A configurable threshold and a configurable phrase list**, in the settings
   document — because a user who cannot wake her has a product they cannot use, and
   a user on a noisy machine needs to loosen it without a rebuild.

@@ -81,8 +81,8 @@ const out = observe(GENERATION);
 // The generation is written onto the document rather than returned, so the stub
 // reports it back -- otherwise the stamp is unobservable and a test that claims
 // to check it is checking nothing.
-out.generation = Number(document.documentElement.getAttribute('data-lumine-gen'));
-out.stamped = nodes.filter((n) => n.hasOwnProperty('_attrs') && n.getAttribute('data-lumine-ref')).map((n) => n.getAttribute('data-lumine-ref'));
+out.generation = Number(document.documentElement.getAttribute('data-sayuri-gen'));
+out.stamped = nodes.filter((n) => n.hasOwnProperty('_attrs') && n.getAttribute('data-sayuri-ref')).map((n) => n.getAttribute('data-sayuri-ref'));
 process.stdout.write(JSON.stringify(out));
 """
 
@@ -205,7 +205,7 @@ const window = HAS_WINDOW ? {
 
 _LAYOUT_RUNNER = _LAYOUT_STUB + "\nconst observe = " + _JS_OBSERVE + "\n" + r"""
 const out = observe(GENERATION);
-out.stamped = nodes.filter((n) => n.getAttribute('data-lumine-ref')).map((n) => n.getAttribute('data-lumine-ref'));
+out.stamped = nodes.filter((n) => n.getAttribute('data-sayuri-ref')).map((n) => n.getAttribute('data-sayuri-ref'));
 process.stdout.write(JSON.stringify(out));
 """
 
@@ -227,7 +227,7 @@ def run_observe_laid_out(
     has_window: bool = True,
     generation: int = 7,
     url: str = "https://www.ryans.com/pc-power-km02w",
-    title: str = "KM-02W — Ryan's",
+    title: str = "KM-02W â€” Ryan's",
 ) -> dict:
     """The real `_JS_OBSERVE` over a stub that has geometry, at a scroll position."""
     script = (
@@ -289,7 +289,7 @@ PRODUCT_PAGE = [
             {
                 "tag": "A",
                 "attrs": {"href": "https://www.ryans.com/"},
-                "text": "Ryan's — Computer & Technology",
+                "text": "Ryan's â€” Computer & Technology",
                 "lines": [[5, 25]],
             },
         ],

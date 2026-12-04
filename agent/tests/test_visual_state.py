@@ -1,4 +1,4 @@
-"""What Lumine can currently see, how old it is, and what it refuses to say.
+"""What Sayu can currently see, how old it is, and what it refuses to say.
 
 Two distinctions carry the whole module, and both are the kind of thing that
 silently rots into the opposite of what was meant:

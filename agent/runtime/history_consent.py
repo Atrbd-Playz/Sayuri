@@ -1,6 +1,6 @@
 """Consent to read message history, once per conversation.
 
-Lumine could not read a chat's messages before this, and that was a promise
+Sayu could not read a chat's messages before this, and that was a promise
 rather than an accident: the tool docstrings, the Tools page card, and the
 repository instructions all said so. Almost everything people actually want from
 their WhatsApp, though, needs it -- "did Afia reply?", "what was that address
@@ -56,7 +56,7 @@ except ImportError:  # running as a top-level script with agent/ on sys.path
     # which is why `test_import_shapes.py` exists.
     from runtime.permission_gate import require_approval
 
-logger = logging.getLogger("lumine")
+logger = logging.getLogger("sayuri")
 
 #: Saved-document key, then the environment underneath it -- the same precedence
 #: every other setting in this product follows.

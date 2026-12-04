@@ -1,4 +1,4 @@
-# Lumine LiveKit integration
+# Sayu LiveKit integration
 
 ## Flow
 
@@ -12,11 +12,8 @@ LiveKit transcription events populate the existing conversation panel. Stable se
 
 ## Environment
 
-Frontend-safe `lumine-ui/.env`:
-
-```text
-VITE_LIVEKIT_URL=wss://your-project.livekit.cloud
-```
+There is no frontend `.env` to fill in. The address is read at run time, with the
+keys, from `agent/.env` (or the OS keyring, or the environment):
 
 Backend-only `agent/.env`:
 
@@ -36,7 +33,7 @@ For the preserved legacy profile, also set `GROQ_API_KEY`, `CARTESIA_API_KEY`, a
 
 Never use `VITE_` for a secret. Rotate any credentials that have been exposed outside the local environment.
 
-There is no `VITE_LIVEKIT_KEY`. The only frontend variable is `VITE_LIVEKIT_URL`. The Tauri `get_livekit_token` command invokes `agent/livekit_token.py` and keeps `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` out of the Vite bundle.
+There is no frontend variable, and no `VITE_LIVEKIT_KEY`. The Tauri `get_livekit_token` command invokes `agent/livekit_token.py`, which returns **both** the minted token and the `LIVEKIT_URL` it belongs to; the address is not a secret, but it is part of the same credential, so it is resolved where the keys are rather than compiled into the bundle at build time. `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` never leave the backend process.
 
 ## Run locally
 
@@ -77,7 +74,7 @@ Set `LUMINE_PYTHON_BIN` when Tauri should use a specific Python executable. Othe
 - **Gemini startup fails:** check `GOOGLE_API_KEY`, `GEMINI_MODEL`, and that `livekit-plugins-google>=1.8.2` is installed.
 - **Tool result missing from the UI:** confirm the worker publishes `tool_status` records on `lumine.tool`; tool failures should not disconnect the voice session.
 - **Token generation fails:** check backend-only variables and that the selected Python environment has `livekit-agents` installed.
-- **LiveKit URL missing:** set `VITE_LIVEKIT_URL` in `lumine-ui/.env` and restart Vite.
+- **LiveKit URL missing:** the address is read with the keys, so fix it where the keys are — `LIVEKIT_URL` in `agent/.env`, or in Settings → Providers. It is no longer a build-time variable, so rebuilding does not help and is not needed.
 - **Agent timeout:** confirm the worker is registered with the same LiveKit project and that the microphone participant can join the generated room.
 - **Replies stop mid-sentence:** compare the active interruption mode in the worker log with the settings dialog. `finish_response` uses Gemini `NO_INTERRUPTION` (or disables legacy interruption); `barge_in` permits provider VAD to cancel a response. The worker also emits `speech_finished`, `false_interruption`, `session_usage`, and `response_token_limit` diagnostics. Check those `LUMINE_EVENT` records and the browser console for `Audio attached`, `ended`, and `play_rejected` events before changing the token limit.
 - **No audio:** grant microphone permission to the browser/Tauri WebView and allow playback from the microphone click gesture.

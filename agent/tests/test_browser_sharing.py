@@ -40,16 +40,24 @@ class WindowGeometryTests(unittest.TestCase):
         self.assertIn("--window-size=960,680", joined)
         self.assertIn("--window-position=0,0", joined)
 
-    def test_the_browser_starts_dark_and_does_not_emulate_a_viewport(self):
+    def test_the_browser_starts_dark_and_is_launched_rather_than_played_back(self):
+        """The launch mode is the whole YouTube fix, so the source is checked.
+
+        `launch_and_attach` is the healthy shape: start Chromium as an ordinary
+        process and attach over a debugging *port*. `launch_persistent_context`
+        drove it over a pipe, and everything launched that way stalled playback at
+        ~40 s. A source assertion rather than a mock because this is about which
+        call is made at all -- the mocked tests above cover what happens afterwards.
+        """
         import inspect
 
-        source = inspect.getsource(session._launch_persistent)
-        self.assertIn("no_viewport=True", source)
-        self.assertIn('color_scheme="dark"', source)
+        source = inspect.getsource(session._Browser._start)
+        self.assertIn("launch_and_attach(", source)
+        self.assertNotIn("launch_persistent_context(", source)
         flags = " ".join(session._window_args())
         self.assertIn("--force-dark-mode", flags)
         self.assertIn("--disable-background-media-suspend", flags)
-        self.assertIn("_launch_persistent(", inspect.getsource(session._Browser._start))
+        self.assertNotIn("--remote-debugging-pipe", flags)
 
 
 class SharedBrowserTests(unittest.TestCase):
@@ -138,7 +146,7 @@ class SharedBrowserTests(unittest.TestCase):
     def test_a_genuinely_held_lock_is_refused_and_a_stale_one_is_not(self):
         """The case sharing cannot help, and the two that look identical on disk.
 
-        Somebody's own Chromium, or a crashed Lumine holding a lock nobody will
+        Somebody's own Chromium, or a crashed Sayu holding a lock nobody will
         release -- there is no endpoint, so connecting is not an option. That has to
         be told apart from a **stale** lockfile left behind by a crash, which is the
         common case and must be cleaned up rather than refused forever.
@@ -243,9 +251,28 @@ class GuestTests(unittest.TestCase):
 
         source = inspect.getsource(session._Browser._close_remote)
         early = source.index("if shared:")
-        forget = source.index("_forget_endpoint()")
+        forget = source.index("_forget_endpoint(endpoint_path)")
         self.assertLess(early, forget)
         self.assertIn("return", source[early:forget])
+
+    def test_an_owner_cleans_up_its_engine_specific_endpoint(self):
+        import asyncio
+
+        endpoint = Path("C:/Sayu/browser-cdp-brave.txt")
+        context = mock.AsyncMock()
+        playwright = mock.AsyncMock()
+        with mock.patch.object(session, "_endpoint_alive", return_value=False), mock.patch.object(
+            session, "_forget_endpoint"
+        ) as forget:
+            asyncio.run(
+                session._Browser._close_remote(
+                    context,
+                    playwright,
+                    shared=False,
+                    endpoint_path=endpoint,
+                )
+            )
+        forget.assert_called_once_with(endpoint)
 
 
 if __name__ == "__main__":  # pragma: no cover

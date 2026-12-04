@@ -28,10 +28,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 AGENT = ROOT / "agent"
-AGENT_NAME = "lumine"
+AGENT_NAME = "sayuri"
 READY_TIMEOUT = 90.0
 JOIN_TIMEOUT = 90.0
-LOG = Path(tempfile.gettempdir()) / "lumine-broken-stdout.log"
+LOG = Path(tempfile.gettempdir()) / "sayuri-broken-stdout.log"
 
 
 async def main() -> int:
@@ -71,7 +71,7 @@ async def main() -> int:
         if not registered:
             return 1
 
-        room = f"lumine-broken-stdout-{uuid.uuid4().hex[:8]}"
+        room = f"sayuri-broken-stdout-{uuid.uuid4().hex[:8]}"
         lk = api.LiveKitAPI()
         try:
             await lk.room.create_room(api.CreateRoomRequest(name=room))
@@ -116,7 +116,7 @@ async def main() -> int:
     finally:
         # Kill the whole tree. LiveKit runs each job in a child process, and that
         # child outlives a plain terminate of the parent -- which then stays
-        # registered as `lumine` and quietly absorbs the next run's dispatches.
+        # registered as `sayuri` and quietly absorbs the next run's dispatches.
         # Cost an hour of chasing a "regression" that was a leftover process.
         _kill_tree(proc)
         log_handle.close()
@@ -161,3 +161,4 @@ def _kill_tree(proc: subprocess.Popen) -> None:
 
 if __name__ == "__main__":
     raise SystemExit(asyncio.run(main()))
+

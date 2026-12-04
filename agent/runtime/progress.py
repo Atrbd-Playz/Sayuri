@@ -1,6 +1,6 @@
 """A tool narrating what it is doing, while it is doing it.
 
-A voice turn has one channel and it is already busy. Lumine says a sentence, calls
+A voice turn has one channel and it is already busy. Sayu says a sentence, calls
 a tool, and the user hears *nothing at all* until the tool returns -- so a request
 that takes four seconds is four seconds of a companion who has gone quiet, which
 reads as a broken microphone rather than as work in progress. The
@@ -44,12 +44,12 @@ try:
 except ImportError:  # running as a top-level script with agent/ on sys.path
     import runtime.latency as latency  # type: ignore[no-redef]
 
-logger = logging.getLogger("lumine")
+logger = logging.getLogger("sayuri")
 
 #: The topic the step records travel on, alongside the tool statuses they sit
-#: between. Separate from `lumine.permission` so a progress row can never be
+#: between. Separate from `sayuri.permission` so a progress row can never be
 #: mistaken for something the app is expected to answer.
-TOPIC = "lumine.tool"
+TOPIC = "sayuri.tool"
 
 #: The status a step carries. Distinct from `started`/`completed`/`failed`, which
 #: bracket the whole call: a step is neither an endpoint nor an outcome, and
@@ -128,7 +128,7 @@ def _session_of(context: Any) -> Any:
 
 def _clip(value: object) -> str:
     text = " ".join(str(value or "").split())
-    return text if len(text) <= MAX_STEP_MESSAGE else text[: MAX_STEP_MESSAGE - 1] + "…"
+    return text if len(text) <= MAX_STEP_MESSAGE else text[: MAX_STEP_MESSAGE - 1] + "â€¦"
 
 
 def build_step_record(

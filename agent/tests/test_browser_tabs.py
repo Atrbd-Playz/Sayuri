@@ -12,7 +12,7 @@ by the model.
 
 **A tab keeps its references while another tab is in use.** This is the half
 that is easy to get wrong and impossible to notice. References are stamped into
-the document that minted them (`data-lumine-gen`) and every action compares
+the document that minted them (`data-sayuri-gen`) and every action compares
 against that stamp. With one counter for the whole browser, opening a second tab
 moves the counter, so the *first* tab's perfectly good references suddenly read
 as stale and every action on it is refused -- the model is told to observe a page
@@ -128,6 +128,19 @@ class TabRequestTests(unittest.TestCase):
         self.assertEqual(actions.parse_tab_request("switch 3"), ("switch", "3"))
         self.assertEqual(actions.parse_tab_request("close two"), ("close", "2"))
 
+    def test_a_page_title_or_site_name_switches_without_a_number(self):
+        for said, want in (
+            ("switch to the YouTube tab", ("switch", "title:YouTube")),
+            ("could you switch to the YouTube tab", ("switch", "title:YouTube")),
+            ("please close the Music tab", ("close", "title:Music")),
+            ("go to the Spotify tab", ("switch", "title:Spotify")),
+            ("open the Gmail tab", ("switch", "title:Gmail")),
+            ("close the Music tab", ("close", "title:Music")),
+            ("tab named YouTube", ("switch", "title:YouTube")),
+        ):
+            with self.subTest(said=said):
+                self.assertEqual(actions.parse_tab_request(said), want)
+
     def test_close_takes_an_optional_target(self):
         self.assertEqual(actions.parse_tab_request("close"), ("close", ""))
         self.assertEqual(actions.parse_tab_request("close 2"), ("close", "2"))
@@ -172,19 +185,90 @@ class TabRequestTests(unittest.TestCase):
 
 
 class TabRegistryTests(unittest.IsolatedAsyncioTestCase):
-    async def test_joining_does_not_navigate_an_existing_page_to_blank(self):
+    async def test_a_unique_site_name_switches_to_its_tab(self):
+        youtube = FakePage("https://www.youtube.com/")
+        youtube.title = mock.AsyncMock(return_value="YouTube")
+        other = FakePage("https://example.com/")
+        other.title = mock.AsyncMock(return_value="Example")
+        browser = _browser_with(youtube, other)
+
+        result = await browser.switch_tab("title:youtube")
+
+        self.assertEqual(result["url"], "https://www.youtube.com/")
+        self.assertEqual(browser._page, youtube)
+
+    async def test_an_ambiguous_site_name_asks_for_a_title_not_a_number(self):
+        first = FakePage("https://www.youtube.com/watch?v=one")
+        first.title = mock.AsyncMock(return_value="First video - YouTube")
+        second = FakePage("https://www.youtube.com/watch?v=two")
+        second.title = mock.AsyncMock(return_value="Second video - YouTube")
+        browser = _browser_with(first, second)
+
+        with self.assertRaisesRegex(ToolError, "page title or site"):
+            await browser._resolve_target("title:youtube")
+
+    async def test_a_missing_tab_name_suggests_a_page_title_or_site(self):
+        browser = _browser_with(FakePage("https://example.com/"))
+
+        with self.assertRaisesRegex(ToolError, "name a page title or site"):
+            await browser._resolve_target("title:spotify")
+
+    async def test_joining_borrows_the_tab_in_use_instead_of_opening_a_blank(self):
+        # The reported bug: a join manufactured an about:blank tab, Chromium
+        # put it in front, and a read-first call left it blank and visible
+        # with nobody to navigate it ("she opens the browser but the tabs
+        # are blank"). A join borrows the tab in use and creates nothing.
         existing = FakePage("https://www.youtube.com/")
-        new_page = FakePage()
         context = SimpleNamespace(
             pages=[existing],
-            new_page=mock.AsyncMock(return_value=new_page),
+            new_page=mock.AsyncMock(return_value=FakePage()),
         )
 
         selected = await session._joined_start_page(context)
 
-        self.assertIs(selected, new_page)
+        self.assertIs(selected, existing)
         self.assertEqual(existing.url, "https://www.youtube.com/")
         self.assertEqual(existing.navigations, [])
+        context.new_page.assert_not_awaited()
+
+    async def test_joining_borrows_the_most_recent_page_not_the_first(self):
+        first = FakePage("https://one.example/")
+        latest = FakePage("https://two.example/")
+        context = SimpleNamespace(
+            pages=[first, latest],
+            new_page=mock.AsyncMock(),
+        )
+
+        selected = await session._joined_start_page(context)
+
+        self.assertIs(selected, latest)
+        context.new_page.assert_not_awaited()
+
+    async def test_joining_never_borrows_the_whatsapp_tab(self):
+        # The consent-gated messaging surface must not become a generic work
+        # tab: observe would read messages around messaging.whatsapp.history.
+        work = FakePage("https://www.youtube.com/")
+        whatsapp = FakePage("https://web.whatsapp.com/")
+        context = SimpleNamespace(
+            pages=[work, whatsapp],
+            new_page=mock.AsyncMock(),
+        )
+
+        selected = await session._joined_start_page(context)
+
+        self.assertIs(selected, work)
+        context.new_page.assert_not_awaited()
+
+    async def test_a_whatsapp_only_browser_gets_a_tab_of_its_own(self):
+        made = FakePage()
+        context = SimpleNamespace(
+            pages=[FakePage("https://web.whatsapp.com/")],
+            new_page=mock.AsyncMock(return_value=made),
+        )
+
+        selected = await session._joined_start_page(context)
+
+        self.assertIs(selected, made)
         context.new_page.assert_awaited_once_with()
 
     async def test_joining_reuses_an_existing_blank_tab(self):

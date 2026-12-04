@@ -1,4 +1,4 @@
-"""The structured task Lumine executes, and the state machine that moves it.
+"""The structured task Sayu executes, and the state machine that moves it.
 
 A *task* is the user's objective plus an ordered set of *steps*, each one a tool
 call with its dependencies, its retry policy and its completion criterion. The

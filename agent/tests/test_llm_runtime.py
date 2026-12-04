@@ -148,6 +148,11 @@ class ToolPolicyTests(unittest.TestCase):
     def test_policy_limits_one_tool_per_reply(self):
         self.assertIn("at most one tool per reply", TOOL_USAGE_POLICY)
 
+    def test_policy_offers_a_safe_alternative_after_failure(self):
+        self.assertIn("offer one safe,", TOOL_USAGE_POLICY)
+        self.assertIn("Never repeat the failed action", TOOL_USAGE_POLICY)
+        self.assertIn("or bypass a refusal or denied approval", TOOL_USAGE_POLICY)
+
     def test_the_policy_keeps_the_browser_verbs_small(self):
         # Two things the model will get wrong without being told, both of which
         # cost a turn each time it does.
@@ -163,6 +168,10 @@ class ToolPolicyTests(unittest.TestCase):
         # turn of the conversation.
         self.assertIn("for_model", TOOL_USAGE_POLICY)
         self.assertIn("describe only what is in the picture", TOOL_USAGE_POLICY)
+
+    def test_screenshots_are_a_fallback_when_structured_page_text_is_insufficient(self):
+        self.assertIn("skip it when the text already told you what you needed", TOOL_USAGE_POLICY)
+        self.assertIn("A canvas, map or chart has no text", TOOL_USAGE_POLICY)
 
     def test_policy_asks_for_short_spoken_replies(self):
         self.assertIn("one or two short sentences", TOOL_USAGE_POLICY)
@@ -180,10 +189,10 @@ class ToolPolicyTests(unittest.TestCase):
 class AgentInstructionsTests(unittest.TestCase):
     def test_lumine_agent_carries_the_policy(self):
         try:
-            from agent.agent import Lumine
+            from agent.agent import Sayu
         except Exception as exc:  # pragma: no cover - import-time environments
             self.skipTest(f"agent module unavailable: {exc}")
-        instructions = Lumine().instructions
+        instructions = Sayu().instructions
         self.assertIn("Tool use", instructions)
         self.assertIn("at most one tool per reply", instructions)
 
@@ -201,10 +210,10 @@ class VisionInstructionPushTests(IsolatedAsyncioTestCase):
     @staticmethod
     def _lumine(visual):
         try:
-            from agent.agent import Lumine
+            from agent.agent import Sayu
         except Exception as exc:  # pragma: no cover - import-time environments
             raise unittest.SkipTest(f"agent module unavailable: {exc}")
-        return Lumine(tools=[], visual=visual)
+        return Sayu(tools=[], visual=visual)
 
     @staticmethod
     def _visual():
@@ -279,10 +288,10 @@ class VisionInstructionPushTests(IsolatedAsyncioTestCase):
         # there is nothing to say -- and saying it would be a push whose only
         # content is that nothing is happening.
         try:
-            from agent.agent import Lumine
+            from agent.agent import Sayu
         except Exception as exc:  # pragma: no cover - import-time environments
             self.skipTest(f"agent module unavailable: {exc}")
-        agent = Lumine(tools=[], visual=None)
+        agent = Sayu(tools=[], visual=None)
 
         self.assertFalse(await agent.sync_vision_instructions())
         self.assertNotIn("[vision]", agent.instructions)

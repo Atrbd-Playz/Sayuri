@@ -97,7 +97,7 @@ class RejectedProfileReportingTests(unittest.TestCase):
 
         publisher = RecordingPublisher()
         _publish_setup_notice(publisher, "Profile 'Pipeline' needs a Groq key", "Add it.")
-        self.assertEqual(publisher.topics, ["lumine.notice"])
+        self.assertEqual(publisher.topics, ["sayuri.notice"])
         self.assertEqual(publisher.records[0]["title"], "Profile 'Pipeline' needs a Groq key")
 
         class Broken:
@@ -288,6 +288,10 @@ class GeminiFactoryTests(unittest.TestCase):
 
 
 class LegacyFactoryTests(unittest.TestCase):
+    def setUp(self):
+        from agent.pipeline.pipeline_factory import clear_stage_cache
+        clear_stage_cache()
+
     def test_interruption_mode_is_applied_without_provider_network_calls(self):
         recorded: dict[str, dict] = {}
 
@@ -353,7 +357,7 @@ class ToolEventBridgeTests(unittest.TestCase):
             )
         )
 
-        self.assertEqual(publisher.topics, ["lumine.tool", "lumine.tool"])
+        self.assertEqual(publisher.topics, ["sayuri.tool", "sayuri.tool"])
         self.assertEqual([record["status"] for record in publisher.records], ["started", "completed"])
         self.assertEqual(publisher.records[1]["name"], "open_app")
         self.assertIn("Opening Notepad", str(publisher.records[0]["message"]))
@@ -484,3 +488,4 @@ class AppLauncherTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

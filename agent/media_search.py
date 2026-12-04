@@ -1,6 +1,6 @@
 """Rank a music library against a typed query.
 
-The Settings screen's search box and Lumine's own matching **must** agree, and the
+The Settings screen's search box and Sayu's own matching **must** agree, and the
 only way to guarantee that is for both to call one matcher. So this is a thin CLI
 around `tools.media.match.rank` -- it holds no ranking logic of its own, and there
 is no second implementation here to drift.
@@ -38,7 +38,7 @@ HARD_LIMIT = 100
 def tighten(ranked: list, limit: int, *, floor_ratio: float = 0.75) -> list:
     """Drop results far below the best one, so the list stays a list.
 
-    **This is the search box's rule and not Lumine's.** She gets every match,
+    **This is the search box's rule and not Sayu's.** She gets every match,
     because "play every vocal song" is a request for all nine and the voice path
     answers it in one call. A person typing into a box is looking at a list, and a
     list of nine rows where one is the answer and eight are merely *related* is a

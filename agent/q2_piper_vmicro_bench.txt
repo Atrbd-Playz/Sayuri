@@ -1,0 +1,68 @@
+======================================================================
+q2_piper_vmicro_bench — Piper TTS → sherpa-onnx KWS
+  Piper:    G:\Project\Lumine-AI_Assistant\agent\wake\piper\piper\piper.exe
+  Voice:    en_US-ryan-high.onnx
+  Model:    sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01
+  Keywords: G:\Project\Lumine-AI_Assistant\agent\wake\keywords_sayuri.txt
+  Score=2.0  Threshold=0.05
+  Live mic: device index 10
+======================================================================
+
+[1] Synthesising clips with Piper...
+  [synth ] "Hey Say-ree, what's the weather?" → pos_hey_say-ree_whats_the_weather.wav
+  [synth ] 'Hey Say-ree' → pos_hey_say-ree.wav
+  [synth ] 'Hey Say-ree, play some music' → pos_hey_say-ree_play_some_music.wav
+  [cached] pos_hey_sayuri.wav
+  [synth ] 'OK Say-ree' → pos_ok_say-ree.wav
+  [cached] neg_hey_siri_set_a_timer.wav
+  [synth ] 'Hey Seri' → neg_hey_seri.wav
+  [cached] neg_what_is_the_capital_of_france.wav
+  [cached] neg_play_some_music_please.wav
+  [cached] neg_open_the_browser.wav
+  [cached] neg_hey_google_turn_off_the_lights.wav
+
+[2] Building keyword spotter...
+  Spotter ready in 8860 ms
+
+[3] File-mode detection (no playback):
+  Phrase                                        IsPos  FileHit    Keyword
+  --------------------------------------------- ------ ---------- --------------------
+  Hey Say-ree, what's the weather?              Y      True       'HEY SAY REE'  ✓
+  Hey Say-ree                                   Y      True       'HEY SAY REE'  ✓
+  Hey Say-ree, play some music                  Y      True       'HEY SAY REE'  ✓
+  Hey Sayuri                                    Y      False      '—'  ✗
+  OK Say-ree                                    Y      False      '—'  ✗
+  Hey Siri, set a timer                         N      False      '—'  ✓
+  Hey Seri                                      N      False      '—'  ✓
+  What is the capital of France?                N      False      '—'  ✓
+  Play some music please                        N      False      '—'  ✓
+  Open the browser                              N      False      '—'  ✓
+  Hey Google, turn off the lights               N      False      '—'  ✓
+
+  File-mode: 3/5 positives hit, 0/6 false accepts
+
+[4] Live virtual-mic round-trip (mic index 10):
+  Make sure AudioRelay / Virtual Mic is set as the loopback target.
+  Phrase                                        IsPos  LiveHit    Keyword
+  --------------------------------------------- ------ ---------- --------------------
+  Hey Say-ree, what's the weather?              Y      True       'HEY SAY REE'  ✓
+  Hey Say-ree                                   Y      True       'HEY SAY REE'  ✓
+  Hey Say-ree, play some music                  Y      True       'HEY SAY REE'  ✓
+  Hey Sayuri                                    Y      False      '—'  ✗
+  OK Say-ree                                    Y      False      '—'  ✗
+  Hey Siri, set a timer                         N      False      '—'  ✓
+  Hey Seri                                      N      False      '—'  ✓
+  What is the capital of France?                N      False      '—'  ✓
+  Play some music please                        N      False      '—'  ✓
+  Open the browser                              N      False      '—'  ✓
+  Hey Google, turn off the lights               N      False      '—'  ✓
+
+  Live-mode: 3/5 positives hit, 0/6 false accepts
+
+[5] Recorded caveat (from docs/phase-1-pre-flight.md §Q2):
+  Piper phonemises 'Sayuri' as say-YOO-ree (English g2p), not say-REE.
+  Tokens: ▁HE Y ▁SAY ▁RE E target say-REE (the human-sample phoneme).
+  A miss here does NOT reopen Q2 on its own — it only confirms the phoneme
+  mismatch the pre-flight already named.  A hit IS strong evidence.
+  Result is recorded either way in q2_piper_vmicro_bench.txt.
+

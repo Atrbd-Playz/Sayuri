@@ -47,8 +47,8 @@ def _payload_of(said: str) -> dict:
     """The JSON a tool result carries, with the retrieved-data wrapper removed.
 
     `wrap_untrusted` wraps every page-derived result as
-    ``<<<LUMINE_TOOL_DATA`` / a line of prose about treating it as facts /
-    the JSON / ``LUMINE_TOOL_DATA>>>``, so the string is not JSON and
+    ``<<<sayuri.tool_DATA`` / a line of prose about treating it as facts /
+    the JSON / ``sayuri.tool_DATA>>>``, so the string is not JSON and
     `json.loads` on it fails. Taken from the first brace to the last, which is
     the object and nothing of the wrapper around it.
     """
@@ -199,7 +199,7 @@ class BackgroundWindowRegressionTests(unittest.IsolatedAsyncioTestCase):
 
     def test_the_window_is_told_not_to_declare_itself_occluded(self):
         # Chromium asks the window server whether this window is completely
-        # covered, and answers yes for a window behind the Lumine app. An occluded
+        # covered, and answers yes for a window behind the Sayu app. An occluded
         # window gets throttling the timer flags do not cover, which is where
         # media left playing in a background tab stalls.
         flags = S._window_args()

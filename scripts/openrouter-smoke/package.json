@@ -1,0 +1,12 @@
+{
+  "name": "openrouter-smoke",
+  "private": true,
+  "type": "module",
+  "description": "End-to-end OpenRouter request against a free model. Run: npm install && npm run smoke",
+  "scripts": {
+    "smoke": "node smoke.ts"
+  },
+  "dependencies": {
+    "@openrouter/sdk": "^1.5.135"
+  }
+}

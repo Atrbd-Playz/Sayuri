@@ -6,7 +6,7 @@
 ## Context
 
 The vision names a top-centre island/notch surface that appears on wake and retracts
-when the interaction ends, and states that it should become **one of Lumine's
+when the interaction ends, and states that it should become **one of Sayu's
 primary interaction surfaces**. It also forbids copying another project's identity
 — [coucou](https://github.com/louis-cfm/coucou) is an architectural and
 interaction-model reference only. No character, asset, branding or visual identity

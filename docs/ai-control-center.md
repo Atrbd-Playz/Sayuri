@@ -1,4 +1,4 @@
-# Lumine AI Control Center — architecture and contracts
+# Sayu AI Control Center — architecture and contracts
 
 This document pins down the contracts that the settings redesign depends on, and
 records the decisions taken so far. It is the reference for the remaining
@@ -83,7 +83,7 @@ Recorded so later phases do not relitigate them:
 | `local` vs `ollama` | `local` stays **reserved** for weights that ship with the app. `ollama` promises a server the user started, and shipping the first under the second's name would be a promise the app cannot keep. |
 | Local model discovery | A button, not an automatic list. A network round trip on a tab somebody came to for something else, against a server that may not be running, is not a list. |
 | Camera and screenshare | Published to the room, but **opt-in**: the button is the only thing that spends tokens and the only thing that lights the OS indicator. One source at a time, because LiveKit uses only the most recently published video track. |
-| Model capabilities | `inputModalities` means "what Lumine can hand this model on the path it is reached by" — not what it could accept in principle. |
+| Model capabilities | `inputModalities` means "what Sayu can hand this model on the path it is reached by" — not what it could accept in principle. |
 
 ## What exists today
 
@@ -96,7 +96,7 @@ provider catalog, and no validation layer.
 
 ## Layer 1 — the provider catalog
 
-`agent/settings/providers.py` is the single source of truth for what Lumine can do.
+`agent/settings/providers.py` is the single source of truth for what Sayu can do.
 
 * A provider is **not** an identity to branch on. It is a set of capabilities:
   `stt`, `llm`, `tts`, `realtime`, `vad`, `transport`.
@@ -168,7 +168,7 @@ The rules that matter, and why they exist:
 ### Two findings worth acting on
 
 1. **`realtime + custom TTS` is currently impossible with the default model.**
-   Lumine's default is `gemini-3.8-live`, a native-audio Gemini Live model, and
+   Sayu's default is `gemini-3.8-live`, a native-audio Gemini Live model, and
    so is every other Live model Google offers. The rule is enforced, not assumed,
    and a test proves both directions: blocked for native-audio, allowed once a
    model advertises `textOnlyModality`.
@@ -987,7 +987,7 @@ for the rest of this repo: **no relative imports below module scope, ever.**
     the only thing that spends anything.
   * One source at a time. LiveKit uses only the most recently published video
     track, so two independently toggleable sources produce a state where the app
-    shows the camera and Lumine is looking at the screen.
+    shows the camera and Sayu is looking at the screen.
   * The frontend publishes the stream `useLocalMedia` already owns, via
     `LocalVideoTrack` + `publishTrack`, rather than LiveKit's
     `setScreenShareEnabled` — which would mean a second capture and a teardown the
@@ -1199,36 +1199,42 @@ the user rather than theoretical:
 - **A silent authority question.** Which application a message leaves from is not
   something a person should have to reason about mid-sentence.
 
-Two supporting decisions make the one path stick:
-
-- `backend_candidates()` does not name `desktop_backend` in its factory mapping.
-  Leaving it in the dict with no caller would be one edit away from returning.
-- `Operation.supports()` answers from `ops.ONLY_PATH`, not from the row's `desktop`
-  field — so a row setting `desktop=True` cannot make the adapter reachable on its
-  own. The field and `PATHS` stay as the *record* of what the adapter could do, so
-  the next question ("could it have handled this?") has a row to point at. Deleting
-  the column would have been a tidier diff and a worse one.
+The WhatsApp Desktop messaging adapter, its factory, and desktop path metadata
+have been removed rather than retained as unreachable execution code.
+`backend_candidates()` now builds only WhatsApp Web, and the operation catalog
+declares `web` as its sole path.
 
 **The installed app is still launchable.** "Open WhatsApp Desktop" is a request to
 start a program, and `router.py` sends it to `open_app` like any other installed
 program. It is a window the user can look at, never the thing a message is written
-into. An unreachable adapter and a launchable application are different states, and
-only one of them was removed.
+into. App launch and messaging execution are separate capabilities.
 
 ### The send flow's order is the feature
 
-Resolve → open chat → **type the draft** → ask → send → confirm. The draft step
-happens *before* the approval question, and the text is read back out of the
-composer to confirm it took. Two reasons:
+Resolve → open chat → **type the draft** → ask once → send → confirm. A unique
+contact search leaves its results visible until the selected row is opened, so
+opening a resolved name does not search for it again. The draft is read back out
+of the composer before the one send approval. Preparing a draft is an ordinary,
+reversible action and does not ask by default; an explicit `ask` policy may still
+raise that action. Two reasons:
+
+Each `send_whatsapp` call handles exactly one recipient and one message. To send
+to more than one person in the same voice session, Sayu makes separate
+sequential calls and obtains approval for each message; it does not batch or
+parallelize sends.
 
 - The user is asked to confirm something that is physically on their own screen,
-  not a sentence Lumine recited. A draft that lost its last few characters is
+  not a sentence Sayu recited. A draft that lost its last few characters is
   cleared rather than sent, and rather than left for a person to press send on by
   hand.
 - A declined approval clears the draft. Leaving it would mean every later send
   refuses with *"there is already something written in WhatsApp's message box"*,
   so a single "no" would break messaging until they found the window and emptied
   it themselves. A refused action should cost the user nothing to undo.
+- An explicitly requested unsent draft stays open for review when the voice
+  session ends. Sayu closes other tabs and removes the room's browser callbacks,
+  then hands the WhatsApp window back to the user; the next room can rejoin through
+  the existing local DevTools endpoint. A normal room still closes its browser.
 
 ### What is still deliberately narrow
 
@@ -1346,7 +1352,7 @@ do not reason about it.
 
 ## The token budget
 
-The provider tiers Lumine runs on are metered in tokens per **minute**, not in
+The provider tiers Sayu runs on are metered in tokens per **minute**, not in
 requests: Groq's free chat models allow 8,000 TPM. A voice turn therefore has a
 hard ceiling on how much it may carry, and three things were quietly spending it
 before the conversation even started.
@@ -1464,7 +1470,7 @@ turn a provider error into a crash inside the recovery path.
 a retry loop: backing off and telling the user is useful, hammering a rate-limited
 endpoint is how an allowance is spent on requests that cannot succeed.
 
-On the third consecutive failure, Lumine says one short sentence —
+On the third consecutive failure, Sayu says one short sentence —
 `"Sorry, I'm having trouble right now. Give me a moment."` — and only once per
 opening, so a retry storm does not talk over itself. It goes through `session.say`
 with a `SpeechHandle` rather than the LLM, because the LLM is what just failed and
@@ -1734,7 +1740,7 @@ popup is drawn by the OS, so a warm low-contrast screen got a hard white
 rectangle the moment anyone opened it), a `<datalist>`, a segmented button row, and
 a wall of cards for typefaces. Four settings, four applications.
 
-They are all `components/ui/dropdown.tsx` now — base-ui's listbox with Lumine's
+They are all `components/ui/dropdown.tsx` now — base-ui's listbox with Sayu's
 surfaces, so the keyboard model and typeahead are free and the popup belongs to the
 app. It grew three capabilities to get there:
 
@@ -1834,7 +1840,7 @@ published as `inputModalities`. All four Gemini Live models declare
 `(text, audio, image, video)`; `transport` declares none.
 
 The claim is narrower than it looks, and the Diagnostics matrix says so on screen:
-a dot means **Lumine can hand that model that kind of input on the path it is reached
+a dot means **Sayu can hand that model that kind of input on the path it is reached
 by** — not that the model would accept it in principle. The language stage sends a
 chat history of strings, so a camera turned on beside a pipeline stage delivers
 frames to nobody. Only the Live models have somewhere to put one, and that is what
@@ -1856,7 +1862,7 @@ spoken turn — which is the exact failure mode this whole document keeps runnin
 into.
 
 The `api_key` problem is the interesting one. Ollama's OpenAI-compatible server has
-no authentication, but the OpenAI client refuses to construct without a key, so Lumine
+no authentication, but the OpenAI client refuses to construct without a key, so Sayu
 sends the literal string `"ollama"`. Three things had to be true for that not to
 reach a person:
 
@@ -1939,7 +1945,7 @@ LiveKit bug, and the `agent/` side of the repository already has a note about it
 It now also draws a distinction worth keeping. `agent_*` is the **desktop layer's**
 view: one child process, and whether it is registered. `agent_runtime` is the
 **worker's own** stream, forwarded verbatim: the session connected, a tool ran, a
-turn failed. Collapsing them is how "the worker is running" gets read as "Lumine is
+turn failed. Collapsing them is how "the worker is running" gets read as "Sayu is
 listening", which is the confusion that made the original bug so hard to see from the
 UI. Diagnostics reports `running` and `connected` separately for the same reason —
 a process can be alive while its LiveKit registration is missing.
@@ -2065,7 +2071,7 @@ Two more facts keep this honest:
 
 Measured: `python agent/tool_catalog.py` takes **6.36 seconds** cold. The page showed
 five grey placeholder cards for that entire window, which is the one thing a page
-whose job is "here is what Lumine can do" must not look like.
+whose job is "here is what Sayu can do" must not look like.
 
 The catalog is now cached in Rust for the life of the process
 (`OnceLock<Mutex<Option<Result<Value, String>>>>`), behind `clear_tool_catalog` as the
@@ -2109,7 +2115,7 @@ published, order included:
 | 2 | `Internal` | `recall_persona` |
 | 3 | `Desktop` | `open_app` |
 
-The order is a decision, not alphabetical accident. Web is most of what Lumine can
+The order is a decision, not alphabetical accident. Web is most of what Sayu can
 do and least interesting to distinguish; `Desktop` is the only category that acts on
 the machine, so it comes last and a reader is offered the harmless categories before
 the one that starts programs.
@@ -2143,7 +2149,7 @@ look related.
 detail, so at 24px and below both ends blur and the shape stops being a handset.
 
 **The Avatar Lab icon was an eye.** It points at *looking at*, and the Avatar Lab is
-where Lumine's expression is built. It is now a face.
+where Sayu's expression is built. It is now a face.
 
 ## A note on reading files before editing them
 

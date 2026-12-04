@@ -1,4 +1,4 @@
-"""What Lumine last played, so "the next track" means something.
+"""What Sayu last played, so "the next track" means something.
 
 `os.startfile` hands one file to the OS and the OS owns it from there. That rules
 out skipping, pausing and stopping -- the player has the window and we do not
@@ -6,7 +6,7 @@ have a handle to it. It does **not** rule out playing the next track, because
 playing a file is exactly the one thing this module can do.
 
 So "play the next one" is answered by playing the next *file*, from the same
-folder, after the one Lumine played last. That is a real answer to what the user
+folder, after the one Sayu played last. That is a real answer to what the user
 asked rather than a refusal, and it is the difference between the feature
 working and the feature existing.
 
@@ -54,7 +54,7 @@ def remember(path: object) -> None:
 
 
 def last_played() -> str:
-    """The file Lumine played last this process, or ``""``."""
+    """The file Sayu played last this process, or ``""``."""
     with _LOCK:
         return _LAST["path"]
 

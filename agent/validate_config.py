@@ -1,4 +1,4 @@
-"""The configuration CLI for Lumine: describe and validate a configuration.
+"""The configuration CLI for Sayu: describe and validate a configuration.
 
 The settings UI needs two answers it cannot compute itself, and it cannot import
 Python. This mirrors ``provider_catalog.py``: a tiny CLI the desktop layer runs,
@@ -14,7 +14,7 @@ This is the configuration CLI. It answers two questions:
 Usage::
 
     python agent/validate_config.py --describe
-    python agent/validate_config.py path/to/lumine.config.json
+    python agent/validate_config.py path/to/sayuri.config.json
     echo '{...}' | python agent/validate_config.py -
 
 Validation output is always JSON::

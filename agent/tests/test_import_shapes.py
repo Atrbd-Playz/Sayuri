@@ -27,6 +27,10 @@ AGENT_MODULES = [
     # agent/ root -- entrypoint, the CLIs Tauri runs by filename, LiveKit helpers
     "provider_catalog",
     "validate_config",
+    # What `agent/.env` supplies, asked by the setup gate in `setup_status.rs`.
+    # That gate runs outside Python and cannot read the file, so presence has to
+    # be reported from in here -- one launch, names only, never a value.
+    "env_presence",
     "perf_report",
     "livekit_token",
     "livekit_dispatch",
@@ -46,7 +50,7 @@ AGENT_MODULES = [
     "whatsapp_send_probe",
     # The Music settings probe. It lives at the root because `python_env::
     # run_agent_script` resolves by filename, and it walks with the same scanner
-    # the tool plays from so the count it reports cannot disagree with what Lumine
+    # the tool plays from so the count it reports cannot disagree with what Sayu
     # would find.
     "media_probe",
     # The search behind the Music page's search box. A separate CLI rather than a
@@ -119,12 +123,8 @@ AGENT_MODULES = [
     "tools.messaging.whatsapp_read",
     "tools.messaging.whatsapp_chats",
     "tools.messaging.whatsapp_account",
-    # tools/desktop/ -- the same shape, and the same reason the messaging ones
-    # are named individually: `whatsapp_desktop` reaches a sibling in this
-    # package (`from ..desktop import uia`) and a top-level sibling in the
-    # script shape (`from desktop import uia`). Getting that pair wrong works
-    # through the package, fails when `tools/` itself is the package, and only
-    # this guard notices -- which is exactly how it would reach a release.
+    # tools/desktop/ -- general desktop control remains a separate capability
+    # with its own import shape. WhatsApp messaging no longer imports UIA.
     "tools.desktop.uia",
     "tools.desktop.input",
     "tools.desktop.capture",

@@ -1,4 +1,4 @@
-"""Every tool Lumine can use, collected in one place.
+"""Every tool Sayu can use, collected in one place.
 
 To add a tool:
 
@@ -6,7 +6,7 @@ To add a tool:
 2. import it here and append it to ``ALL_TOOLS``,
 3. make the docstring specific, because the docstring is what the model sees.
 
-``agent.py`` registers ``get_tools()`` on the Lumine agent, so anything listed
+``agent.py`` registers ``get_tools()`` on the Sayu agent, so anything listed
 here is available for the whole session rather than per request.
 """
 
@@ -77,7 +77,7 @@ ALL_TOOLS: tuple[Any, ...] = (
 #:
 #: Declared here rather than derived from the `category` strings below, because
 #: "the order a person reads" is a decision and alphabetical order is not one.
-#: Web comes first because it is most of what Lumine can do and least
+#: Web comes first because it is most of what Sayu can do and least
 #: interesting to distinguish; Desktop is last despite being the most
 #: consequential, so a reader arriving at a tab strip is offered the harmless
 #: categories before the one that starts programs.
@@ -92,7 +92,7 @@ TOOL_CATEGORIES: tuple[tuple[str, str], ...] = (
     ),
     (
         "Internal",
-        "Lumine's own guidance, held in the app. No network and no machine access.",
+        "Sayu's own guidance, held in the app. No network and no machine access.",
     ),
     (
         "Messaging",
@@ -177,7 +177,7 @@ TOOL_CARDS: dict[str, dict[str, Any]] = {
     },
     "recall_persona": {
         "label": "Persona reference",
-        "summary": "Lumine's own guidance for a delicate moment. Off by default; a conversation rarely needs it.",
+        "summary": "Sayu's own guidance for a delicate moment. Off by default; a conversation rarely needs it.",
         "category": "Internal",
         "effect": "answers",
         "network": False,
@@ -287,7 +287,7 @@ TOOL_CARDS: dict[str, dict[str, Any]] = {
     },
     "browse": {
         "label": "Browse a page",
-        "summary": "Opens a page in Lumine's own browser and clicks, types or presses a key by reference. Submitting a form asks first.",
+        "summary": "Opens a page in Sayu's own browser and clicks, types or presses a key by reference. Submitting a form asks first.",
         "category": "Web",
         "effect": "acts",
         "network": True,
@@ -354,7 +354,7 @@ TOOL_CARDS: dict[str, dict[str, Any]] = {
     "cancel_task": {
         "label": "Stop the current task",
         "summary": (
-            "Stops whatever Lumine is doing right now, including steps not yet "
+            "Stops whatever Sayu is doing right now, including steps not yet "
             "started. It undoes nothing."
         ),
         "category": "Desktop",
@@ -402,7 +402,7 @@ TOOL_CARDS: dict[str, dict[str, Any]] = {
                 # words rather than in the unit. The constraint is about provider
                 # credentials; avoiding it here costs nothing and keeps the card honest.
                 "help": (
-                    "On screenshot: also show it to Lumine, not only to you. Off by "
+                    "On screenshot: also show it to Sayu, not only to you. Off by "
                     "default, because a picture is paid for again on every later turn."
                 ),
             },

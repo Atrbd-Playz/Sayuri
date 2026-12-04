@@ -56,7 +56,7 @@ class EnvironmentFactsTests(unittest.TestCase):
         self.assertIn("unavailable", route.notes.get("navigation", ""))
 
     def test_an_installed_program_named_alone_routes_to_the_desktop(self):
-        route = router.classify("Lumine, open Krita.", WITH_KRITA, tools=ALL_TOOLS)
+        route = router.classify("Sayu, open Krita.", WITH_KRITA, tools=ALL_TOOLS)
         self.assertEqual(route.environment, router.DESKTOP)
         self.assertEqual(route.target, "krita")
         self.assertEqual(route.tool, "open_app")
