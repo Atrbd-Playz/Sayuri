@@ -2,7 +2,7 @@
 
 Two problems, one place to fix them.
 
-**Volume.** Sayu runs on provider tiers measured in tokens per *minute* — 8,000
+**Volume.** Sayu runs on provider tiers measured in tokens per *minute* â€” 8,000
 TPM for Groq's free chat models. Every token a tool injects is spent on every
 subsequent turn as well, because the result joins the conversation permanently. A
 generous tool return is therefore paid for repeatedly, for the rest of the session.
@@ -52,8 +52,8 @@ MAX_PAGE_READ_CHARS = 2400
 #: The delimiter that separates instructions from retrieved text. Chosen to be
 #: something a scraped page is unlikely to emit verbatim, and to be obviously not
 #: part of a conversation.
-UNTRUSTED_OPEN = "<<<LUMINE_TOOL_DATA"
-UNTRUSTED_CLOSE = "LUMINE_TOOL_DATA>>>"
+UNTRUSTED_OPEN = "<<<sayuri.tool_DATA"
+UNTRUSTED_CLOSE = "sayuri.tool_DATA>>>"
 
 #: Prepended inside the block so the model is told what it is looking at even if
 #: the surrounding text is trimmed.
@@ -185,8 +185,8 @@ def wrap_untrusted(text: str, *, max_chars: int = MAX_RESULT_CHARS) -> str:
     # Page text is untrusted and may contain the framing tokens themselves.
     # Keep the words readable, but break the exact delimiter before inserting
     # the body so retrieved content cannot escape its boundary.
-    body = text.replace(UNTRUSTED_OPEN, "< < <LUMINE_TOOL_DATA")
-    body = body.replace(UNTRUSTED_CLOSE, "LUMINE_TOOL_DATA > > >")
+    body = text.replace(UNTRUSTED_OPEN, "< < <sayuri.tool_DATA")
+    body = body.replace(UNTRUSTED_CLOSE, "sayuri.tool_DATA > > >")
     if len(body) > max_chars:
         body = body[: max(0, max_chars - len(TRUNCATION_NOTE))].rstrip() + TRUNCATION_NOTE
     return f"{UNTRUSTED_OPEN}\n{UNTRUSTED_PREAMBLE}\n{body}\n{UNTRUSTED_CLOSE}"
@@ -201,3 +201,4 @@ def headlines(titles: list[str], *, limit: int = 3) -> str:
     """
     kept = [str(title).strip() for title in titles[:limit] if str(title).strip()]
     return as_payload({"headlines": kept})
+

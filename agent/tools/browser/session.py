@@ -46,13 +46,30 @@ from pathlib import Path
 from typing import Any, Iterable, Iterator, Mapping, NamedTuple, Sequence
 from urllib.parse import parse_qs, urlsplit
 
+# `process_launch` lives one level above `tools`, so it cannot be reached
+# relatively when this module is imported as `tools.browser.session` -- which is
+# exactly how the worker loads it, with `agent/` (not the project root) on
+# `sys.path`. Resolving it inside the block below would make its ImportError
+# abort every sibling import in that block, including the ones that do resolve,
+# and the worker would die before it ever joined a room. So it gets its own
+# try/except, first.
+try:
+    from ...process_launch import popen as launch_popen
+    from ...process_launch import run as launch_run
+except ImportError:  # running as a top-level script with agent/ on sys.path
+    from process_launch import popen as launch_popen
+    from process_launch import run as launch_run
+
 try:
     from ..tools_compat import ToolError
     from ..tools_text import clip
     from .actions import REF_RE, host_verdict, hostname_of, normalize_url, TITLE_CHARS, URL_CHARS
     from . import state as browser_state
 except ImportError:  # running as a top-level script with agent/ on sys.path
-    from tools_compat import ToolError
+    try:
+        from tools.tools_compat import ToolError
+    except ImportError:
+        from tools_compat import ToolError
     from tools_text import clip
     from browser.actions import REF_RE, host_verdict, hostname_of, normalize_url, TITLE_CHARS, URL_CHARS
     from browser import state as browser_state  # type: ignore[no-redef]
@@ -62,7 +79,7 @@ try:
 except ImportError:  # running below the agent package on sys.path
     from settings.config_store import effective_document
 
-logger = logging.getLogger("lumine")
+logger = logging.getLogger("sayuri")
 
 #: Where an engine's isolated user-data directory lives, per engine. Every
 #: browser Sayu starts runs on a directory of her own; the user's native
@@ -247,7 +264,7 @@ MSG_NOT_INSTALLED = (
 )
 MSG_BRAVE_NOT_FOUND = (
     "Brave is not installed where Sayu can find it. Choose Auto or Chromium "
-    "in Settings → Browser, or set LUMINE_BRAVE_EXECUTABLE. Nothing was opened."
+    "in Settings â†’ Browser, or set LUMINE_BRAVE_EXECUTABLE. Nothing was opened."
 )
 MSG_OTHER_LOOP = "The browser is busy with another conversation. Nothing was done."
 #: Only reachable when something *holds Sayu's own* directory while its
@@ -290,14 +307,14 @@ _JS_OBSERVE = """(gen) => {
 """ + browser_state._JS_VIEWPORT_FN + """
 """ + browser_state._JS_ITEM_CONTEXT_FN + """
 """ + browser_state._JS_PAGE_ITEMS_FN + """
-  for (const el of document.querySelectorAll('[data-lumine-ref]')) {
-    el.removeAttribute('data-lumine-ref');
+  for (const el of document.querySelectorAll('[data-sayuri-ref]')) {
+    el.removeAttribute('data-sayuri-ref');
   }
   // The document is stamped with the read that produced these references. Every
   // later action checks it, so a reference cannot survive the page it was read
   // from -- see `_JS_STALE`.
   if (document.documentElement) {
-    document.documentElement.setAttribute('data-lumine-gen', String(gen));
+    document.documentElement.setAttribute('data-sayuri-gen', String(gen));
   }
   // Chrome, skipped. Not a site-specific list: a control in the page's own
   // furniture is furniture on *every* site, and spending a whole report on it is
@@ -449,7 +466,7 @@ _JS_OBSERVE = """(gen) => {
     const role = roleOf(el);
     if ((perRole[role] || 0) >= MAX_PER_ROLE) continue;
     const ref = 'r' + (minted + 1);
-    el.setAttribute('data-lumine-ref', ref);
+    el.setAttribute('data-sayuri-ref', ref);
     perRole[role] = (perRole[role] || 0) + 1;
     minted += 1;
     const label = nameOf(el, role);
@@ -496,14 +513,14 @@ _JS_OBSERVE = """(gen) => {
 #: its whole body -- is to ask the document itself.
 _JS_STALE = """
   const gen = document.documentElement
-    ? document.documentElement.getAttribute('data-lumine-gen')
+    ? document.documentElement.getAttribute('data-sayuri-gen')
     : null;
   if (gen !== String(expected)) return { ok: false, reason: 'stale' };
 """
 
 _JS_FIND_REF_FN = """
   const findLumRef = (ref) => {
-    const selector = '[data-lumine-ref="' + CSS.escape(String(ref)) + '"]';
+    const selector = '[data-sayuri-ref="' + CSS.escape(String(ref)) + '"]';
     const roots = [document];
     let inspected = 0;
     for (let cursor = 0; cursor < roots.length && cursor < 100; cursor++) {
@@ -776,7 +793,7 @@ def profile_dir(engine: str | None = None) -> Path:
         base = os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local" / "share")
     selected = engine or "chromium"
     leaf = "browser-profile" if selected == "chromium" else f"browser-profile-{selected}"
-    return Path(base) / "lumine" / leaf
+    return Path(base) / "sayuri" / leaf
 
 
 def profile_in_use(directory: Path) -> bool:
@@ -1113,21 +1130,22 @@ def browser_command(
 
 
 def launch_detached(command: Sequence[str]) -> subprocess.Popen[bytes]:
-    """Start the browser as its own process, with no pipe back to this one."""
+    """Start the browser as its own process, with no pipe back to this one.
+
+    The Windows flags come from `process_launch` rather than from here: a second
+    copy of the flag arithmetic is how `DETACHED_PROCESS` ended up opening a
+    console window on every launch (see that module's docstring for the
+    measurement).
+    """
     options: dict[str, object] = {
         "stdin": subprocess.DEVNULL,
         "stdout": subprocess.DEVNULL,
         "stderr": subprocess.DEVNULL,
         "close_fds": True,
     }
-    if sys.platform == "win32":
-        options["creationflags"] = (
-            getattr(subprocess, "DETACHED_PROCESS", 0)
-            | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
-        )
-    else:
+    if sys.platform != "win32":
         options["start_new_session"] = True
-    return subprocess.Popen(list(command), **options)
+    return launch_popen(list(command), **options)
 
 
 def wait_for_devtools(
@@ -1527,7 +1545,7 @@ def _windows_process_cmdlines() -> Iterator[tuple[int, str]]:
     dependency.
     """
     try:
-        out = subprocess.run(
+        out = launch_run(
             [
                 "powershell",
                 "-NoProfile",
@@ -1736,7 +1754,7 @@ class _Tab:
     ``generation`` is **per tab**, which is the whole reason this class exists.
 
     References are stamped into the document that minted them
-    (``data-lumine-gen``) and every later action compares against that stamp, so
+    (``data-sayuri-gen``) and every later action compares against that stamp, so
     a counter shared by the browser has a failure mode tabs introduce: observe
     tab 1, open tab 2, and the counter has moved -- so tab 1's perfectly good
     references now read as stale and every action on it is refused. The model
@@ -2270,7 +2288,7 @@ class _Browser:
         conditions, and why each is enough:
 
         - **Blank, and blank is why this is safe.** A blank page has no document,
-          so there is nothing in it that could carry a `data-lumine-ref`. Adopting
+          so there is nothing in it that could carry a `data-sayuri-ref`. Adopting
           it cannot invalidate a reference the model is holding -- which is the
           reason the obvious version of this check ("is it a registered tab?")
           refused, since `_start` registers that first page like any other. There
@@ -3666,7 +3684,7 @@ class _Browser:
         if now != sig:
             return {"ok": False, "reason": "changed"}
         try:
-            await page.locator(f'[data-lumine-ref="{ref}"]').press(key, timeout=PRESS_TIMEOUT_MS)
+            await page.locator(f'[data-sayuri-ref="{ref}"]').press(key, timeout=PRESS_TIMEOUT_MS)
         except Exception:  # noqa: BLE001 - not visible, not actionable, gone mid-press
             return {"ok": False, "reason": "not pressable"}
         return {"ok": True}
@@ -4048,3 +4066,4 @@ async def prewarm_whatsapp() -> bool:
     except Exception:  # noqa: BLE001 - a warm-up that fails is not a failure
         return False
     return True
+

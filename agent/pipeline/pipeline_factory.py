@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass, field, replace
-from typing import Any
+from typing import Any, Callable
 
 try:
     from ..settings.config_store import ResolvedProfile, ResolvedStage, env_profile, resolve_profile
@@ -89,6 +89,43 @@ except ImportError:
 _PLUGIN_ALIASES: dict[str, str] = {
     "ollama": "openai",
 }
+
+
+# ---------------------------------------------------------------------------
+# Stage instance cache
+# ---------------------------------------------------------------------------
+# VAD, STT, TTS, and LLM instances are expensive to construct (CA bundles,
+# HTTP clients, plugin imports). They are stateless across sessions and can be
+# reused. Realtime models (Gemini Live) are NOT cached — they are session-bound
+# and maintain provider WebSocket connections.
+#
+# Key: (provider, model, capability, voice_or_none)
+# Value: constructed stage instance
+_STAGE_CACHE: dict[tuple[str, str, str, str | None], Any] = {}
+
+
+def _cache_key(stage: ResolvedStage, capability: Capability) -> tuple[str, str, str, str | None]:
+    return (stage.provider, stage.model, capability, stage.voice or None)
+
+
+async def _build_cached(
+    builder: Callable[[ResolvedStage], Any],
+    stage: ResolvedStage,
+    capability: Capability,
+) -> Any:
+    """Build a stage, reusing a cached instance when available."""
+    key = _cache_key(stage, capability)
+    cached = _STAGE_CACHE.get(key)
+    if cached is not None:
+        return cached
+    instance = await builder(stage)
+    _STAGE_CACHE[key] = instance
+    return instance
+
+
+def clear_stage_cache() -> None:
+    """Drop every cached stage. For tests and worker shutdown."""
+    _STAGE_CACHE.clear()
 
 
 def provider_module(provider_id: str) -> Any:
@@ -264,7 +301,9 @@ def _room_options(video_input: bool) -> Any:
 async def _build_llm(stage: ResolvedStage) -> Any:
     module = require_module(stage.provider, "language")
     options = {"model": stage.model, **_declared_options(stage, "llm")}
-    return await asyncio.to_thread(module.LLM, **options)
+    return await _build_cached(
+        lambda s: asyncio.to_thread(module.LLM, **options), stage=stage, capability="llm"
+    )
 
 
 async def _build_tts(stage: ResolvedStage) -> Any:
@@ -272,7 +311,9 @@ async def _build_tts(stage: ResolvedStage) -> Any:
     options = {"model": stage.model, **_declared_options(stage, "tts")}
     if stage.voice:
         options[_voice_keyword(stage)] = stage.voice
-    tts = await asyncio.to_thread(module.TTS, **options)
+    tts = await _build_cached(
+        lambda s: asyncio.to_thread(module.TTS, **options), stage=stage, capability="tts"
+    )
     # Write down what this was built with before anything can change it. Which
     # settings exist, and what they default to, is the catalog's decision and
     # already made above; this is only the observation that a synthesizer's
@@ -285,13 +326,19 @@ async def _build_tts(stage: ResolvedStage) -> Any:
 async def _build_stt(stage: ResolvedStage) -> Any:
     module = require_module(stage.provider, "speech-to-text")
     options = {"model": stage.model, **_declared_options(stage, "stt")}
-    return await asyncio.to_thread(module.STT, **options)
+    stt = await _build_cached(
+        lambda s: asyncio.to_thread(module.STT, **options), stage=stage, capability="stt"
+    )
+    return stt
 
 
 async def _build_vad(stage: ResolvedStage) -> Any:
     module = require_module(stage.provider, "voice activity detection")
     options = _declared_options(stage, "vad")
-    return await asyncio.to_thread(module.VAD.load, **options)
+    vad = await _build_cached(
+        lambda s: asyncio.to_thread(module.VAD.load, **options), stage=stage, capability="vad"
+    )
+    return vad
 
 
 #: Where Gemini Live starts compressing its own context, in tokens.

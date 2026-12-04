@@ -14,7 +14,7 @@ This is the configuration CLI. It answers two questions:
 Usage::
 
     python agent/validate_config.py --describe
-    python agent/validate_config.py path/to/lumine.config.json
+    python agent/validate_config.py path/to/sayuri.config.json
     echo '{...}' | python agent/validate_config.py -
 
 Validation output is always JSON::

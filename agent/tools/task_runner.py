@@ -97,7 +97,7 @@ from .desktop import ops as desktop_ops
 from .tools_compat import RunContext, ToolError, function_tool
 from .tools_text import clip
 
-logger = logging.getLogger("lumine")
+logger = logging.getLogger("sayuri")
 
 # -- how long the whole task may take ------------------------------------------
 
@@ -954,7 +954,7 @@ def _query_from_request(request: str) -> str:
     """
     text = str(request or "").strip()
     text = re.sub(
-        r"^\s*(?:please\s+)?(?:can you\s+)?(?:lumine,?\s*)?"
+        r"^\s*(?:please\s+)?(?:can you\s+)?(?:sayuri,?\s*)?"
         r"(?:search (?:the web )?for|look up|find me|find|search for|search)\s+",
         "",
         text,
@@ -1237,7 +1237,7 @@ def _control_target(request: str) -> dict[str, Any]:
     text = str(request or "").strip()
     lowered = text.casefold()
 
-    quoted = re.search(r"[\"“”']([^\"“”']{2,80})[\"“”']", text)
+    quoted = re.search(r"[\"â€œâ€']([^\"â€œâ€']{2,80})[\"â€œâ€']", text)
     if quoted:
         return {"strategy": "text", "name": clip(quoted.group(1).strip(), 80)}
 
@@ -1247,7 +1247,7 @@ def _control_target(request: str) -> dict[str, Any]:
         flags=re.IGNORECASE,
     )
     if titled:
-        name = titled.group(1).strip(" .?!\"'“”")
+        name = titled.group(1).strip(" .?!\"'â€œâ€")
         if name:
             return {"strategy": "text", "name": clip(name, 80)}
 
@@ -1472,7 +1472,7 @@ _TASK_STEP_STATUS: dict[str, str] = {
 def _publish_task_step(
     session: Any, task: task_model.Task, step: task_model.Step, event: str
 ) -> None:
-    """One step's movement, as a `tool_status` record on `lumine.tool`.
+    """One step's movement, as a `tool_status` record on `sayuri.tool`.
 
     Never raises: this is called from inside the engine's observer, and a
     telemetry line that could end a task is worse than no telemetry -- which is

@@ -284,7 +284,7 @@ class ProfileShapeTests(unittest.TestCase):
 class DocumentValidationTests(unittest.TestCase):
     def setUp(self):
         self.document = json.loads(
-            (FIXTURES / "lumine.config.example.json").read_text(encoding="utf-8")
+            (FIXTURES / "sayuri.config.example.json").read_text(encoding="utf-8")
         )
 
     def test_shipped_example_config_has_no_blocking_errors(self):
@@ -537,3 +537,4 @@ class WakeLifecycleSettingsTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

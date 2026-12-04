@@ -304,7 +304,7 @@ class WindowSelectionTests(unittest.TestCase):
         # never matched the window that actually matters -- the agent read and
         # aimed at its own interface. Both build names, because `tauri dev` and
         # a release build disagree about them.
-        for name in ("Lumine.exe", "lumine-ui.exe"):
+        for name in ("Sayuri.exe", "sayuri-ui.exe"):
             self.assertIn(999, self._own_under(name), name)
 
     def test_a_terminal_parent_is_not_adopted(self):

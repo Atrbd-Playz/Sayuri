@@ -20,7 +20,7 @@ import sys
 import time
 from typing import Any
 
-logger = logging.getLogger("lumine")
+logger = logging.getLogger("sayuri")
 
 #: Cap on the result handed to the UI for display. Bounded because a toast is a
 #: fixed-size surface and an unbounded payload would be pasted into the DOM.
@@ -139,7 +139,7 @@ class ToolEventBridge:
 
         The transcript shows *that* a tool ran and what it produced, not the
         payload. Two reasons: a result is the model's input rather than something
-        anyone said, and a `LUMINE_TOOL_DATA` block sitting in the middle of a
+        anyone said, and a `sayuri.tool_DATA` block sitting in the middle of a
         conversation reads as though the model had been told it.
 
         The payload is not lost. It goes to the toast, which is transient, asked
@@ -176,7 +176,7 @@ class ToolEventBridge:
 
     def _publish(self, record: dict[str, object]) -> None:
         record.setdefault("timestamp", time.time())
-        self.publisher.emit_and_publish("lumine.tool", record)
+        self.publisher.emit_and_publish("sayuri.tool", record)
 
 
     def _start(self, call: Any) -> str:
@@ -330,3 +330,4 @@ def write_event_line(encoded: str) -> None:
                 sys.stderr.flush()
             except (OSError, ValueError):
                 pass
+

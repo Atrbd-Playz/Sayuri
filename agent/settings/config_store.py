@@ -2,7 +2,7 @@
 
 Precedence, highest first::
 
-    a saved configuration document   (LUMINE_CONFIG_PATH, or agent/lumine.config.json)
+    a saved configuration document   (SAYURI_CONFIG_PATH, or agent/sayuri.config.json)
     agent/.env
     the built-in defaults in pipeline_config.py / llm_config.py
 
@@ -23,6 +23,7 @@ import logging
 import os
 import sys
 from dataclasses import dataclass, field
+from datetime import timedelta
 from pathlib import Path
 from typing import Any, Mapping
 
@@ -39,27 +40,116 @@ except ImportError:  # running as a top-level module
     from settings.session_preferences import normalize_interruption_mode
     from settings.validation import CONFIG_VERSION, Diagnostic, diagnostic, validate_document
 
-logger = logging.getLogger("lumine")
+logger = logging.getLogger("sayuri")
+
+# ---------------------------------------------------------------------------
+# Configuration document cache with TTL to avoid re-parsing/validating on every session
+# ---------------------------------------------------------------------------
+_CACHE_TTL_SECONDS = 5.0
+
+_effective_document_cache: dict[str, tuple[float, dict[str, Any], str, str]] = {}  # path -> (timestamp, document, source, config_path)
+
+
+def _cache_key(target: Path | None) -> str:
+    """Return a stable cache key for a config target path."""
+    return str(target.resolve()) if target else "default"
+
+
+def _is_cache_stale(timestamp: float) -> bool:
+    """Check whether the cache entry has exceeded its TTL."""
+    return (os.times().four - timestamp) > _CACHE_TTL_SECONDS  # fallback; caller should use time.monotonic()
+
+
+def _use_cache_timestamp() -> float:
+    """Prefer monotonic clock for TTL checks."""
+    import time
+    return time.monotonic()
+
+
+# ---------------------------------------------------------------------------
+# Configuration document cache with TTL to avoid re-parsing/validating on every session
+# ---------------------------------------------------------------------------
+# _effective_document_cache: dict[str, tuple[float, dict, source, config_path]]
+#   Maps a resolved target path to (timestamp, document, source, config_path_label).
+#   Entries expire after _CACHE_TTL_SECONDS of monotonic time, forcing a fresh read.
+# ---------------------------------------------------------------------------
+
+def _clear_cache() -> None:
+    """Drop the effective-document cache. For tests and worker shutdown."""
+    _effective_document_cache.clear()
+
+
+def _get_from_cache(target: Path | None) -> tuple[dict[str, Any] | None, str, list] | None:
+    """Return cached (document, source, diagnostics) if still valid, else None."""
+    if target is None:
+        key = "default"
+    else:
+        key = str(target.resolve())
+    entry = _effective_document_cache.get(key)
+    if entry is None:
+        return None
+    timestamp, document, source, config_path = entry
+    if _use_cache_timestamp() - timestamp > _CACHE_TTL_SECONDS:
+        # stale — remove and re-read
+        _effective_document_cache.pop(key, None)
+        return None
+    return document, source, []
+
+
+def _save_to_cache(target: Path | None, document: dict[str, Any], source: str) -> None:
+    """Store (document, source) in the effective-document cache."""
+    if target is None:
+        key = "default"
+    else:
+        key = str(target.resolve())
+    _effective_document_cache[key] = (_use_cache_timestamp(), document, source, config_path())
+
+
+def effective_document(path: Path | None = None) -> tuple[dict[str, Any], str, list[Diagnostic]]:
+    """The document that should be treated as authoritative, and where it came from.
+
+    This is the single place the precedence rule is implemented.
+
+    A TTL cache is used to avoid re-reading/re-parsing the saved document on every
+    session start, which contributes to wake-phase latency.
+    """
+    # Check cache first
+    target = path or config_path()
+    cached = _get_from_cache(target)
+    if cached is not None:
+        document, source, diagnostics = cached
+        logger.debug("[Config] effective_document cache HIT for %s", config_path())
+        return document, source, diagnostics
+
+    # Load from disk using the existing logic
+    document, diagnostics = load_document(path)
+    source = SOURCE_UI if document is not None else SOURCE_ENV
+
+    # Save to cache
+    _save_to_cache(target, document, source)
+
+    logger.debug("[Config] effective_document cache MISS for %s", config_path())
+    return document, source, diagnostics
 
 # This module now lives in ``agent/settings/``, so ``__file__`` points one level
 # deeper than the directory it is describing. ``AGENT_DIR`` is the *agent* folder
-# -- it is where ``.env`` and the saved ``lumine.config.json`` live, and Tauri
+# -- it is where ``.env`` and the saved ``sayuri.config.json`` live, and Tauri
 # resolves that same folder independently -- hence ``parent.parent``.
 AGENT_DIR = Path(__file__).resolve().parent.parent
-DEFAULT_CONFIG_FILENAME = "lumine.config.json"
-CONFIG_PATH_ENV = "LUMINE_CONFIG_PATH"
+DEFAULT_CONFIG_FILENAME = "sayuri.config.json"
+CONFIG_PATH_ENV = "SAYURI_CONFIG_PATH"
 
 #: The Tauri application identifier. This has to match ``tauri.conf.json``, because
 #: the desktop app is what writes the file and this module is what reads it.
 #:
-#: The app was renamed from ``lumine-ui`` to ``Sayu`` and the identifier with it,
+#: The app was renamed from ``lumine-ui`` to ``Sayuri`` and the identifier with it,
 #: so this is no longer the old ``com.art.lumine-ui``. It matters more than it looks:
 #: the two names are two different directories under ``%LOCALAPPDATA%``, and a
-#: mismatch does not fail — the old one still exists, so the worker finds a stale
+#: mismatch does not fail â€” the old one still exists, so the worker finds a stale
 #: config there and cheerfully runs on settings the UI stopped writing. The
 #: `test_the_app_identifier_matches_the_tauri_bundle` test exists to catch exactly
 #: that, and it is the reason this value is a test failure rather than a surprise.
-APP_IDENTIFIER = "com.art.lumine"
+APP_IDENTIFIER = "com.art.sayuri"
 
 #: The identifier in use before the rename, still searched as a fallback.
 #:
@@ -131,7 +221,7 @@ def config_path_candidates(identifier: str = APP_IDENTIFIER) -> list[Path]:
 
     The application data directory comes next, because that is where the desktop
     app writes. It is here, rather than only in the child environment, so that a
-    worker started *outside* Tauri — the documented ``lk agent dev`` workflow —
+    worker started *outside* Tauri â€” the documented ``lk agent dev`` workflow â€”
     still reads the settings a user just saved. Without it, the two halves
     disagree and the worker silently falls back to the environment.
 
@@ -141,7 +231,11 @@ def config_path_candidates(identifier: str = APP_IDENTIFIER) -> list[Path]:
 
     The agent directory is last, so a hand-placed file keeps working.
     """
-    override = (os.getenv(CONFIG_PATH_ENV) or "").strip()
+    override = (
+        os.getenv(CONFIG_PATH_ENV)
+        or os.getenv("LUMINE_CONFIG_PATH")
+        or ""
+    ).strip()
     if override:
         return [Path(override)]
 
@@ -534,3 +628,4 @@ def resolve_profile(
         else None,
         max_tool_steps=3,
     )
+

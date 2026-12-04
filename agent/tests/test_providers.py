@@ -23,7 +23,7 @@ from agent.settings.providers import (
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 REPO_ROOT = FIXTURES.parent.parent.parent
-AI_CONFIG_CLIENT = REPO_ROOT / "lumine-ui" / "src" / "features" / "settings" / "aiConfigClient.ts"
+AI_CONFIG_CLIENT = REPO_ROOT / "sayuri-ui" / "src" / "features" / "settings" / "aiConfigClient.ts"
 
 
 class CatalogIntegrityTests(unittest.TestCase):
@@ -83,7 +83,7 @@ class CatalogIntegrityTests(unittest.TestCase):
         each gave the merged provider two. Every consumer asking "which voice does
         Google default to?" then answered with whichever it reached first, and the
         per-model list answered `Sulafat` while the merged list answered
-        `Zephyr` — so the same provider spoke two ways depending on whether the
+        `Zephyr` â€” so the same provider spoke two ways depending on whether the
         caller happened to name a model.
 
         `_dedupe_voices` demotes the later default rather than trusting the
@@ -352,7 +352,7 @@ class LocalModelProviderTests(unittest.TestCase):
     def test_the_reserved_id_stays_reserved(self):
         """`local` is not this provider, and must not quietly become it.
 
-        `local` was reserved for inference whose weights ship *with the app* — a
+        `local` was reserved for inference whose weights ship *with the app* â€” a
         bundled Whisper, a bundled Kokoro. What exists instead is `ollama`: a
         server on this machine that the user started. Shipping the second under
         the first's name would make a promise the app cannot keep, because
@@ -891,7 +891,7 @@ class GoldenConfigTests(unittest.TestCase):
     """The shipped example config must stay in step with the catalog."""
 
     def setUp(self):
-        self.path = FIXTURES / "lumine.config.example.json"
+        self.path = FIXTURES / "sayuri.config.example.json"
         self.document = json.loads(self.path.read_text(encoding="utf-8"))
 
     def test_example_config_parses_and_names_known_providers(self):
@@ -937,3 +937,4 @@ class GoldenConfigTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

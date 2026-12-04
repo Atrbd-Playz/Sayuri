@@ -92,7 +92,7 @@ class ParseTests(unittest.TestCase):
         # `javascript:` inside an attribute selector is exactly what the CSS
         # allowlist's second check exists to refuse -- this is a language handed
         # to the page engine, and the file does not get to bypass it.
-        with self.assertLogs("lumine", level="WARNING") as caught:
+        with self.assertLogs("sayuri", level="WARNING") as caught:
             entries = site_map.parse(
                 {
                     "shop.example": {
@@ -109,7 +109,7 @@ class ParseTests(unittest.TestCase):
         self.assertEqual(dict(entry.fields), {"price": "#price"})
 
     def test_an_unusable_field_selector_drops_that_field_and_keeps_the_entry(self):
-        with self.assertLogs("lumine", level="WARNING"):
+        with self.assertLogs("sayuri", level="WARNING"):
             entries = site_map.parse(
                 {"shop.example": {"content": "main", "fields": {"price": "#price", "x": "&&&"}}}
             )
@@ -257,7 +257,7 @@ class LoadTests(unittest.TestCase):
 
     def test_a_file_that_is_not_valid_yaml_is_a_warning_and_no_entries(self):
         self.write("example.com: [unclosed\n  content: ")
-        with self.assertLogs("lumine", level="WARNING") as caught:
+        with self.assertLogs("sayuri", level="WARNING") as caught:
             self.assertEqual(site_map.load(self.path), {})
         self.assertTrue(any("not valid YAML" in line for line in caught.output))
 
@@ -277,7 +277,7 @@ class MissingPyYamlTests(unittest.TestCase):
         # way a missing distribution does: `ImportError`, not `AttributeError`
         # from half an import.
         with mock.patch.dict(sys.modules, {"yaml": None}):
-            with self.assertLogs("lumine", level="WARNING") as caught:
+            with self.assertLogs("sayuri", level="WARNING") as caught:
                 self.assertIsNone(site_map._read_yaml(site_map.DEFAULT_MAP_PATH))
         self.assertTrue(any("PyYAML" in line for line in caught.output))
 
@@ -287,9 +287,9 @@ class MissingPyYamlTests(unittest.TestCase):
         with mock.patch.dict(sys.modules, {"yaml": None}):
             # The first call is *supposed* to warn; it is captured rather than
             # left loose so the suite's own output stays readable.
-            with self.assertLogs("lumine", level="WARNING"):
+            with self.assertLogs("sayuri", level="WARNING"):
                 site_map._read_yaml(site_map.DEFAULT_MAP_PATH)
-            with self.assertNoLogs("lumine", level="WARNING"):
+            with self.assertNoLogs("sayuri", level="WARNING"):
                 self.assertIsNone(site_map._read_yaml(site_map.DEFAULT_MAP_PATH))
 
     def test_the_browser_tools_load_anyway(self):
@@ -300,3 +300,4 @@ class MissingPyYamlTests(unittest.TestCase):
 
 if __name__ == "__main__":  # pragma: no cover
     unittest.main()
+

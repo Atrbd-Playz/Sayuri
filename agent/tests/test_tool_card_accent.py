@@ -30,11 +30,11 @@ from pathlib import Path
 ROOT = next(
     p
     for p in Path(__file__).resolve().parents
-    if (p / "lumine-ui" / "src" / "pages" / "index.css").exists()
+    if (p / "sayuri-ui" / "src" / "pages" / "index.css").exists()
 )
 sys.path.insert(0, str(ROOT))
 
-CSS = (ROOT / "lumine-ui" / "src" / "pages" / "index.css").read_text(encoding="utf-8")
+CSS = (ROOT / "sayuri-ui" / "src" / "pages" / "index.css").read_text(encoding="utf-8")
 CARD_CSS = CSS[CSS.index("A tool card.") : CSS.index(".permission-stack")]
 
 

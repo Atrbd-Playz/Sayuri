@@ -64,7 +64,7 @@ try:
 except ImportError:  # running as a top-level module with agent/ on sys.path
     from locators import LocatorError, valid_css  # type: ignore[no-redef]
 
-logger = logging.getLogger("lumine")
+logger = logging.getLogger("sayuri")
 
 #: Where the shipped map lives, next to this module. Overridable because the
 #: right map is machine- and account-specific: the selectors that survive a
@@ -278,3 +278,4 @@ def match(url: object) -> SiteEntry | None:
             if len(known) > best_len:
                 best, best_len = entry, len(known)
     return best
+

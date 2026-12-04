@@ -75,10 +75,16 @@ try:
     )
     from .engine import EngineAction, EngineError, GenerationGate, build_engine
 except ImportError:  # running as a top-level script with agent/ on sys.path
-    from tool_results import MAX_PAGE_READ_CHARS, as_payload, wrap_untrusted  # type: ignore[no-redef]
-    from tools_compat import RunContext, ToolError, function_tool
-    from tools_text import clip
-    from browser import locators, preview, search, session as browser_session, sites, state  # type: ignore[no-redef]
+    try:
+        from tools.tool_results import MAX_PAGE_READ_CHARS, as_payload, wrap_untrusted
+        from tools.tools_compat import RunContext, ToolError, function_tool
+        from tools.tools_text import clip
+        from tools.browser import locators, preview, search, session as browser_session, sites, state
+    except ImportError:
+        from tool_results import MAX_PAGE_READ_CHARS, as_payload, wrap_untrusted  # type: ignore[no-redef]
+        from tools_compat import RunContext, ToolError, function_tool
+        from tools_text import clip
+        from browser import locators, preview, search, session as browser_session, sites, state  # type: ignore[no-redef]
     from browser.actions import (
         parse_tab_request,
         TAB_ACTION_CLASS,
@@ -96,7 +102,7 @@ except ImportError:  # running as a top-level script with agent/ on sys.path
     )
     from browser.engine import EngineAction, EngineError, GenerationGate, build_engine
 
-logger = logging.getLogger("lumine")
+logger = logging.getLogger("sayuri")
 
 #: The verbs. Closed, because an unknown verb must be refused by name rather
 #: than passed through to a page.

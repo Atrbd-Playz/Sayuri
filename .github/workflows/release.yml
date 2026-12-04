@@ -21,7 +21,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: lumine-ui/package-lock.json
+          cache-dependency-path: sayuri-ui/package-lock.json
 
       - name: Set up Python for release preparation
         uses: actions/setup-python@v5
@@ -32,11 +32,11 @@ jobs:
         run: choco install nsis --no-progress --yes
 
       - name: Install frontend dependencies
-        working-directory: lumine-ui
+        working-directory: sayuri-ui
         run: npm ci
 
       - name: Verify frontend contracts
-        working-directory: lumine-ui
+        working-directory: sayuri-ui
         run: npm run check
 
       - name: Install worker test dependencies
@@ -46,7 +46,7 @@ jobs:
         run: python -m unittest discover -s agent/tests -p "test_*.py"
 
       - name: Verify Tauri
-        working-directory: lumine-ui/src-tauri
+        working-directory: sayuri-ui/src-tauri
         run: cargo test --locked
 
       - name: Build and publish installer

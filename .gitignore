@@ -1,3 +1,5 @@
+.freebuff
+.cloud-attachments
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
@@ -321,7 +323,7 @@ coverage/
 # Committing it would put one developer's approval history into every clone,
 # it would grow without bound, and two workers appending to the same checkout
 # makes it permanently dirty. Read it, never track it.
-agent/lumine_audit.jsonl
+agent/sayuri_audit.jsonl
 
 # Scratch files some tests write into the current working directory. The
 # browser-sharing tests use `tempfile.NamedTemporaryFile` for CDP endpoint
@@ -350,6 +352,14 @@ agent/lumine_audit.jsonl
 agent/wake/**
 !agent/wake/README.md
 !agent/wake/keywords_*.txt
+
+# The release sidecar is assembled, never committed: a CPython tree, the
+# installed Python packages, Playwright's Chromium and a copy of `agent/`.
+# `node scripts/build-agent-bundle.mjs` recreates it, and Tauri copies it into
+# the installer from here. Committing it would add several hundred megabytes of
+# binaries to every clone.
+sayuri-ui/src-tauri/resources/
+.cache/
 
 # Playwright MCP screenshot dumps. The `.playwright/` rule above covers the
 # runner's own output; this is the MCP server's separate scratch directory,

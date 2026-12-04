@@ -47,7 +47,7 @@ except ImportError:  # running as a top-level script with agent/ on sys.path
     from tools.tools_policy import compose_instructions
     from tools.tools_registry import get_tools
 
-logger = logging.getLogger("lumine")
+logger = logging.getLogger("sayuri")
 
 #: Chat items to keep. Chosen so a normal exchange of a dozen turns fits without
 #: any trimming at all, and a long one degrades instead of failing.
@@ -415,3 +415,4 @@ def instructions_intact(session: Any) -> bool:
         getattr(item, "type", "") == "message" and getattr(item, "role", "") in ("system", "developer")
         for item in items
     )
+

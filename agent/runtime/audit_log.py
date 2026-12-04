@@ -39,14 +39,14 @@ try:
 except ImportError:  # running as a top-level script with agent/ on sys.path
     from settings.config_store import app_local_data_dir
 
-logger = logging.getLogger("lumine")
+logger = logging.getLogger("sayuri")
 
 #: Overridable location of the log file. A path rather than a directory, so a
 #: test (or a paranoid user) can point it anywhere without renaming the file.
 AUDIT_PATH_ENV = "LUMINE_AUDIT_PATH"
 
 #: The file's name when no override is set.
-AUDIT_FILENAME = "lumine_audit.jsonl"
+AUDIT_FILENAME = "sayuri_audit.jsonl"
 
 AGENT_DIR = Path(__file__).resolve().parent.parent
 
@@ -125,3 +125,4 @@ def _safe_path() -> str:
         return str(audit_path())
     except Exception:  # noqa: BLE001 - this is the already-failing path lookup
         return AUDIT_FILENAME
+

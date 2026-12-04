@@ -1,4 +1,4 @@
-﻿import sys, urllib.request
+import sys, urllib.request
 sys.path.insert(0, r"G:\Project\Sayu-AI_Assistant")
 from agent.tests.harness.test_server import LocalTestServer
 s = LocalTestServer(); base = s.start()

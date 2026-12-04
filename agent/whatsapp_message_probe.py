@@ -129,7 +129,7 @@ async def main() -> int:
     try:
         title = str(await page.evaluate(web._JS_MARK_FIRST_CHAT) or "").strip()
         if title:
-            await page.click("[data-lumine-wa-row='1']", timeout=5000)
+            await page.click("[data-sayuri-wa-row='1']", timeout=5000)
             await asyncio.sleep(2.5)
     except Exception as exc:  # noqa: BLE001
         print(f"could not open a chat: {exc}")

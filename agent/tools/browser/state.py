@@ -29,7 +29,7 @@ from typing import Any, Sequence
 
 from . import locators
 
-logger = logging.getLogger("lumine")
+logger = logging.getLogger("sayuri")
 
 # The ceiling every tool result is held to, imported here rather than passed in.
 # `state` is the module that decides how much of a page fits in a payload, and it
@@ -361,7 +361,7 @@ const pageItems = () => {
       // A browser-supported selector failure must not break the page read.
     }
   }
-  const money = /(?:[$€£¥₹৳]\s?\d[\d,.]*(?:\s?(?:USD|EUR|GBP|BDT|INR))?|\b(?:USD|EUR|GBP|BDT|INR)\s?\d[\d,.]*)/i;
+  const money = /(?:[$â‚¬Â£Â¥â‚¹à§³]\s?\d[\d,.]*(?:\s?(?:USD|EUR|GBP|BDT|INR))?|\b(?:USD|EUR|GBP|BDT|INR)\s?\d[\d,.]*)/i;
   const seen = new Set();
   const out = [];
   for (const node of nodes) {
@@ -402,8 +402,8 @@ const pageItems = () => {
     const isProduct = !!price || /product|s-search-result/i.test(
       node.tagName + ' ' + (node.className || '') + ' ' + (node.getAttribute('data-testid') || '')
     );
-    const target = link && link.getAttribute('data-lumine-ref')
-      ? link.getAttribute('data-lumine-ref')
+    const target = link && link.getAttribute('data-sayuri-ref')
+      ? link.getAttribute('data-sayuri-ref')
       : '';
     out.push({
       index: out.length + 1,
@@ -424,7 +424,7 @@ _JS_COLLECT = """(generation) => {
 """ + _JS_ITEM_CONTEXT_FN + """
 """ + _JS_PAGE_ITEMS_FN + """
   if (generation !== undefined && generation !== null && document.documentElement) {
-    document.documentElement.setAttribute('data-lumine-gen', String(generation));
+    document.documentElement.setAttribute('data-sayuri-gen', String(generation));
   }
   const visible = (el) => {
     const rect = el.getBoundingClientRect();
@@ -536,8 +536,8 @@ _JS_COLLECT = """(generation) => {
     if (inspectedHosts >= 10000) break;
   }
   for (const root of roots) {
-    for (const old of root.querySelectorAll('[data-lumine-ref]')) {
-      old.removeAttribute('data-lumine-ref');
+    for (const old of root.querySelectorAll('[data-sayuri-ref]')) {
+      old.removeAttribute('data-sayuri-ref');
     }
   }
   const seen = new Set();
@@ -613,7 +613,7 @@ _JS_COLLECT = """(generation) => {
     // action hit *this* element rather than the nth match of a selector we
     // rebuilt after the page had already changed underneath us.
     const ref = 'r' + index;
-    node.setAttribute('data-lumine-ref', ref);
+    node.setAttribute('data-sayuri-ref', ref);
     const detail = {};
     if (!raw) detail.synthesizedName = true;
     const href = node.getAttribute('href') || '';

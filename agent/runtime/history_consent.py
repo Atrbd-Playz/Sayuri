@@ -56,7 +56,7 @@ except ImportError:  # running as a top-level script with agent/ on sys.path
     # which is why `test_import_shapes.py` exists.
     from runtime.permission_gate import require_approval
 
-logger = logging.getLogger("lumine")
+logger = logging.getLogger("sayuri")
 
 #: Saved-document key, then the environment underneath it -- the same precedence
 #: every other setting in this product follows.

@@ -47,8 +47,8 @@ def _payload_of(said: str) -> dict:
     """The JSON a tool result carries, with the retrieved-data wrapper removed.
 
     `wrap_untrusted` wraps every page-derived result as
-    ``<<<LUMINE_TOOL_DATA`` / a line of prose about treating it as facts /
-    the JSON / ``LUMINE_TOOL_DATA>>>``, so the string is not JSON and
+    ``<<<sayuri.tool_DATA`` / a line of prose about treating it as facts /
+    the JSON / ``sayuri.tool_DATA>>>``, so the string is not JSON and
     `json.loads` on it fails. Taken from the first brace to the last, which is
     the object and nothing of the wrapper around it.
     """

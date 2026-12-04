@@ -133,7 +133,7 @@ class FakePage:
         return self.search_results if self.filtering else self.rendered
 
     async def evaluate(self, script: str, arg: object = None) -> object:
-        if "setAttribute" in script and "data-lumine-wa-row" in script:
+        if "setAttribute" in script and "data-sayuri-wa-row" in script:
             wanted = str(arg or "").strip().casefold()
             for title in self._visible():
                 if title.casefold() == wanted:
@@ -212,18 +212,18 @@ class FakePage:
 #: because "the marker is clicked" is a claim about a second piece of code and
 #: guessing that name from the value would test nothing.
 _MARK_VARIABLES = {
-    "data-lumine-wa-row": "_ROW_MARK",
-    "data-lumine-wa-focus": "_FOCUS_MARK",
-    "data-lumine-wa-click": "_CLICK_MARK",
-    "data-lumine-wa-menu": "_MENU_MARK",
-    "data-lumine-wa-item": "_ITEM_MARK",
-    "data-lumine-wa-confirm": "_CONFIRM_MARK",
-    "data-lumine-wa-emoji": "_EMOJI_MARK",
-    "data-lumine-wa-block": "_BLOCK_MARK",
-    "data-lumine-wa-unlink": "_UNLINK_MARK",
-    "data-lumine-wa-call": "_CALL_MARK",
-    "data-lumine-wa-rowmenu": "_ROW_MENU_MARK",
-    "data-lumine-wa-typing": "_TYPING_MARK",
+    "data-sayuri-wa-row": "_ROW_MARK",
+    "data-sayuri-wa-focus": "_FOCUS_MARK",
+    "data-sayuri-wa-click": "_CLICK_MARK",
+    "data-sayuri-wa-menu": "_MENU_MARK",
+    "data-sayuri-wa-item": "_ITEM_MARK",
+    "data-sayuri-wa-confirm": "_CONFIRM_MARK",
+    "data-sayuri-wa-emoji": "_EMOJI_MARK",
+    "data-sayuri-wa-block": "_BLOCK_MARK",
+    "data-sayuri-wa-unlink": "_UNLINK_MARK",
+    "data-sayuri-wa-call": "_CALL_MARK",
+    "data-sayuri-wa-rowmenu": "_ROW_MENU_MARK",
+    "data-sayuri-wa-typing": "_TYPING_MARK",
 }
 
 
@@ -568,7 +568,7 @@ class ClickFidelityTests(unittest.TestCase):
         ]
         self.assertGreaterEqual(len(marks), 10, "the marker list shrank -- check why")
         for mark in marks:
-            self.assertTrue(mark.startswith("data-lumine-wa-"), mark)
+            self.assertTrue(mark.startswith("data-sayuri-wa-"), mark)
             self.assertIn(
                 f"[{{{_MARK_VARIABLES[mark]}}}='1']",
                 source,
@@ -1115,7 +1115,7 @@ class StaleMarkerTests(unittest.TestCase):
 
     The bug behind "she can select the chat but nothing gets typed", found only by
     running the real path. Every press marks its element with a data attribute and
-    then asks Playwright to click ``[data-lumine-wa-focus='1']`` -- and the marker
+    then asks Playwright to click ``[data-sayuri-wa-focus='1']`` -- and the marker
     was never removed.
 
     So they accumulated. Resolving a name focuses the **search box**, leaving the
@@ -1184,7 +1184,7 @@ class StaleMarkerTests(unittest.TestCase):
         send path's press would hit the row opened a moment earlier -- a message
         prepared for one chat and pressed on another.
         """
-        self.assertIn("removeAttribute('data-lumine-wa-row')", web._JS_MARK_ROW)
+        self.assertIn("removeAttribute('data-sayuri-wa-row')", web._JS_MARK_ROW)
         # There is now **one** implementation. This used to be two -- one here and
         # one in the send path -- and they drifted into disagreeing about whether a
         # chat not currently rendered can be opened at all. So the send tool
@@ -1270,7 +1270,7 @@ class NumberFromJidTests(unittest.TestCase):
     def test_non_ascii_digits_do_not_pass(self):
         # Arabic-Indic digits satisfy a naive isdigit() and would be handed to
         # the OS as a URL. The deep link has to be digits the OS will dial.
-        self.assertEqual(web.number_from_jid("١٥٥٥١٢٣٤٥٦٧@c.us"), "")
+        self.assertEqual(web.number_from_jid("Ù¡Ù¥Ù¥Ù¥Ù¡Ù¢Ù£Ù¤Ù¥Ù¦Ù§@c.us"), "")
 
 
 #: The live header, exactly as measured by walking the real DOM. This is the
@@ -1543,7 +1543,7 @@ class HeaderGraceTests(unittest.TestCase):
             del args, kwargs
             if "conversation-info-header" in script:
                 return {"title": header, "raw": header, "open": bool(header)}
-            if "data-lumine-wa-row" in script:
+            if "data-sayuri-wa-row" in script:
                 # The row press lands, so `open_chat` gets past `_click_row` and
                 # reaches the header wait that is actually under test here.
                 return True
@@ -1623,7 +1623,7 @@ class HeaderGraceTests(unittest.TestCase):
                 title = script[min(len(seen), len(script) - 1)]
                 seen.append(title)
                 return {"title": title, "raw": title, "open": True}
-            if "data-lumine-wa-row" in script_text:
+            if "data-sayuri-wa-row" in script_text:
                 return True
             return {}
 
@@ -1713,3 +1713,4 @@ class StateReaderTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

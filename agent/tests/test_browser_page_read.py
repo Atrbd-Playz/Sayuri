@@ -102,7 +102,7 @@ class ReadRegionTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_a_page_that_cannot_be_read_is_an_empty_answer_not_a_failure(self):
         page = FakePage(error=RuntimeError("the page went away"))
-        with self.assertLogs("lumine", level="WARNING"):
+        with self.assertLogs("sayuri", level="WARNING"):
             out = await state.read_region(page, url="https://example.com/")
         self.assertEqual(out, {"text": "", "fields": {}, "region": ""})
 
@@ -311,3 +311,4 @@ class LadderTests(unittest.TestCase):
 
 if __name__ == "__main__":  # pragma: no cover
     unittest.main()
+

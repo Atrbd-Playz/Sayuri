@@ -27,6 +27,10 @@ AGENT_MODULES = [
     # agent/ root -- entrypoint, the CLIs Tauri runs by filename, LiveKit helpers
     "provider_catalog",
     "validate_config",
+    # What `agent/.env` supplies, asked by the setup gate in `setup_status.rs`.
+    # That gate runs outside Python and cannot read the file, so presence has to
+    # be reported from in here -- one launch, names only, never a value.
+    "env_presence",
     "perf_report",
     "livekit_token",
     "livekit_dispatch",

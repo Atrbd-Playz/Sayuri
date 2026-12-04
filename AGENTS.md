@@ -239,7 +239,7 @@ Both check scripts kill the process tree on exit. Stop any leftover `python agen
 
 ## Environment and security boundaries
 
-- The only frontend-safe LiveKit variable is `VITE_LIVEKIT_URL`; `VITE_LUMINE_DEBUG_EMOTION=true` enables frontend emotion diagnostics, while backend `LUMINE_DEBUG_EMOTION=true` enables agent-side emotion logging. Never put LiveKit, Groq, or Cartesia secrets in a `VITE_*` variable or commit `.env` files; Tauri invokes the Python helpers so credentials stay out of the browser bundle.
+- There is no frontend LiveKit variable: `agent/livekit_token.py` returns the token **and** the `LIVEKIT_URL` it was minted for, so the address is resolved at run time from the same configuration as the keys (keyring, environment, or `agent/.env`) instead of being frozen into the bundle by Vite at build time — a build without `VITE_LIVEKIT_URL` used to ship `undefined` and refuse every call. `VITE_LUMINE_DEBUG_EMOTION=true` enables frontend emotion diagnostics, while backend `LUMINE_DEBUG_EMOTION=true` enables agent-side emotion logging. Never put LiveKit, Groq, or Cartesia secrets in a `VITE_*` variable or commit `.env` files; Tauri invokes the Python helpers so credentials stay out of the browser bundle.
 - Keep LiveKit/provider details behind the Tauri/`features/voice` integration boundary and presentation components backend-agnostic. Preserve the local-first goal and the persistent Python worker; do not replace the desktop app with a cloud-only service.
 - Preserve the persona in `agent/prompts/persona.md`, the light/dark `AppearancePreset` contract in `lumine-ui/src/pages/home/constants.ts`, and the existing SVG-based avatar engine; these are product contracts, not incidental styling.
 

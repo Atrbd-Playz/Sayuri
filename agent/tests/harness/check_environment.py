@@ -126,10 +126,10 @@ def _lockfiles() -> list[dict[str, Any]]:
         REPO_ROOT / "agent" / "requirements.txt",
         REPO_ROOT / "package.json",
         REPO_ROOT / "package-lock.json",
-        REPO_ROOT / "lumine-ui" / "package.json",
-        REPO_ROOT / "lumine-ui" / "package-lock.json",
-        REPO_ROOT / "lumine-ui" / "src-tauri" / "Cargo.toml",
-        REPO_ROOT / "lumine-ui" / "src-tauri" / "Cargo.lock",
+        REPO_ROOT / "sayuri-ui" / "package.json",
+        REPO_ROOT / "sayuri-ui" / "package-lock.json",
+        REPO_ROOT / "sayuri-ui" / "src-tauri" / "Cargo.toml",
+        REPO_ROOT / "sayuri-ui" / "src-tauri" / "Cargo.lock",
     )
     rows = []
     for path in candidates:

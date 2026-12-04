@@ -35,22 +35,19 @@ try:
 except ImportError:  # running as a top-level script with agent/ on sys.path
     from runtime.permission_gate import require_approval
 
-logger = logging.getLogger("lumine")
+logger = logging.getLogger("sayuri")
 
 SAFE_NAME = re.compile(r"^[A-Za-z0-9 ._+#-]{1,64}$")
 
 #: How long one successful launch of an app suppresses the next one.
-#:
 #: Ten seconds is the difference between "the same request, not a new one" and
 #: a deliberate second request: long enough to swallow a duplicate issued inside
 #: a single turn, far shorter than the gap between asking for something and
 #: asking again.
-#:
 #: It cannot be fixed upstream instead. ``parallel_tool_calls: False`` is set
 #: only for the cascade (``settings/llm_config.py``), and the Gemini Live
 #: realtime models this project defaults to expose no such switch at all -- so
 #: a provider-level suppression does not exist to configure.
-#:
 #: ``LUMINE_LAUNCH_DEDUP_SECONDS`` overrides it, and ``0`` turns the guard off
 #: for anyone who genuinely wants two.
 LAUNCH_DEDUP_SECONDS = 10.0
@@ -158,12 +155,16 @@ def candidates(name: str) -> list[str]:
 
 
 def spawn(command: list[str]) -> None:
-    """Start the program detached so it outlives the agent session."""
+    """Start the program detached so it outlives the agent session.
+
+    `CREATE_NO_WINDOW` is the flag that hides the child's console; adding
+    `DETACHED_PROCESS` to it opens one on a machine whose default terminal is
+    Windows Terminal (measured -- see `agent/process_launch.py`).
+    """
     kwargs: dict = {}
     if sys.platform == "win32":
-        kwargs["creationflags"] = (
-            getattr(subprocess, "DETACHED_PROCESS", 0)
-            | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+        kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0) | getattr(
+            subprocess, "CREATE_NEW_PROCESS_GROUP", 0
         )
     subprocess.Popen(command, **kwargs)
 
@@ -335,7 +336,7 @@ async def open_app(context: RunContext, app_name: str) -> str:
             "spotify".
     """
     # A launch is a side effect. Do not let a second user utterance start the
-    # same app again while the first tool call is still completing.
+    # same app again while the tool call is still completing.
     disallow_interruptions = getattr(context, "disallow_interruptions", None)
     if callable(disallow_interruptions):
         disallow_interruptions()

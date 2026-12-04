@@ -45,7 +45,7 @@ try:
 except ImportError:  # running as a top-level module with agent/ on sys.path
     from tools.media import queue as media_queue  # type: ignore[no-redef]
 
-logger = logging.getLogger("lumine")
+logger = logging.getLogger("sayuri")
 
 MSG_NO_OPENER = (
     "I couldn't find anything on this computer that can open that kind of file. "

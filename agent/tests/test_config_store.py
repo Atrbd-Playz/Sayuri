@@ -166,7 +166,7 @@ class PrecedenceTests(unittest.TestCase):
 
     def test_config_path_defaults_next_to_the_agent(self):
         with mock.patch.dict(os.environ, {}, clear=True):
-            self.assertEqual(config_path().name, "lumine.config.json")
+            self.assertEqual(config_path().name, "sayuri.config.json")
 
     def test_the_override_is_the_only_candidate(self):
         # An explicit path must not fall through to another location, or a test
@@ -179,7 +179,7 @@ class PrecedenceTests(unittest.TestCase):
         """The two halves have to agree without an environment variable.
 
         The desktop app writes to its local application data directory. A worker
-        started outside Tauri — the documented ``lk agent dev`` workflow — gets
+        started outside Tauri â€” the documented ``lk agent dev`` workflow â€” gets
         no ``LUMINE_CONFIG_PATH``, so if that directory is not searched the
         worker falls back to the environment and the user's saved settings look
         like they were ignored. That is the bug this ordering fixes.
@@ -240,7 +240,7 @@ class PrecedenceTests(unittest.TestCase):
         matching change here splits the two sides silently, so this reads the
         manifest rather than trusting the constant.
         """
-        manifest = REPO_ROOT / "lumine-ui" / "src-tauri" / "tauri.conf.json"
+        manifest = REPO_ROOT / "sayuri-ui" / "src-tauri" / "tauri.conf.json"
         self.assertTrue(manifest.exists(), f"expected {manifest}")
         config = json.loads(manifest.read_text(encoding="utf-8"))
         self.assertEqual(config.get("identifier"), APP_IDENTIFIER)
@@ -310,7 +310,7 @@ class PrecedenceTests(unittest.TestCase):
         self.assertTrue(document["activeProfileId"].startswith("env-"))
 
     def test_a_valid_document_wins_over_the_environment(self):
-        path = FIXTURES / "lumine.config.example.json"
+        path = FIXTURES / "sayuri.config.example.json"
         with mock.patch.dict(os.environ, {}, clear=True):
             document, source, diagnostics = effective_document(path)
         self.assertEqual(source, SOURCE_UI)
@@ -321,7 +321,7 @@ class PrecedenceTests(unittest.TestCase):
         import tempfile
 
         with tempfile.TemporaryDirectory() as tmp:
-            broken = Path(tmp) / "lumine.config.json"
+            broken = Path(tmp) / "sayuri.config.json"
             broken.write_text("{not json", encoding="utf-8")
             with mock.patch.dict(os.environ, {}, clear=True):
                 document, source, diagnostics = effective_document(broken)
@@ -333,7 +333,7 @@ class PrecedenceTests(unittest.TestCase):
         import tempfile
 
         with tempfile.TemporaryDirectory() as tmp:
-            broken = Path(tmp) / "lumine.config.json"
+            broken = Path(tmp) / "sayuri.config.json"
             broken.write_text(
                 json.dumps(
                     {
@@ -356,7 +356,7 @@ class PrecedenceTests(unittest.TestCase):
         import tempfile
 
         with tempfile.TemporaryDirectory() as tmp:
-            future = Path(tmp) / "lumine.config.json"
+            future = Path(tmp) / "sayuri.config.json"
             future.write_text(
                 json.dumps({"version": 99, "activeProfileId": "x",
                             "providers": {}, "profiles": []}),
@@ -374,7 +374,7 @@ class PrecedenceTests(unittest.TestCase):
         self.assertEqual(diagnostics, [])
 
     def test_active_profile_resolves_the_referenced_profile(self):
-        document = json.loads((FIXTURES / "lumine.config.example.json").read_text(encoding="utf-8"))
+        document = json.loads((FIXTURES / "sayuri.config.example.json").read_text(encoding="utf-8"))
         profile = active_profile(document)
         self.assertIsNotNone(profile)
         self.assertEqual(profile["id"], "gemini-live")
@@ -400,10 +400,10 @@ class JobPreferencesTests(unittest.TestCase):
         self.assertTrue(result.uses_default_profile)
 
     def test_profile_id_is_read_when_present(self):
-        metadata = json.dumps({"interruption_mode": "barge_in", "profile_id": "lumine-default"})
+        metadata = json.dumps({"interruption_mode": "barge_in", "profile_id": "sayuri-default"})
         with mock.patch.dict(os.environ, {}, clear=True):
             result = job_preferences_from_metadata(metadata)
-        self.assertEqual(result.profile_id, "lumine-default")
+        self.assertEqual(result.profile_id, "sayuri-default")
         self.assertFalse(result.uses_default_profile)
 
     def test_malformed_metadata_falls_back_completely(self):
@@ -441,7 +441,7 @@ class JobPreferencesTests(unittest.TestCase):
                 )
 
     def test_profile_ids_are_validated(self):
-        self.assertEqual(normalize_profile_id("lumine-default"), "lumine-default")
+        self.assertEqual(normalize_profile_id("sayuri-default"), "sayuri-default")
         self.assertEqual(normalize_profile_id("a.b_c-1"), "a.b_c-1")
         for bad in ("", "  ", "-leading", "has space", "x" * 65, "../../etc/passwd", "semi;colon"):
             with self.subTest(value=bad):
@@ -473,3 +473,4 @@ class ConfigStoreModuleTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

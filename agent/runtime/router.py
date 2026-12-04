@@ -170,8 +170,8 @@ _WRITING = re.compile(
 #: because "open YouTube in your browser" is not ambiguous under any reading and
 #: must never also start the user's Chrome.
 _OWN_BROWSER = re.compile(
-    r"\b(?:in|on|with|using)\s+(?:your|your own|lumine'?s?|my)\s+(?:own\s+)?browser\b"
-    r"|\bin\s+lumine\s+browser\b|\bin\s+your\s+playwright\b",
+    r"\b(?:in|on|with|using)\s+(?:your|your own|sayuri'?s?|my)\s+(?:own\s+)?browser\b"
+    r"|\bin\s+sayuri\s+browser\b|\bin\s+your\s+playwright\b",
     re.IGNORECASE,
 )
 

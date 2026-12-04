@@ -12,7 +12,7 @@ from unittest import mock
 import agent.settings.providers as providers_module
 import agent.settings.validation as validation_module
 from agent.settings.config_store import ResolvedProfile, ResolvedStage
-from agent.pipeline.pipeline_factory import _build_llm, _build_stt, _build_tts
+from agent.pipeline.pipeline_factory import _build_llm, _build_stt, _build_tts, clear_stage_cache
 from agent.settings.providers import (
     PROVIDERS,
     SESSION_OPTIONS,
@@ -110,6 +110,7 @@ class SyntheticProviderTests(unittest.TestCase):
         return [d.code for d in validation_module.validate_document(document, self.credentials)]
 
     def _build(self, capability: str, options: dict, module_name: str = "LLM"):
+        clear_stage_cache()
         stage = ResolvedStage(provider="acme", model="acme-1", options=options)
         with mock.patch("agent.pipeline.pipeline_factory.require_module") as require:
             require.return_value = mock.MagicMock(**{module_name: mock.MagicMock()})

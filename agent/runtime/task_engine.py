@@ -61,7 +61,7 @@ from .task_model import (
     TASK_PARTIAL,
 )
 
-logger = logging.getLogger("lumine")
+logger = logging.getLogger("sayuri")
 
 #: One step's implementation: ``(args) -> ActionOutcome``.
 StepRunner = Callable[[Step], Awaitable[verification.ActionOutcome]]

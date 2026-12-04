@@ -12,7 +12,7 @@ by the model.
 
 **A tab keeps its references while another tab is in use.** This is the half
 that is easy to get wrong and impossible to notice. References are stamped into
-the document that minted them (`data-lumine-gen`) and every action compares
+the document that minted them (`data-sayuri-gen`) and every action compares
 against that stamp. With one counter for the whole browser, opening a second tab
 moves the counter, so the *first* tab's perfectly good references suddenly read
 as stale and every action on it is refused -- the model is told to observe a page

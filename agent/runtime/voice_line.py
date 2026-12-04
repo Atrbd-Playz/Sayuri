@@ -57,7 +57,7 @@ import asyncio
 import logging
 from typing import Any
 
-logger = logging.getLogger("lumine")
+logger = logging.getLogger("sayuri")
 
 #: ``say()`` played the text. Verbatim, and the only fully trustworthy channel.
 SAID = "said"
@@ -224,3 +224,4 @@ def spoken_via_label(channel: str) -> str:
     is which channel carried the question.
     """
     return {SAID: "tts", GENERATED: "model_voice", SILENT: "none"}.get(channel, "none")
+

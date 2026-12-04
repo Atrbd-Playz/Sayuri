@@ -111,7 +111,7 @@ def supported() -> bool:
 _AUTO: Any = None
 _initialized: set[int] = set()
 
-_POOL = concurrent.futures.ThreadPoolExecutor(max_workers=1, thread_name_prefix="lumine-uia")
+_POOL = concurrent.futures.ThreadPoolExecutor(max_workers=1, thread_name_prefix="sayuri-uia")
 """One worker, ever.
 
 Two threads would mean two COM apartments fighting over the same desktop, and
@@ -353,7 +353,7 @@ def is_visible(hwnd: int) -> bool:
 #: of that shell, so a pid comparison against ``os.getpid()`` never matches the
 #: app's own window -- the two are different processes, and the window belongs
 #: to the parent.
-APP_PROCESS_NAMES = ("lumine", "lumine-ui")
+APP_PROCESS_NAMES = ("sayuri", "sayuri-ui")
 
 
 def _own_process_ids() -> frozenset[int]:

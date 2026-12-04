@@ -568,12 +568,12 @@ class OwnDirectoryTests(unittest.TestCase):
         ):
             self.assertEqual(
                 session.profile_dir("chromium"),
-                Path("C:/Users/example/AppData/Local/lumine/browser-profile"),
+                Path("C:/Users/example/AppData/Local/sayuri/browser-profile"),
             )
             self.assertEqual(
                 session.profile_dir("brave"),
                 Path(
-                    "C:/Users/example/AppData/Local/lumine/browser-profile-brave"
+                    "C:/Users/example/AppData/Local/sayuri/browser-profile-brave"
                 ),
             )
 
@@ -587,7 +587,7 @@ class OwnDirectoryTests(unittest.TestCase):
         ):
             self.assertEqual(
                 session.profile_dir(),
-                Path("C:/Users/example/AppData/Local/lumine/browser-profile"),
+                Path("C:/Users/example/AppData/Local/sayuri/browser-profile"),
             )
 
     def test_an_explicit_override_covers_whichever_engine_is_selected(self):
@@ -672,7 +672,7 @@ class OwnDirectoryLaunchTests(unittest.IsolatedAsyncioTestCase):
     def _launched(context, port: int = 9333) -> session._Launched:
         return session._Launched(context, mock.Mock(), mock.Mock(), port)
 
-    async def test_brave_launches_on_lumines_own_directory(self):
+    async def test_brave_launches_on_sayuris_own_directory(self):
         """One attempt, one directory, no profile flag. The user's Brave is
         open or not; her launch never reads either way."""
         with tempfile.TemporaryDirectory() as raw:
@@ -687,7 +687,7 @@ class OwnDirectoryLaunchTests(unittest.IsolatedAsyncioTestCase):
                     mock.patch.object(
                         session,
                         "profile_dir",
-                        return_value=root / "lumine" / "browser-profile-brave",
+                        return_value=root / "sayuri" / "browser-profile-brave",
                     ), \
                     mock.patch.object(session, "_endpoint_file", return_value=endpoint), \
                     mock.patch.object(session, "_read_endpoint", return_value=""), \
@@ -700,7 +700,7 @@ class OwnDirectoryLaunchTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(launch.await_count, 1)
             kwargs = launch.await_args.kwargs
             self.assertEqual(
-                kwargs["directory"], root / "lumine" / "browser-profile-brave"
+                kwargs["directory"], root / "sayuri" / "browser-profile-brave"
             )
             # A launch always answers "which profile?" with none: the
             # `--profile-directory` flag is native-profile debris and must not
@@ -721,7 +721,7 @@ class OwnDirectoryLaunchTests(unittest.IsolatedAsyncioTestCase):
                     mock.patch.object(
                         session,
                         "profile_dir",
-                        return_value=root / "lumine" / "browser-profile-brave",
+                        return_value=root / "sayuri" / "browser-profile-brave",
                     ), \
                     mock.patch.object(
                         session, "_endpoint_file", return_value=root / "browser-cdp-brave.txt"
@@ -1150,3 +1150,4 @@ class ShowToModelHistoryTests(unittest.TestCase):
 
 if __name__ == "__main__":  # pragma: no cover
     unittest.main()
+

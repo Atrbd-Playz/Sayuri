@@ -697,8 +697,8 @@ class ObservePayloadTests(unittest.TestCase):
             text="page content " * 50,
             controls=[{"ref": f"r{i}", "name": f"Control {i}"} for i in range(1, 8)],
         )
-        body = payload.split("<<<LUMINE_TOOL_DATA", 1)[1].split(
-            "LUMINE_TOOL_DATA>>>", 1
+        body = payload.split("<<<sayuri.tool_DATA", 1)[1].split(
+            "sayuri.tool_DATA>>>", 1
         )[0]
         encoded = body.split("\n", 2)[2].strip()
         parsed = json.loads(encoded)
@@ -1544,12 +1544,12 @@ class ProfileDirTests(unittest.TestCase):
             self.assertEqual(session.profile_dir(), Path("Z:/somewhere/profile"))
 
     def test_the_default_is_lumine_s_own_directory(self):
-        # Whatever the platform, the profile is under a "lumine" directory --
+        # Whatever the platform, the profile is under a "sayuri" directory --
         # never a path inside a real browser's profile, which is the whole
         # point of this function existing.
         with mock.patch.dict(os.environ, {session.PROFILE_VAR: ""}):
             parts = session.profile_dir().parts
-        self.assertEqual(parts[-2:], ("lumine", "browser-profile"))
+        self.assertEqual(parts[-2:], ("sayuri", "browser-profile"))
 
 
 class ConcurrentRoomTests(unittest.TestCase):
@@ -1791,3 +1791,5 @@ class CardPromiseTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+

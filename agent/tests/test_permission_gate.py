@@ -469,7 +469,7 @@ class GateApprovalTests(AuditFileMixin, unittest.IsolatedAsyncioTestCase):
                 counted = gate.handle_channel_message(
                     response(request_id, "approve"),
                     sender_kind=sender_kind,
-                    sender_identity="Lumine",
+                    sender_identity="sayuri",
                 )
                 self.assertFalse(counted)
                 self.assertEqual(gate.pending_count, 1)
@@ -1348,3 +1348,4 @@ class VoiceDecisionTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

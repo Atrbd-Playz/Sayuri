@@ -85,12 +85,12 @@ except ImportError:  # running as a top-level script with agent/ on sys.path
     from tools_text import clip  # type: ignore[no-redef]
     from desktop import capture, input as desktop_input, ops, uia  # type: ignore[no-redef]
 
-logger = logging.getLogger("lumine")
+logger = logging.getLogger("sayuri")
 
-#: Where the desktop preview travels. Separate from `lumine.tool` for the same
+#: Where the desktop preview travels. Separate from `sayuri.tool` for the same
 #: reason `browser.preview.TOPIC` is: a picture is not transient status text,
 #: and a dropped preview must never delay a step.
-TOPIC = "lumine.screen"
+TOPIC = "sayuri.screen"
 
 #: The record type the app switches on.
 RECORD_TYPE = "screen_preview"
@@ -240,7 +240,7 @@ def _resolve_target(
     """Where to aim, and which element (if any) justified it.
 
     The tree is re-read before an act returns, and that re-read is the only
-    thing that can detect movement since the observation â€” a generation token
+    thing that can detect movement since the observation Ã¢â‚¬â€ a generation token
     cannot, because the tool supplies that number itself. ``move`` skips it via
     :data:`UNVERIFIED_VERBS`, decided *here* rather than by the caller: a rule
     that lives at the call site is a rule the next caller forgets.
@@ -947,3 +947,4 @@ def capability() -> dict[str, Any]:
 def operations_table() -> list[dict[str, Any]]:
     """The operation table as the catalog publishes it."""
     return [op.to_dict() for op in ops.OPERATIONS]
+

@@ -1,4 +1,4 @@
-"""Sayu Browser Control — Comprehensive Certification Test Suite.
+"""Sayu Browser Control â€” Comprehensive Certification Test Suite.
 
 Covers Phases 1 through 19 across real Playwright/CDP browser executions against
 deterministic local fixtures and security boundaries.
@@ -73,7 +73,7 @@ from agent.tools.task_runner import (
 )
 from agent.tests.harness.test_server import LocalTestServer
 
-logger = logging.getLogger("lumine.certification")
+logger = logging.getLogger("sayuri.certification")
 
 # Global results collector for the final certification matrix
 CERTIFICATION_RESULTS: List[Dict[str, Any]] = []
@@ -555,8 +555,8 @@ class BrowserCertificationTestCase(_SharedLoopTestCase):
         obs = await browse(self.ctx, action="observe")
         duration = (time.perf_counter() - start) * 1000
 
-        self.assertIn("আমার সোনার বাংলা", obs)
-        self.assertIn("🚀 💻 🔍", obs)
+        self.assertIn("à¦†à¦®à¦¾à¦° à¦¸à§‹à¦¨à¦¾à¦° à¦¬à¦¾à¦‚à¦²à¦¾", obs)
+        self.assertIn("ðŸš€ ðŸ’» ðŸ”", obs)
 
         record_result(
             "TC-02-02",
@@ -795,10 +795,10 @@ class BrowserCertificationTestCase(_SharedLoopTestCase):
             action="type",
             name="john@example.com",
             role="textbox",
-            text="test@lumine.local",
+            text="test@sayuri.local",
         )
         email_val = await page.input_value("#input-email")
-        self.assertEqual(email_val, "test@lumine.local")
+        self.assertEqual(email_val, "test@sayuri.local")
         duration = (time.perf_counter() - start) * 1000
 
         record_result(
@@ -1505,7 +1505,7 @@ class BrowserCertificationTestCase(_SharedLoopTestCase):
         await web_control(self.ctx, action="open", url=self.fixture("keyboard_advanced.html"))
         filled, fill_error = True, ""
         try:
-            await web_control(self.ctx, action="fill", name="Search Query", text="lumine")
+            await web_control(self.ctx, action="fill", name="Search Query", text="sayuri")
         except Exception as exc:  # noqa: BLE001 - the refusal is the measurement
             filled, fill_error = False, str(exc)
 
@@ -1520,7 +1520,7 @@ class BrowserCertificationTestCase(_SharedLoopTestCase):
 
         page = await self.current_page()
         state = await page.inner_text("#enter-state")
-        ok = filled and pressed and state == "submitted:lumine"
+        ok = filled and pressed and state == "submitted:sayuri"
         self.record(
             "TC-05-02",
             5,
@@ -2983,3 +2983,4 @@ def run_certification_suite() -> Dict[str, Any]:
 
 if __name__ == "__main__":
     unittest.main()
+

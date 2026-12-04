@@ -115,7 +115,7 @@ except ImportError:  # running as a top-level script with agent/ on sys.path
     from tools_text import clip
     from browser.session import preserve_whatsapp_on_release, whatsapp_page
 
-logger = logging.getLogger("lumine")
+logger = logging.getLogger("sayuri")
 
 # All sends share one WhatsApp tab. Keep separate tool calls sequential through
 # their approval wait so they cannot replace each other's open chat or draft.
@@ -594,7 +594,7 @@ _JS_TITLES = """
 """
 
 #: Group rows carry the participant count in a title attribute on the same element
-#: ("‎Afia, Rahim +2"), so kind is read from the DOM rather than guessed from the
+#: ("â€ŽAfia, Rahim +2"), so kind is read from the DOM rather than guessed from the
 #: name -- which is the only way to tell "Afia" from "Afia, Rahim +2" reliably
 #: and in any locale.
 _JS_KINDS = """

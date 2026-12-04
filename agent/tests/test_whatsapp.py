@@ -997,7 +997,7 @@ class HeaderCheckTests(unittest.TestCase):
         # reached on some paths.
         self.assertNotIn(".click()", web._JS_MARK_ROW)
         self.assertNotIn(".click(", web._JS_MARK_ROW)
-        self.assertIn("data-lumine-wa-row", web._JS_MARK_ROW)
+        self.assertIn("data-sayuri-wa-row", web._JS_MARK_ROW)
 
     def test_the_probe_marks_its_row_rather_than_clicking_inside_the_page(self):
         # Same rule on the diagnostic path, which is where this was first seen.
@@ -1746,3 +1746,4 @@ def _record_step(sink: list[dict]):
 
 if __name__ == "__main__":
     unittest.main()
+

@@ -28,7 +28,7 @@ from typing import Any, Protocol
 from . import locators, session as browser_session, state
 from .actions import hostname_of
 
-logger = logging.getLogger("lumine")
+logger = logging.getLogger("sayuri")
 
 #: Bounds reused by every call so a fake and a real page are held to the same
 #: limits, and a test cannot accidentally assert on an unbounded read.
@@ -99,7 +99,7 @@ class EngineAction:
 _JS_MATCH_CSS_REFS = """(selector) => {
   try {
     return Array.from(document.querySelectorAll(selector))
-      .map((node) => node.getAttribute('data-lumine-ref'))
+      .map((node) => node.getAttribute('data-sayuri-ref'))
       .filter((ref) => !!ref);
   } catch (err) {
     return [];
@@ -378,7 +378,7 @@ class PlaywrightEngine:
         verb rather than of the two somebody remembered.
 
         **The element is addressed by its marker, not by a rebuilt selector.**
-        The collection script stamps ``data-lumine-ref`` on every control it saw,
+        The collection script stamps ``data-sayuri-ref`` on every control it saw,
         and the action looks the node up by that marker. Rebuilding a locator from
         the *current* DOM instead would silently mean "the nth match of whatever
         this selector matches now", which on a page that changed between the read
@@ -536,7 +536,7 @@ def _locator_for(scope: Any, chosen: locators.Candidate, query: locators.Element
     of the candidate list in between, which cannot be assumed.
     """
     if chosen.ref:
-        return scope.locator(f'[data-lumine-ref="{chosen.ref}"]')
+        return scope.locator(f'[data-sayuri-ref="{chosen.ref}"]')
     locator = locators.build_locator(scope, query, frame=scope)
     return locator.nth(max(0, chosen.index - 1)) if chosen.index > 1 else locator
 

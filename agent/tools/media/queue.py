@@ -47,7 +47,7 @@ try:
 except ImportError:  # running as a top-level module with agent/ on sys.path
     from tools_compat import ToolError  # type: ignore[no-redef]
 
-logger = logging.getLogger("lumine")
+logger = logging.getLogger("sayuri")
 
 #: Where queues are written. Overridable for a machine that wants them elsewhere.
 QUEUE_DIR_VAR = "LUMINE_MEDIA_QUEUE_DIR"
@@ -80,7 +80,7 @@ def queue_dir() -> Path:
     configured = (os.getenv(QUEUE_DIR_VAR, "") or "").strip().strip('"')
     base = Path(configured).expanduser() if configured else Path(tempfile.gettempdir())
     try:
-        target = base / "lumine-queues"
+        target = base / "sayuri-queues"
         target.mkdir(parents=True, exist_ok=True)
         return target
     except OSError:
@@ -124,7 +124,7 @@ def build(paths: list[Path], titles: list[str] | None = None) -> Path:
 
     body = "\n".join(lines) + "\n"
     digest = hashlib.sha256(body.encode("utf-8")).hexdigest()[:16]
-    target = queue_dir() / f"lumine-{digest}{QUEUE_SUFFIX}"
+    target = queue_dir() / f"sayuri-{digest}{QUEUE_SUFFIX}"
 
     try:
         # Written whole, then moved into place, so a player can never open a
@@ -148,7 +148,7 @@ def prune(*, keep: Path | None = None) -> None:
     """
     try:
         files = sorted(
-            (entry for entry in queue_dir().glob(f"lumine-*{QUEUE_SUFFIX}") if entry.is_file()),
+            (entry for entry in queue_dir().glob(f"sayuri-*{QUEUE_SUFFIX}") if entry.is_file()),
             key=lambda entry: entry.stat().st_mtime,
             reverse=True,
         )

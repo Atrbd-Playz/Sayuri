@@ -99,7 +99,8 @@ def pipeline_name(value: str | None = None) -> str:
     An unknown value is rejected instead of silently selecting a different
     provider, which makes configuration mistakes visible during worker startup.
     """
-    raw = (value if value is not None else _raw("LUMINE_PIPELINE") or DEFAULT_PIPELINE).strip().lower()
+    raw = (value if value is not None else _raw("SAYURI_PIPELINE")
+        or _raw("LUMINE_PIPELINE") or DEFAULT_PIPELINE).strip().lower()
     normalized = _PIPELINE_ALIASES.get(raw)
     if normalized is None:
         supported = ", ".join(sorted(set(_PIPELINE_ALIASES.values())))

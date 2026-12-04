@@ -16,7 +16,7 @@ class OpenBrowserCommandTests(unittest.TestCase):
         flag. The user's Brave is untouched by construction."""
         directory = (
             Path("C:/Users/example/AppData/Local")
-            / "lumine"
+            / "sayuri"
             / "browser-profile-brave"
         )
         command = open_browser._browser_command(
@@ -27,7 +27,7 @@ class OpenBrowserCommandTests(unittest.TestCase):
 
         self.assertEqual(command[0], r"C:\Brave\brave.exe")
         self.assertIn(
-            "--user-data-dir=C:\\Users\\example\\AppData\\Local\\lumine\\browser-profile-brave",
+            "--user-data-dir=C:\\Users\\example\\AppData\\Local\\sayuri\\browser-profile-brave",
             command,
         )
         self.assertFalse(
@@ -58,7 +58,7 @@ class OpenBrowserCommandTests(unittest.TestCase):
     def test_a_fresh_brave_runtime_publishes_its_actual_devtools_port(self):
         with tempfile.TemporaryDirectory() as raw:
             root = Path(raw)
-            directory = root / "lumine" / "browser-profile-brave"
+            directory = root / "sayuri" / "browser-profile-brave"
             process = mock.Mock(spec=subprocess.Popen)
             process.poll.return_value = None
             with mock.patch.object(session, "_configured_browser_engine", return_value="brave"), \
@@ -198,3 +198,4 @@ class FocusExistingBrowserTests(unittest.IsolatedAsyncioTestCase):
         page.goto.assert_not_awaited()
         browser._reveal.assert_awaited_once_with(page)
         browser.release.assert_awaited_once()
+

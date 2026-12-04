@@ -25,6 +25,16 @@ try:
 except ImportError:  # Running as `python agent/open_browser.py`
     from tools.browser import session
 
+try:
+    from .process_launch import install as install_process_policy
+except ImportError:  # Running as `python agent/open_browser.py`
+    from process_launch import install as install_process_policy
+
+# This helper starts the browser and asks Playwright for Chromium's path, and
+# Playwright starts its Node driver as an ordinary console child. With no console
+# in this process that is a terminal window on the user's screen.
+install_process_policy()
+
 
 def _new_tab_url(engine: str) -> str:
     return "brave://newtab/" if engine == "brave" else "chrome://newtab/"

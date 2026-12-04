@@ -80,7 +80,7 @@ try:
 except ImportError:  # running as a top-level script with agent/ on sys.path
     from runtime import verification  # type: ignore[no-redef]
 
-logger = logging.getLogger("lumine")
+logger = logging.getLogger("sayuri")
 
 # -- how long we wait for a window to appear ----------------------------------
 

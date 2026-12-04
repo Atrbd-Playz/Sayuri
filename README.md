@@ -1,4 +1,4 @@
-﻿<div align="center">
+<div align="center">
   <img src="lumine-ui/public/Sayu-GitHub-animated.gif" width="128" alt="Sayu">
   <h1>Sayu</h1>
   <p><strong>A local-first AI companion that lives on your desktop.</strong><br>

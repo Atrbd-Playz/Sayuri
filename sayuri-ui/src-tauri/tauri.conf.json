@@ -1,0 +1,39 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Sayuri",
+  "version": "0.1.0",
+  "identifier": "com.art.sayuri",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:15173",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' ipc: http://ipc.localhost wss: https:; worker-src 'self' blob:; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com; object-src 'self'; base-uri 'self'; form-action 'none'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "nsis",
+    "publisher": "Abdur Rahman Toha",
+    "copyright": "Copyright (c) 2026 Abdur Rahman Toha. Sayuri is his app. All rights reserved.",
+    "shortDescription": "Sayuri - a local-first AI companion",
+    "longDescription": "Sayuri (Sayu) is a local-first AI companion by Abdur Rahman Toha. Voice, memory and tools run on your own machine.",
+    "category": "Productivity",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "resources": [
+      "resources/agent/**/*",
+      "resources/runtime/**/*",
+      "resources/bundle.json"
+    ]
+  }
+}

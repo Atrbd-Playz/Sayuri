@@ -48,7 +48,7 @@ class DescribeTests(unittest.TestCase):
         # environment profile it is about. Without it the command reads whatever
         # the developer has saved, which is exactly the behaviour fixed by the
         # desktop-directory lookup -- and made this test depend on the machine.
-        with mock.patch.dict("os.environ", {"LUMINE_PIPELINE": "legacy_cascade"}, clear=False), mock.patch.dict(
+        with mock.patch.dict("os.environ", {"SAYURI_PIPELINE": "legacy_cascade", "LUMINE_PIPELINE": "legacy_cascade"}, clear=False), mock.patch.dict(
             "os.environ", {"LUMINE_CONFIG_PATH": str(FIXTURES / "does-not-exist.json")}, clear=False
         ):
             payload = describe()
@@ -58,7 +58,7 @@ class DescribeTests(unittest.TestCase):
 
 class ValidateCliTests(unittest.TestCase):
     def test_a_valid_document_passes(self):
-        raw = (FIXTURES / "lumine.config.example.json").read_text(encoding="utf-8")
+        raw = (FIXTURES / "sayuri.config.example.json").read_text(encoding="utf-8")
         with mock.patch.dict("os.environ", {}, clear=True), mock.patch(
             "agent.validate_config.env_credential_status",
             return_value={"google": True, "groq": True, "cartesia": True, "livekit": True},
@@ -103,7 +103,7 @@ class SessionConfigWiringTests(unittest.TestCase):
         return result, publisher, env_build, ui_build
 
     def test_a_valid_saved_profile_governs_the_session(self):
-        document = json.loads((FIXTURES / "lumine.config.example.json").read_text(encoding="utf-8"))
+        document = json.loads((FIXTURES / "sayuri.config.example.json").read_text(encoding="utf-8"))
         result, publisher, env_build, ui_build = self._build(document)
         self.assertEqual(result.profile, "from-ui")
         ui_build.assert_called_once()
@@ -115,7 +115,7 @@ class SessionConfigWiringTests(unittest.TestCase):
         from agent.pipeline.pipeline_factory import ConfigurationRejected
         from agent.settings.validation import diagnostic
 
-        document = json.loads((FIXTURES / "lumine.config.example.json").read_text(encoding="utf-8"))
+        document = json.loads((FIXTURES / "sayuri.config.example.json").read_text(encoding="utf-8"))
         publisher = RecordingPublisher()
         rejected = ConfigurationRejected([diagnostic("error", "realtime.custom_tts_unsupported", "realtime.output.mode", "nope")])
         with mock.patch.object(agent_module, "effective_document", return_value=(document, SOURCE_UI, [])), \
@@ -144,7 +144,7 @@ class SessionConfigWiringTests(unittest.TestCase):
         self.assertEqual(applied[0]["source"], "env")
 
     def test_the_interruption_mode_is_passed_through_to_the_resolver(self):
-        document = json.loads((FIXTURES / "lumine.config.example.json").read_text(encoding="utf-8"))
+        document = json.loads((FIXTURES / "sayuri.config.example.json").read_text(encoding="utf-8"))
         publisher = RecordingPublisher()
         with mock.patch.object(agent_module, "effective_document", return_value=(document, SOURCE_UI, [])), \
              mock.patch.object(agent_module, "build_resolved", return_value=(_components("ui"), [])) as ui_build:
@@ -180,3 +180,4 @@ def _components(profile: str):
 
 if __name__ == "__main__":
     unittest.main()
+

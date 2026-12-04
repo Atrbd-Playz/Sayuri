@@ -76,7 +76,7 @@ except ImportError:  # running as a top-level module with agent/ on sys.path
         speak_line,
     )
 
-logger = logging.getLogger("lumine")
+logger = logging.getLogger("sayuri")
 
 
 class DirtyText(Exception):
@@ -803,8 +803,8 @@ _JS_COMPOSER = """
 #:
 #: ```text
 #: div[data-testid='conversation-info-header']
-#:   ├─ div                                             -> 'Me2'   <- the name
-#:   └─ div[data-testid='chat-subtitle'] > span[title]  -> 'click here for contact info'
+#:   â”œâ”€ div                                             -> 'Me2'   <- the name
+#:   â””â”€ div[data-testid='chat-subtitle'] > span[title]  -> 'click here for contact info'
 #: ```
 #:
 #: `header.textContent` is *both*, so `active_chat()` returned
@@ -934,10 +934,10 @@ _JS_OPEN_MESSAGE_MENU = _with_rows("spec", """
   // Clear first: reacting to a second message would otherwise press the *first*
   // one's menu trigger, and the confirmation would then check the wrong bubble --
   // which is how a reaction ends up on the wrong message without anything failing.
-  for (const old of document.querySelectorAll('[data-lumine-wa-menu]')) {
-    old.removeAttribute('data-lumine-wa-menu');
+  for (const old of document.querySelectorAll('[data-sayuri-wa-menu]')) {
+    old.removeAttribute('data-sayuri-wa-menu');
   }
-  trigger.setAttribute('data-lumine-wa-menu', '1');
+  trigger.setAttribute('data-sayuri-wa-menu', '1');
   return { ok: true, text: seen };
 }
 """)
@@ -946,7 +946,7 @@ _JS_OPEN_MESSAGE_MENU = _with_rows("spec", """
 #: Held next to the script so the two cannot drift apart -- which is how a marker
 #: ends up set under one name and looked for under another, and every menu simply
 #: fails to open with nothing logged.
-_MENU_MARK = "data-lumine-wa-menu"
+_MENU_MARK = "data-sayuri-wa-menu"
 
 #: Delay between keystrokes, in milliseconds.
 #:
@@ -965,10 +965,10 @@ KEY_DELAY_MS = 12
 #: Markers for the two clicks that go through Playwright rather than the page.
 #: Declared together with `_MENU_MARK` because all three share one reason for
 #: existing, and a fourth added later should be added here rather than invented.
-_FOCUS_MARK = "data-lumine-wa-focus"
-_CLICK_MARK = "data-lumine-wa-click"
-_TYPING_MARK = "data-lumine-wa-typing"
-_ROW_MENU_MARK = "data-lumine-wa-rowmenu"
+_FOCUS_MARK = "data-sayuri-wa-focus"
+_CLICK_MARK = "data-sayuri-wa-click"
+_TYPING_MARK = "data-sayuri-wa-typing"
+_ROW_MENU_MARK = "data-sayuri-wa-rowmenu"
 
 #: The composer's own selector, held as data because `set_typing` needs it without
 #: going through `TARGETS` -- it must not be able to *change* what it focuses, only
@@ -988,8 +988,8 @@ _JS_MARK_ROW_MENU = """
   const wanted = String(title || '').trim().toLowerCase();
   const root = document.querySelector('#pane-side');
   if (!root) return { ok: false, reason: 'no chat list' };
-  for (const old of document.querySelectorAll('[data-lumine-wa-rowmenu]')) {
-    old.removeAttribute('data-lumine-wa-rowmenu');
+  for (const old of document.querySelectorAll('[data-sayuri-wa-rowmenu]')) {
+    old.removeAttribute('data-sayuri-wa-rowmenu');
   }
   for (const el of root.querySelectorAll(
     '[data-id*="@c.us"], [data-id*="@g.us"], [role="listitem"], [role="row"]'
@@ -1004,7 +1004,7 @@ _JS_MARK_ROW_MENU = """
       el.querySelector("[data-icon='menu']") ||
       el.querySelector("[data-icon='menu-more-vertical']");
     if (!trigger) return { ok: false, reason: 'no row menu' };
-    trigger.setAttribute('data-lumine-wa-rowmenu', '1');
+    trigger.setAttribute('data-sayuri-wa-rowmenu', '1');
     el.scrollIntoView({ block: 'center' });
     return { ok: true };
   }
@@ -1059,8 +1059,8 @@ _JS_MARK_MENU_ITEM = """
   const words = String(wanted.text || '').trim().toLowerCase();
   // One item marked at a time. Two, and the press lands on whichever the menu
   // happens to list first rather than the one that was matched here.
-  for (const old of document.querySelectorAll('[data-lumine-wa-item]')) {
-    old.removeAttribute('data-lumine-wa-item');
+  for (const old of document.querySelectorAll('[data-sayuri-wa-item]')) {
+    old.removeAttribute('data-sayuri-wa-item');
   }
   const surface =
     document.querySelector("div[role='menu']") ||
@@ -1074,14 +1074,14 @@ _JS_MARK_MENU_ITEM = """
     const icon = el.querySelector('[data-icon]');
     const value = (icon && icon.getAttribute('data-icon')) || '';
     if (icons.includes(value)) {
-      el.setAttribute('data-lumine-wa-item', '1');
+      el.setAttribute('data-sayuri-wa-item', '1');
       return { ok: true, via: 'icon', value: value };
     }
   }
   for (const el of items) {
     const text = (el.textContent || '').replace(/\\s+/g, ' ').trim().toLowerCase();
     if (text && words && text === words) {
-      el.setAttribute('data-lumine-wa-item', '1');
+      el.setAttribute('data-sayuri-wa-item', '1');
       return { ok: true, via: 'text', value: text };
     }
   }
@@ -1089,12 +1089,12 @@ _JS_MARK_MENU_ITEM = """
 }
 """
 
-_ITEM_MARK = "data-lumine-wa-item"
-_CONFIRM_MARK = "data-lumine-wa-confirm"
-_EMOJI_MARK = "data-lumine-wa-emoji"
-_BLOCK_MARK = "data-lumine-wa-block"
-_UNLINK_MARK = "data-lumine-wa-unlink"
-_CALL_MARK = "data-lumine-wa-call"
+_ITEM_MARK = "data-sayuri-wa-item"
+_CONFIRM_MARK = "data-sayuri-wa-confirm"
+_EMOJI_MARK = "data-sayuri-wa-emoji"
+_BLOCK_MARK = "data-sayuri-wa-block"
+_UNLINK_MARK = "data-sayuri-wa-unlink"
+_CALL_MARK = "data-sayuri-wa-call"
 
 #: Mark the confirming button of a modal -- "Delete for everyone?" is a dialog with
 #: two buttons and picking the wrong one is the whole operation.
@@ -1108,8 +1108,8 @@ _JS_MARK_CONFIRM = """
   if (!wanted) return { ok: false, reason: 'no confirmation text given' };
   // One button marked at a time: a leftover mark from a previous dialog would put
   // this press on the wrong control, and this is the click that deletes.
-  for (const old of document.querySelectorAll('[data-lumine-wa-confirm]')) {
-    old.removeAttribute('data-lumine-wa-confirm');
+  for (const old of document.querySelectorAll('[data-sayuri-wa-confirm]')) {
+    old.removeAttribute('data-sayuri-wa-confirm');
   }
   const dialog =
     document.querySelector("div[role='dialog']") || document.querySelector("div[role='alertdialog']");
@@ -1117,7 +1117,7 @@ _JS_MARK_CONFIRM = """
   for (const el of dialog.querySelectorAll('button, [role="button"]')) {
     const text = (el.textContent || '').replace(/\\s+/g, ' ').trim().toLowerCase();
     if (text === wanted) {
-      el.setAttribute('data-lumine-wa-confirm', '1');
+      el.setAttribute('data-sayuri-wa-confirm', '1');
       return { ok: true };
     }
   }
@@ -1386,7 +1386,7 @@ _JS_MARK_FIRST_CHAT = """
   }
   const title = best.querySelector('span[title], div[title]');
   const name = ((title && (title.getAttribute('title') || title.textContent)) || '').trim();
-  best.setAttribute('data-lumine-wa-row', '1');
+  best.setAttribute('data-sayuri-wa-row', '1');
   best.scrollIntoView({ block: 'center' });
   return name;
 }
@@ -2065,7 +2065,7 @@ async def _filtered_rows(page: Any, query: str) -> tuple[bool, list[dict[str, An
 #: Mark exactly one element, and only that one, for a Playwright press.
 #:
 #: **Why the clearing is there and not optional.** The marker used to be set and
-#: never removed, so the attribute accumulated. `page.click("[data-lumine-wa-
+#: never removed, so the attribute accumulated. `page.click("[data-sayuri-wa-
 #: focus='1']")` resolves through `querySelector`, which returns the *first* match
 #: in document order -- so after the search box had been focused once (during the
 #: name lookup), marking the composer left **two** elements carrying the attribute
@@ -2180,7 +2180,7 @@ async def _click_target(page: Any, target: str) -> bool:
     """Click a target through the real input pipeline. ``True`` when it landed.
 
     One element marked at a time, for the reason in :data:`_JS_MARK_ONE` -- a
-    leftover `data-lumine-wa-click` from an earlier press would send this one
+    leftover `data-sayuri-wa-click` from an earlier press would send this one
     somewhere else in the page entirely.
     """
     for selector in TARGETS.get(target, ()):
@@ -2260,8 +2260,8 @@ _JS_MARK_ROW = _with_chat_row("wanted", """
   // Clear first: this marker is also set by the *send* path's own row marker, and
   // two marked rows means the press lands on whichever is first in the document
   // rather than the one that was just chosen.
-  for (const old of document.querySelectorAll('[data-lumine-wa-row]')) {
-    old.removeAttribute('data-lumine-wa-row');
+  for (const old of document.querySelectorAll('[data-sayuri-wa-row]')) {
+    old.removeAttribute('data-sayuri-wa-row');
   }
   for (const el of root.querySelectorAll(
     '[data-testid^="list-item"], [data-id*="@c.us"], [data-id*="@g.us"], ' +
@@ -2278,7 +2278,7 @@ _JS_MARK_ROW = _with_chat_row("wanted", """
     // resolved and then never clicked, and `open_chat` reported "nothing matched"
     // for a contact the search had just found on screen.
     if (value !== wanted && lumineContactName(value) !== wanted) continue;
-    el.setAttribute('data-lumine-wa-row', '1');
+    el.setAttribute('data-sayuri-wa-row', '1');
     el.scrollIntoView({ block: 'center' });
     return true;
   }
@@ -2286,7 +2286,7 @@ _JS_MARK_ROW = _with_chat_row("wanted", """
 }
 """)
 
-_ROW_MARK = "data-lumine-wa-row"
+_ROW_MARK = "data-sayuri-wa-row"
 
 #: The selector that presses a marked row. Derived once, here, rather than written
 #: out in each caller -- a second spelling would be a press aimed at something the
@@ -2773,7 +2773,7 @@ async def delivery_seen(text: str, *, timeout: float = 4.0) -> bool:
 
 
 async def set_typing(active: bool = True) -> bool:
-    """Best-effort "typing…" indicator. A hint, so it never raises.
+    """Best-effort "typingâ€¦" indicator. A hint, so it never raises.
 
     Dispatching an ``input`` event from inside the page was the wrong tool, and the
     test above is what says so. It fires the page's listener and nothing else --
@@ -2913,8 +2913,8 @@ async def _click_emoji(page: Any, emoji: str) -> bool:
               const panels = Array.from(
                 document.querySelectorAll("div[role='dialog'], div[aria-label], div[data-testid*='reaction']")
               );
-              for (const old of document.querySelectorAll('[data-lumine-wa-emoji]')) {
-                old.removeAttribute('data-lumine-wa-emoji');
+              for (const old of document.querySelectorAll('[data-sayuri-wa-emoji]')) {
+                old.removeAttribute('data-sayuri-wa-emoji');
               }
               for (const panel of panels) {
                 for (const el of panel.querySelectorAll('span, div[role="button"], button, img')) {
@@ -2924,7 +2924,7 @@ async def _click_emoji(page: Any, emoji: str) -> bool:
                   const plain = (el.getAttribute('data-plain-text') || '').trim();
                   if (txt === emoji || alt === emoji || aria === emoji || plain === emoji || (aria && aria.includes(emoji))) {
                     const target = el.closest('button, [role="button"]') || el;
-                    target.setAttribute('data-lumine-wa-emoji', '1');
+                    target.setAttribute('data-sayuri-wa-emoji', '1');
                     return true;
                   }
                 }
@@ -3330,15 +3330,15 @@ async def block_contact(*, block: bool = True) -> bool:
             document.querySelector("[data-testid='contact-info-drawer']") ||
             document.querySelector("div[role='dialog']");
           if (!panel) return false;
-          for (const old of document.querySelectorAll('[data-lumine-wa-block]')) {
-            old.removeAttribute('data-lumine-wa-block');
+          for (const old of document.querySelectorAll('[data-sayuri-wa-block]')) {
+            old.removeAttribute('data-sayuri-wa-block');
           }
           const icons = want ? ['block', 'block-filled', 'ban'] : ['unblock'];
           for (const el of panel.querySelectorAll('div[role="button"], button, li, div[tabindex]')) {
             const icon = el.querySelector('[data-icon]');
             const value = (icon && icon.getAttribute('data-icon')) || '';
             if (icons.includes(value)) {
-              el.setAttribute('data-lumine-wa-block', '1');
+              el.setAttribute('data-sayuri-wa-block', '1');
               return true;
             }
           }
@@ -3346,7 +3346,7 @@ async def block_contact(*, block: bool = True) -> bool:
           for (const el of panel.querySelectorAll('div[role="button"], button, li, div[tabindex]')) {
             const text = (el.textContent || '').replace(/\\s+/g, ' ').trim().toLowerCase();
             if (words.includes(text)) {
-              el.setAttribute('data-lumine-wa-block', '1');
+              el.setAttribute('data-sayuri-wa-block', '1');
               return true;
             }
           }
@@ -3475,8 +3475,8 @@ async def unlink_device(name: str) -> bool:
     marked = await page.evaluate(
         """
         (wanted) => {
-          for (const old of document.querySelectorAll('[data-lumine-wa-unlink]')) {
-            old.removeAttribute('data-lumine-wa-unlink');
+          for (const old of document.querySelectorAll('[data-sayuri-wa-unlink]')) {
+            old.removeAttribute('data-sayuri-wa-unlink');
           }
           for (const el of document.querySelectorAll(
             "[data-testid='device-row'], div[role='listitem'], div[role='button']"
@@ -3487,7 +3487,7 @@ async def unlink_device(name: str) -> bool:
               "[data-icon='logout'], [data-icon='log-out'], [data-icon='trash'], [data-icon='delete']"
             );
             const target = icon || el;
-            target.setAttribute('data-lumine-wa-unlink', '1');
+            target.setAttribute('data-sayuri-wa-unlink', '1');
             return true;
           }
           return false;
@@ -3566,13 +3566,13 @@ async def start_call(title: str, *, video: bool = False) -> bool:
               const header = document.querySelector('#main header') ||
                 document.querySelector("header");
               if (!header) return false;
-              for (const old of document.querySelectorAll('[data-lumine-wa-call]')) {
-                old.removeAttribute('data-lumine-wa-call');
+              for (const old of document.querySelectorAll('[data-sayuri-wa-call]')) {
+                old.removeAttribute('data-sayuri-wa-call');
               }
               const icons = want ? ['video', 'video-call'] : ['call', 'phone'];
               for (const el of header.querySelectorAll('[data-icon]')) {
                 if (icons.includes(el.getAttribute('data-icon'))) {
-                  el.setAttribute('data-lumine-wa-call', '1');
+                  el.setAttribute('data-sayuri-wa-call', '1');
                   return true;
                 }
               }

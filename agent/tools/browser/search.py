@@ -60,7 +60,7 @@ except ImportError:  # running as a top-level script with agent/ on sys.path
     from browser.actions import hostname_of  # type: ignore[no-redef]
     from browser.engine import EngineAction  # type: ignore[no-redef]
 
-logger = logging.getLogger("lumine")
+logger = logging.getLogger("sayuri")
 
 #: How long a search may take to go somewhere. Long enough for a real navigation
 #: on a slow connection, short enough that a search which silently failed does not
@@ -438,4 +438,5 @@ async def run_search(
         url=after_url[:120],
         typed=True,
     )
+
 

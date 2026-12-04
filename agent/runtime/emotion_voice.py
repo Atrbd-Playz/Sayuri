@@ -40,7 +40,7 @@ try:  # package import (tests, `python -m agent`)
 except ImportError:  # script import (`python agent/agent.py`)
     from runtime.emotion_contract import extract_emotion_sequence
 
-logger = logging.getLogger("lumine.emotion_voice")
+logger = logging.getLogger("sayuri.emotion_voice")
 
 # The model family that accepts voice controls at all. The plugin's own
 # `_is_sonic_3` is `model.startswith("sonic-3")`; below it, `update_options`

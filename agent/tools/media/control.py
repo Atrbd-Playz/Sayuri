@@ -112,7 +112,7 @@ except ImportError:  # running as a top-level module with agent/ on sys.path
     )
     from tools.media.state import step as step_within  # type: ignore[no-redef]
 
-logger = logging.getLogger("lumine")
+logger = logging.getLogger("sayuri")
 
 #: The seven verbs. `next` and `previous` exist because "play the next track" is
 #: one of the things people actually say, and with `startfile` a refusal is the
